@@ -6,8 +6,8 @@
 <meta name="description" content="Neon Scrapline — 赛博朋克末日求生 · 无限波次俯视角生存射击，纯前端单文件。">
 <style>html,body{margin:0;background:#04060c;overflow:hidden;overscroll-behavior:none}
 img{max-width:100%}[hidden]{display:none!important}</style>
-<title>Neon Scrapline</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Share+Tech+Mono&display=swap">
+<title>Neon Scrapline</title>
 <style>
   :root{
     --ink:#04060c;
@@ -18,6 +18,7 @@ img{max-width:100%}[hidden]{display:none!important}</style>
     --amber:#ffb347;
     --tox:#7cff4f;
     --danger:#ff3b5c;
+    --s1:4px; --s2:8px; --s3:12px; --s4:16px; --s5:24px; --s6:32px;
     --mono:'Share Tech Mono',ui-monospace,SFMono-Regular,Menlo,monospace;
     --disp:'Press Start 2P','Share Tech Mono',monospace;
   }
@@ -40,7 +41,7 @@ img{max-width:100%}[hidden]{display:none!important}</style>
     box-shadow:0 0 0 1px #16213a, 0 0 60px rgba(69,240,255,.10), 0 0 160px rgba(255,46,166,.07);
     cursor:crosshair;
   }
-  .layer{position:absolute;inset:0;pointer-events:none}
+  .layer{position:absolute;top:0;right:0;bottom:0;left:0;pointer-events:none}
   /* 掉落物的名字。#stage 是 position:relative，画布是它唯一决定尺寸的孩子，
      所以 .layer 正好盖住画布 —— 用百分比定位就不用每帧去量 getBoundingClientRect。 */
   .dtag{
@@ -51,23 +52,23 @@ img{max-width:100%}[hidden]{display:none!important}</style>
   body.touch .dtag{font-size:12px}
 
   /* ---------- 义体档案（标题页上的成长面板） ---------- */
-  #prof{margin:10px auto 2px;max-width:520px;display:flex;flex-direction:column;gap:5px;
+  #prof{margin:var(--s4) auto var(--s2);max-width:520px;display:flex;flex-direction:column;gap:var(--s2);
     font:500 11px/1.5 var(--mono,monospace);letter-spacing:.04em}
   /* 据点里的补给/身体状态：跟 HUD 同一套读法，但放在配装下面 */
-  #hqSurv{max-width:520px;margin:8px auto 2px;display:flex;flex-direction:column;gap:5px;align-items:center}
+  #hqSurv{max-width:520px;margin:var(--s3) auto var(--s2);display:flex;flex-direction:column;gap:var(--s2);align-items:center}
   #hqSurv .hqs-title{font-size:9px;letter-spacing:.2em;color:#6b7ca3}
   #hqSurv .hqs-row{display:flex;gap:6px;justify-content:center;flex-wrap:wrap}
   #hqSurv .sv{position:relative;width:60px;height:13px;background:#0b1224;border:1px solid #1d2b4a}
   #hqSurv .sv b{position:absolute;left:3px;top:1px;font-size:9px;font-weight:400;color:#6b7ca3}
   #hqSurv .sv .bar{position:absolute;left:15px;right:21px;top:3px;bottom:3px}
-  #hqSurv .sv .bar > i{position:absolute;inset:0;width:100%;display:block;transform-origin:left;transition:transform .12s linear}
+  #hqSurv .sv .bar > i{position:absolute;top:0;right:0;bottom:0;left:0;width:100%;display:block;transform-origin:left;transition:transform .12s linear}
   #hqSurv .sv em{position:absolute;right:3px;top:1px;font-size:10px;font-style:normal;color:#c9d6f0;font-variant-numeric:tabular-nums}
   #hqSurv .sv.f .bar > i{background:#7cff4f} #hqSurv .sv.w .bar > i{background:#45f0ff}
   #hqSurv .sv.r .bar > i{background:#a45cff} #hqSurv .sv.m .bar > i{background:#ff6b6b}
   #hqSurv .sv .bar > i.low{background:#ff3b5c;box-shadow:0 0 7px rgba(255,59,92,.9)}
-  #hqSurv .hqs-inv{font-size:10px;color:#6b7ca3;gap:14px}
+  #hqSurv .hqs-inv{font-size:10px;color:#6b7ca3;gap:var(--s4)}
   #hqSurv .hqs-inv b{color:#cfe8ff;font-weight:600}
-  #prof .prow{display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:center}
+  #prof .prow{display:flex;align-items:center;gap:var(--s2);flex-wrap:wrap;justify-content:center}
   #prof .plbl{color:#5d7392;letter-spacing:.16em;margin-right:2px}
   #prof b{color:#45f0ff;font-weight:600;margin-right:8px}
   #prof .chip{font:inherit;color:#a9c0dc;background:rgba(12,22,38,.6);
@@ -97,19 +98,19 @@ img{max-width:100%}[hidden]{display:none!important}</style>
   #prof .chip.fold i{font-style:normal;color:#45f0ff}
   #prof .chip.fold.open{border-color:#45f0ff;color:#eaf6ff}
   #prof .chip.fold.fixed{cursor:default;color:#7f93b3}
-  #prof .pfold{display:flex;flex-direction:column;gap:5px;padding:7px 8px;
+  #prof .pfold{display:flex;flex-direction:column;gap:var(--s2);padding:var(--s2);
     border:1px solid #1b2a46;background:rgba(8,14,26,.55)}
   #prof .pfold.shut{display:none}
   /* 点了没成的时候说一句为什么。不说的话那一下就是「点了没反应」。 */
-  #prof .say{color:#ffd08a;font-size:10px;line-height:1.5;max-width:460px;margin:2px auto 0;
-    border-left:2px solid var(--amber);padding-left:9px;text-align:left}
-  #prof .hint2{color:#5d7392;font-size:10px;line-height:1.5;max-width:460px;margin:-1px auto 2px}
+  #prof .say{color:#ffd08a;font-size:10px;line-height:1.5;max-width:460px;margin:var(--s1) auto 0;
+    border-left:2px solid var(--amber);padding-left:var(--s3);text-align:left}
+  #prof .hint2{color:#5d7392;font-size:10px;line-height:1.5;max-width:460px;margin:0 auto var(--s1)}
   #prof .hint2 b{color:#8fa4c6;font-weight:600}
 
   /* ---------- 触屏 ---------- */
   /* 盖满整个视口，不是只盖画布：竖屏时画布只占屏幕中间一条，
      而拇指是放在屏幕最下面的 */
-  #tc{display:none;position:fixed;inset:0;z-index:5;pointer-events:none}
+  #tc{display:none;position:fixed;top:0;right:0;bottom:0;left:0;z-index:5;pointer-events:none}
   body.touch #tc.play{display:block}
   /* 暂停时摇杆和动作键收起来，但系统键必须留着 —— 否则点不回来 */
   #tc.paused .stk,#tc.paused .tbtns{display:none}
@@ -118,9 +119,10 @@ img{max-width:100%}[hidden]{display:none!important}</style>
      商店标题那行「买的东西只在这一局有效」量到过被暂停键盖掉半句。
      暂停页不能一起藏，藏了就点不回来（见上一条）。 */
   body.touch #tc.play.modal{display:none}
+  /* 暂停/音乐挪到右下角底部：全屏小工具右上角有平台胶囊按钮，放在那儿会被挡住/点不到 */
   #tc .tsys{position:absolute;display:flex;gap:8px;pointer-events:none;
-    right:calc(10px + env(safe-area-inset-right,0px));
-    top:calc(8px + env(safe-area-inset-top,0px))}   /* 顶到右上角；右边那块 HUD 排在它们下面 */
+    right:calc(14px + var(--safe-area-inset-right, env(safe-area-inset-right,0px)));
+    bottom:calc(14px + var(--safe-area-inset-bottom, env(safe-area-inset-bottom,0px)))}
   #tc .tsys button{pointer-events:auto;width:44px;height:44px;border-radius:50%;
     font:600 11px/1 var(--mono,monospace);color:#9fb4cc;background:rgba(10,18,32,.6);
     border:1px solid rgba(120,150,190,.3);-webkit-tap-highlight-color:transparent}
@@ -135,8 +137,8 @@ img{max-width:100%}[hidden]{display:none!important}</style>
   #tc .stk.r{border-color:rgba(255,46,166,.32)}
   #tc .stk.r i{background:rgba(255,46,166,.45);box-shadow:0 0 10px rgba(255,46,166,.5)}
   #tc .tbtns{position:absolute;display:flex;flex-direction:column;gap:10px;pointer-events:none;
-    right:calc(14px + env(safe-area-inset-right,0px));
-    bottom:calc(96px + env(safe-area-inset-bottom,0px))}
+    right:calc(14px + var(--safe-area-inset-right, env(safe-area-inset-right,0px)));
+    bottom:calc(96px + var(--safe-area-inset-bottom, env(safe-area-inset-bottom,0px)))}
   #tc .tbtns button{pointer-events:auto;width:58px;height:58px;border-radius:50%;
     font:600 12px/1 var(--mono,monospace);letter-spacing:.06em;
     color:#cfe8ff;background:rgba(12,22,38,.62);border:1px solid rgba(69,240,255,.35);
@@ -155,7 +157,7 @@ img{max-width:100%}[hidden]{display:none!important}</style>
      催就没道理了 —— 改成只提一句「横屏更宽」，几秒后自己走。 */
   #rotHint{display:none}
   body.touch.portrait #rotHint{display:block;position:fixed;left:50%;
-    bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:6;
+    bottom:calc(14px + var(--safe-area-inset-bottom, env(safe-area-inset-bottom,0px)));z-index:6;
     opacity:0;animation:rot 7s ease-in-out forwards;
     transform:translateX(-50%);padding:5px 12px;font:600 11px/1 var(--mono,monospace);
     letter-spacing:.12em;color:#ffd97a;background:rgba(8,14,26,.8);
@@ -172,20 +174,20 @@ img{max-width:100%}[hidden]{display:none!important}</style>
   /* HUD 两块面板，各自贴角。原来是两行流式排版：手机竖屏上数字一变长就换行，
      量到过增益条压住废钢、WAVE 压住血条、武器框钻到暂停键底下。 */
   #hud .hb{
-    position:absolute;display:flex;flex-direction:column;gap:5px;padding:6px 8px 7px;
+    position:absolute;display:flex;flex-direction:column;gap:var(--s2);padding:7px 9px 8px;
     background:linear-gradient(rgba(4,7,16,.74),rgba(4,7,16,.52));
     border:1px solid rgba(69,240,255,.14);font-size:11px;letter-spacing:.06em;
   }
-  #hudL{left:10px;top:10px}
+  #hudL{left:10px;top:calc(10px + var(--top-safe, 0px) + var(--safe-area-inset-top, env(safe-area-inset-top, 0px)))}
   /* 右上那块是一根窄柱：竖着拿手机时左右两块要并排放得下（360 宽也不撞） */
-  #hudR{right:10px;top:10px;min-width:112px}
+  #hudR{right:10px;top:calc(10px + var(--top-safe, 0px) + var(--safe-area-inset-top, env(safe-area-inset-top, 0px)));min-width:112px}
   #hudR .hr{justify-content:space-between}
   #hudR .hr.end{justify-content:flex-end}
   #hudR #waveBar{display:block;width:100%;height:5px}
   /* 手机上画布顶到屏幕边，要让开刘海和圆角。暂停 / 音乐两个圆键占右上角，右边那块排在它们下面 */
-  body.touch #hudL{left:calc(10px + env(safe-area-inset-left,0px));top:calc(8px + env(safe-area-inset-top,0px))}
-  body.touch #hudR{right:calc(10px + env(safe-area-inset-right,0px));top:calc(60px + env(safe-area-inset-top,0px))}
-  body.touch #buffs{left:calc(10px + env(safe-area-inset-left,0px));top:calc(96px + env(safe-area-inset-top,0px))}
+  body.touch #hudL{left:calc(10px + var(--safe-area-inset-left, env(safe-area-inset-left,0px)));top:calc(8px + var(--top-safe, 0px) + var(--safe-area-inset-top, env(safe-area-inset-top,0px)))}
+  body.touch #hudR{right:calc(10px + var(--safe-area-inset-right, env(safe-area-inset-right,0px)));top:calc(60px + var(--top-safe, 0px) + var(--safe-area-inset-top, env(safe-area-inset-top,0px)))}
+  body.touch #buffs{left:calc(10px + var(--safe-area-inset-left, env(safe-area-inset-left,0px)));top:calc(96px + var(--top-safe, 0px) + var(--safe-area-inset-top, env(safe-area-inset-top,0px)))}
   #hud .hr{display:flex;align-items:center;gap:7px;white-space:nowrap}
   .lbl{color:#6b7ca3;font-size:9px;letter-spacing:.14em}
   .bar{position:relative;height:7px;background:#0b1224;border:1px solid #1d2b4a}
@@ -202,7 +204,7 @@ img{max-width:100%}[hidden]{display:none!important}</style>
   #survBars .sv{position:relative;width:44px;height:11px;background:#0b1224;border:1px solid #1d2b4a;cursor:pointer}
   #survBars .sv b{position:absolute;left:2px;top:1px;font-size:8px;line-height:1;font-weight:400;color:#6b7ca3}
   #survBars .sv .bar{position:absolute;left:13px;right:19px;top:2px;bottom:2px}
-  #survBars .sv .bar > i{position:absolute;inset:0;width:100%;display:block;transform-origin:left;transition:transform .12s linear}
+  #survBars .sv .bar > i{position:absolute;top:0;right:0;bottom:0;left:0;width:100%;display:block;transform-origin:left;transition:transform .12s linear}
   #survBars .sv em{position:absolute;right:2px;top:1px;font-size:9px;line-height:1;font-style:normal;color:#c9d6f0;
     font-variant-numeric:tabular-nums;min-width:17px;text-align:right}
   #survBars .sv.f .bar > i{background:#7cff4f}
@@ -235,7 +237,7 @@ img{max-width:100%}[hidden]{display:none!important}</style>
     #wepSlots .ws{min-width:21px;font-size:8px}
     #scoreTxt{font-size:13px}
   }
-  .bar > i{position:absolute;inset:0;width:0%;display:block;transition:width .12s linear}
+  .bar > i{position:absolute;top:0;right:0;bottom:0;left:0;width:0%;display:block;transition:width .12s linear}
   #hpFill{background:linear-gradient(90deg,#ff2ea6,#ff6b6b);box-shadow:0 0 10px rgba(255,46,166,.7)}
   #hpFill.low{background:linear-gradient(90deg,#ff3b5c,#ffb3c0);animation:hpPulse .7s ease-in-out infinite alternate}
   @keyframes hpPulse{from{opacity:.6}to{opacity:1}}
@@ -252,7 +254,7 @@ img{max-width:100%}[hidden]{display:none!important}</style>
     background:#160f08;border:1px solid #3a2a14;vertical-align:middle}
   /* 宽度走 CSS 变量而不是去改子元素的 style：子元素是标记里写死的，
      取 firstElementChild 既脆又不好验证。变量挂在自己身上，一目了然。 */
-  #waveBar > i{position:absolute;inset:0;display:block;width:var(--w,100%);background:var(--amber);
+  #waveBar > i{position:absolute;top:0;right:0;bottom:0;left:0;display:block;width:var(--w,100%);background:var(--amber);
     box-shadow:0 0 8px rgba(255,179,71,.55);transition:width .15s linear}
   #waveBar.clear > i{background:var(--tox);box-shadow:0 0 8px rgba(124,255,79,.55)}
   #dashPip{display:flex;gap:3px}
@@ -261,15 +263,15 @@ img{max-width:100%}[hidden]{display:none!important}</style>
   /* 手机上右上角是暂停/音乐那两个圆键的地盘（top 54，高 44，到 98）。
      连击数原来贴在 top:60，正好压在它们底下 —— 全场最该一眼看到的数字看不见。
      跟 HUD 让出那块角是同一件事，这里往下挪到圆键下面。 */
-  body.touch #comboWrap{top:calc(150px + env(safe-area-inset-top,0px))}
+  body.touch #comboWrap{top:calc(150px + var(--top-safe, 0px) + var(--safe-area-inset-top, env(safe-area-inset-top,0px)))}
   #comboWrap{
-    position:absolute;right:12px;top:102px;text-align:right;
+    position:absolute;right:12px;top:calc(102px + var(--top-safe, 0px) + var(--safe-area-inset-top, env(safe-area-inset-top, 0px)));text-align:right;
     font-family:var(--disp);font-size:14px;color:var(--amber);
     opacity:0;transition:opacity .2s;text-shadow:0 0 12px rgba(255,179,71,.8)
   }
   /* 增益条：没有倒计时的话「超频还剩几秒、要不要现在压上去」就无从判断，
      那这套增益就只是随机变强，不是决策。 */
-  #buffs{position:absolute;left:10px;top:98px;display:flex;flex-direction:column;gap:4px;pointer-events:none}
+  #buffs{position:absolute;left:10px;top:calc(98px + var(--top-safe, 0px) + var(--safe-area-inset-top, env(safe-area-inset-top, 0px)));display:flex;flex-direction:column;gap:4px;pointer-events:none}
   #buffs .bf{
     font-family:var(--disp);font-size:10px;letter-spacing:1px;color:var(--c);width:76px;
     border:1px solid var(--c);border-radius:2px;padding:2px 5px;background:rgba(4,6,14,.62);
@@ -279,7 +281,7 @@ img{max-width:100%}[hidden]{display:none!important}</style>
   /* 横幅原来在 38%，正好压在玩家头上（人永远在画面正中），副标题横穿人物。挪到 22%：
      在人上面、又在两块 HUD 下面（竖屏右边那块到 150px，844 高的 22% 是 185px） */
   #banner{
-    position:absolute;left:0;right:0;top:22%;text-align:center;
+    position:absolute;left:0;right:0;top:calc(22% + var(--top-safe, 0px));text-align:center;
     font-family:var(--disp);font-size:20px;color:var(--cyan);
     text-shadow:0 0 18px rgba(69,240,255,.8);
     opacity:0;transition:opacity .35s;
@@ -288,16 +290,16 @@ img{max-width:100%}[hidden]{display:none!important}</style>
 
   /* ---------- screens ---------- */
   .screen{
-    position:absolute;inset:0;display:none;
+    position:absolute;top:0;right:0;bottom:0;left:0;display:none;
     place-content:center;justify-items:center;gap:0;
     background:radial-gradient(120% 90% at 50% 30%,rgba(10,16,32,.82),rgba(4,6,12,.96));
-    pointer-events:auto;text-align:center;padding:24px;
+    pointer-events:auto;text-align:center;padding:calc(56px + var(--top-safe, 30px) + var(--safe-area-inset-top, env(safe-area-inset-top,0px))) 24px 24px;
   }
   .screen.show{display:grid}
   /* body 是 overflow:hidden，矮屏上标题页的内容会被直接切掉，
      「接入神经索」这个唯一的开始按钮可能就够不到了。触屏上让它自己能滚。 */
   body.touch .screen{overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
-  body.touch .screen.show{place-content:start center;padding-top:14px;padding-bottom:14px}
+  body.touch .screen.show{place-content:start center;padding-top:calc(20px + var(--top-safe, 30px) + var(--safe-area-inset-top, env(safe-area-inset-top,0px)));padding-bottom:14px}
   /* 开始按钮吸底。标题页在小屏上要滚，而「接入神经索」是这一屏唯一的主动作 ——
      让它掉到折叠线以下等于要求玩家先滚一段才能开始。
      吸底栏必须是实底：按钮本身透明，后面一排排 chip 会透上来。 */
@@ -307,28 +309,28 @@ img{max-width:100%}[hidden]{display:none!important}</style>
     margin-top:10px;padding:12px 0 14px;width:100%;
     background:linear-gradient(rgba(6,9,18,0),#060912 22%,#060912);
   }
-  body.touch .startbar .btn{width:min(100%,320px)}
+  body.touch .startbar .btn{width:100%;max-width:320px}
   /* 两个副按钮并排。原来只有「据点」一个，靠 margin-left 挨着主按钮；
      加了「怎么玩」之后 .startbar{display:contents} 会让它们各占一行，
      三行按钮太长了 —— 包一层自己排。 */
-  .subbtns{display:flex;gap:10px;justify-content:center;margin-top:10px}
+  .subbtns{display:flex;gap:var(--s3);justify-content:center;margin-top:var(--s3);flex-wrap:wrap}
   .startbar .chip{font:inherit;font-size:10px;letter-spacing:.12em;color:#a9c0dc;
-    background:rgba(12,22,38,.8);border:1px solid #223252;padding:9px 18px;cursor:pointer}
+    background:rgba(12,22,38,.8);border:1px solid #223252;padding:10px 20px;cursor:pointer}
   .startbar .chip:hover{border-color:var(--amber);color:var(--amber)}
-  .obtns{display:flex;flex-direction:column;align-items:center;gap:10px}
+  .obtns{display:flex;flex-direction:column;align-items:center;gap:var(--s3)}
   #over .obtns .chip{font:inherit;font-size:10px;letter-spacing:.12em;color:#a9c0dc;
-    background:rgba(12,22,38,.8);border:1px solid #223252;padding:9px 18px;cursor:pointer}
+    background:rgba(12,22,38,.8);border:1px solid #223252;padding:10px 20px;cursor:pointer}
   #over .obtns .chip:hover{border-color:var(--amber);color:var(--amber)}
   body.touch #over .obtns .chip{min-height:40px}
   body.touch .startbar .chip{min-height:40px}
   h1{
-    font-family:var(--disp);font-size:clamp(20px,4.2vw,40px);margin:0;
+    font-family:var(--disp);font-size:28px;font-size:clamp(20px,4.2vw,40px);margin:0;
     color:#eaf6ff;letter-spacing:.02em;line-height:1.35;text-wrap:balance;
   }
   h1 em{font-style:normal;color:var(--mag);text-shadow:0 0 22px rgba(255,46,166,.75)}
-  .sub{margin:14px 0 0;font-size:12px;letter-spacing:.22em;text-transform:uppercase;color:#63739a}
+  .sub{margin:var(--s4) 0 0;font-size:12px;letter-spacing:.22em;text-transform:uppercase;color:#63739a}
   .keys{
-    margin:26px 0 0;display:grid;grid-template-columns:repeat(2,auto);gap:8px 26px;
+    margin:var(--s5) 0 0;display:grid;grid-template-columns:repeat(2,auto);gap:var(--s2) var(--s5);
     font-size:12px;color:#8b9ac0;justify-content:center;
   }
   .keys b{color:var(--cyan);font-weight:400}
@@ -337,32 +339,32 @@ img{max-width:100%}[hidden]{display:none!important}</style>
   body.touch .keys.kb{display:none}
   body.touch .keys.tc{display:grid}
   .btn{
-    margin-top:28px;font-family:var(--disp);font-size:12px;
+    margin-top:var(--s5);font-family:var(--disp);font-size:12px;
     background:transparent;color:var(--cyan);border:1px solid var(--cyan);
     padding:12px 22px;cursor:pointer;letter-spacing:.06em;
     box-shadow:0 0 18px rgba(69,240,255,.25) inset,0 0 18px rgba(69,240,255,.2);
   }
-  .btn:hover,.btn:focus-visible{background:var(--cyan);color:#04060c;outline:none}
+  .btn:hover,.btn:focus{background:var(--cyan);color:#04060c;outline:none}
   #over h1{color:var(--danger);text-shadow:0 0 24px rgba(255,59,92,.6)}
   /* 赢了跟死了不该是同一个颜色 —— 红色读起来就是「失败」，哪怕字写的是撤离成功 */
   #over.won h1{color:var(--tox);text-shadow:0 0 24px rgba(124,255,79,.55)}
   #over.won .stats strong{color:var(--tox)}
   .stats{
-    margin:22px 0 0;display:grid;grid-template-columns:repeat(3,minmax(96px,1fr));
+    margin:var(--s5) 0 0;display:grid;grid-template-columns:repeat(3,minmax(96px,1fr));
     gap:1px;background:#1a2540;border:1px solid #1a2540;
   }
-  .stats div{background:#080d18;padding:12px 14px;line-height:1.3}
+  .stats div{background:#080d18;padding:var(--s3) var(--s4);line-height:1.3}
   .stats span{display:block;font-size:9px;letter-spacing:.18em;color:#56658a;text-transform:uppercase}
-  .stats strong{display:block;margin-top:6px;font-family:var(--disp);font-size:15px;color:#dceaff;font-weight:400}
+  .stats strong{display:block;margin-top:var(--s2);font-family:var(--disp);font-size:15px;color:#dceaff;font-weight:400}
 
   /* ---------- level up cards ---------- */
   #levelup{
-    position:absolute;inset:0;display:none;
+    position:absolute;top:0;right:0;bottom:0;left:0;display:none;
     align-content:center;justify-items:center;
     /* 压暗要够读得清。这屏现在除了三张牌还挂了构筑面板，
        背后一屏发亮的敌人会把小字糊掉。 */
     background:linear-gradient(rgba(4,6,12,.86),rgba(4,6,12,.95));
-    pointer-events:auto;padding:20px;
+    pointer-events:auto;padding:var(--s5);
   }
   #levelup.show{display:grid}
   /* ---------- 构筑面板 ----------
@@ -396,19 +398,19 @@ img{max-width:100%}[hidden]{display:none!important}</style>
     -webkit-overflow-scrolling:touch;overscroll-behavior:contain;
     /* 顶上留出 HUD 两行的高度：升级时血量和波次要看得见（它们影响选哪张牌），
        所以不能把 HUD 藏掉，只能让内容让开 */
-    padding:calc(52px + env(safe-area-inset-top,0px)) 14px 16px;
+    padding:calc(52px + var(--safe-area-inset-top, env(safe-area-inset-top,0px))) 14px 16px;
   }
   /* 横屏手机只有 375 高，三张牌并排放得下，但标题+牌+重摇+构筑面板一共 447 ——
      构筑面板会掉到折叠线以下。这一屏的东西应该一眼全看见，不该要滚。 */
   @media (max-height:430px){
-    body.touch #levelup.show{padding-top:calc(42px + env(safe-area-inset-top,0px));padding-bottom:10px}
+    body.touch #levelup.show{padding-top:calc(42px + var(--safe-area-inset-top, env(safe-area-inset-top,0px)));padding-bottom:10px}
     body.touch .card{min-height:0;padding:10px 12px;gap:4px}
     body.touch #levelup .head{font-size:11px;margin-bottom:1px}
     body.touch #levelup .hint{margin-bottom:8px}
     body.touch #levelup .rrow{margin-top:8px}
     body.touch #levelup .build{margin-top:8px}
     body.touch #levelup .chip{min-height:38px;padding:9px 18px}
-    body.touch #pauseBox.show{padding-top:calc(44px + env(safe-area-inset-top,0px))}
+    body.touch #pauseBox.show{padding-top:calc(44px + var(--safe-area-inset-top, env(safe-area-inset-top,0px)))}
     body.touch #pauseBox .head{margin-bottom:2px}
     body.touch #pauseBox .hint{margin-bottom:8px}
     body.touch #pauseBox .pbtns{margin-top:10px}
@@ -432,8 +434,8 @@ img{max-width:100%}[hidden]{display:none!important}</style>
      得有一处从头讲清楚「这游戏怎么玩」，而且要说人话：
      不用「整合度」「义体等级」这种游戏内造词开头，先说它是血和等级。 */
   #mileBox{
-    position:absolute;inset:0;display:none;align-content:start;justify-items:center;
-    background:#05070e;padding:18px 16px 20px;pointer-events:auto;
+    position:absolute;top:0;right:0;bottom:0;left:0;display:none;align-content:start;justify-items:center;
+    background:#05070e;padding:var(--s4) var(--s4) var(--s5);pointer-events:auto;
     overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;
   }
   #mileBox.show{display:grid}
@@ -450,7 +452,7 @@ img{max-width:100%}[hidden]{display:none!important}</style>
   /* 进度条比一句「累计拆解 400 个」有用得多 —— 差多少一眼看得见 */
   .mrow .mbar{position:relative;width:46px;height:4px;flex:none;
     background:#141d33;border:1px solid #243450}
-  .mrow .mbar > i{position:absolute;inset:0;display:block;background:var(--amber)}
+  .mrow .mbar > i{position:absolute;top:0;right:0;bottom:0;left:0;display:block;background:var(--amber)}
   .mrow .mnum{color:#8fa4c6;min-width:56px;text-align:right;font-family:var(--disp);font-size:9px}
   .mrow.got{border-color:#2a4a2a;background:rgba(14,24,14,.5)}
   .mrow.got .mn{color:var(--tox)} .mrow.got .mnum{color:#3f5a3f}
@@ -465,10 +467,10 @@ img{max-width:100%}[hidden]{display:none!important}</style>
     background:linear-gradient(rgba(5,7,14,0),#05070e 30%,#05070e);
   }
   #howBox{
-    position:absolute;inset:0;display:none;align-content:start;justify-items:center;
+    position:absolute;top:0;right:0;bottom:0;left:0;display:none;align-content:start;justify-items:center;
     /* 不透明。半透明的时候标题页那行发光的大字直接透上来压在正文第一段上 */
     background:#05070e;
-    padding:18px 16px 20px;pointer-events:auto;
+    padding:var(--s4) var(--s4) var(--s5);pointer-events:auto;
     overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;
   }
   #howBox.show{display:grid}
@@ -504,33 +506,98 @@ img{max-width:100%}[hidden]{display:none!important}</style>
     padding:12px 0 20px;margin-top:4px;
     background:linear-gradient(rgba(5,7,14,0),#05070e 30%,#05070e);
   }
+  /* 新手引导 */
+  #guideBox{
+    position:absolute;top:0;right:0;bottom:0;left:0;display:none;align-content:start;justify-items:center;
+    background:linear-gradient(rgba(4,6,12,.92),rgba(4,6,12,.97));
+    padding:calc(24px + var(--top-safe, 0px) + var(--safe-area-inset-top, env(safe-area-inset-top,0px))) var(--s4) var(--s5);
+    pointer-events:auto;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;
+  }
+  #guideBox.show{display:grid;grid-auto-rows:max-content}
+  #guideBox .head{font-family:var(--disp);font-size:13px;color:var(--cyan);
+    text-shadow:0 0 14px rgba(69,240,255,.45);margin-bottom:var(--s1)}
+  #guideBox .gprog{font-size:10px;letter-spacing:.18em;color:#63739a;margin-bottom:var(--s4)}
+  #guideCard{width:100%;max-width:560px;border:1px solid #263a5f;background:rgba(10,16,30,.88);
+    box-shadow:0 0 24px rgba(69,240,255,.08);padding:var(--s4)}
+  #guideCard .gstep{font-size:10px;color:var(--amber);letter-spacing:.16em;margin-bottom:var(--s2)}
+  #guideCard h3{margin:0 0 var(--s3);font-family:var(--disp);font-size:14px;line-height:1.5;color:#eaf6ff}
+  #guideCard p,#guideCard li{font-size:12px;line-height:1.85;color:#9db1d2;margin:0 0 var(--s2)}
+  #guideCard ul{margin:0;padding-left:var(--s4)}
+  #guideCard b{color:#e6f2ff;font-weight:600}
+  #guideCard .gtip{margin-top:var(--s3);padding:var(--s3);border-left:2px solid var(--cyan);background:rgba(69,240,255,.06);color:#bcd0ea;font-size:11px;line-height:1.75}
+  #guideDots{display:flex;gap:var(--s2);justify-content:center;margin:var(--s4) 0 0}
+  #guideDots i{width:8px;height:8px;border-radius:50%;background:#24324f;display:block}
+  #guideDots i.on{background:var(--cyan);box-shadow:0 0 8px rgba(69,240,255,.6)}
+  #guideBox .gbtns{display:flex;gap:var(--s3);justify-content:center;flex-wrap:wrap;margin-top:var(--s4);width:100%;max-width:560px}
+  #guideBox .chip{font-family:var(--ui);font-size:11px;color:#8090b4;letter-spacing:.1em;
+    background:rgba(12,22,38,.8);border:1px solid #223252;padding:var(--s3) 20px;cursor:pointer}
+  #guideBox .chip:hover,#guideBox .chip:focus{border-color:var(--cyan);color:var(--cyan);outline:none}
+  #guideBox .chip.primary{color:#04060c;background:var(--cyan);border-color:var(--cyan);box-shadow:0 0 14px rgba(69,240,255,.25)}
+  #guideBox .chip.primary:hover,#guideBox .chip.primary:focus{filter:brightness(1.08)}
+  body.touch #guideBox .chip{min-height:44px;padding:12px 20px}
+  .hq-launch-wrap{width:100%;max-width:980px;display:flex;flex-direction:column;align-items:center;gap:var(--s2);margin:var(--s1) 0 var(--s4)}
+  #hqBox #hqLaunch{display:inline-flex;align-items:center;justify-content:center;gap:12px;
+    font-family:var(--disp);font-size:16px;letter-spacing:.12em;color:#1a1200;
+    background:linear-gradient(180deg,#ffd34d,#ffb347);border:2px solid #ffe08a;
+    width:100%;max-width:340px;min-width:0;min-height:58px;padding:14px 18px;cursor:pointer;
+    box-shadow:0 0 0 1px rgba(255,179,71,.5),0 0 20px rgba(255,179,71,.45),0 6px 0 #8a5a10;
+    text-shadow:none;animation:launchPulse 2s ease-in-out infinite}
+  #hqBox #hqLaunch .hi{width:28px;height:28px;flex:none;filter:drop-shadow(0 2px 0 rgba(255,255,255,.35))}
+  @keyframes launchPulse{
+    0%,100%{box-shadow:0 0 0 1px rgba(255,179,71,.5),0 0 18px rgba(255,179,71,.35),0 6px 0 #8a5a10}
+    50%{box-shadow:0 0 0 1px rgba(255,255,220,.85),0 0 34px rgba(255,179,71,.7),0 6px 0 #8a5a10}}
+  @media (prefers-reduced-motion:reduce){#hqBox #hqLaunch{animation:none}}
+  #hqBox #hqLaunch:hover,#hqBox #hqLaunch:focus{filter:brightness(1.08);outline:none}
+  #hqBox #hqLaunch[hidden]{display:none !important}
+  body.touch #hqBox #hqLaunch{min-height:56px;font-size:15px;padding:14px 16px}
+  .hq-launch-hint{font-size:10px;color:#8fa4c6;letter-spacing:.08em;text-align:center}
+  #hqLaunch[hidden] + #hqLaunchHint{display:none}
+  .hq-secs{display:flex;gap:0;justify-content:stretch;width:100%;max-width:980px;min-width:0;margin:0 0 var(--s3);border-bottom:1px solid #223252}
+  #hqBox .hq-secs .chip{min-width:0;flex:1 1 0;border:0;border-bottom:2px solid transparent;border-radius:0;background:transparent;color:#7f93b3;padding:10px 6px;font-size:12px;box-shadow:none}
+  #hqBox .hq-secs .chip.on{color:#45f0ff;background:rgba(69,240,255,.1);border-bottom:2px solid #45f0ff;box-shadow:none;font-weight:600}
+  .hq-sec{width:100%;max-width:980px;min-width:0}
+  .hq-sec[hidden]{display:none !important}
+  .hq-sec-lead{font-size:11px;color:#9db1d2;line-height:1.7;margin:0 auto var(--s3);max-width:760px;text-align:center}
+  .hq-subtabs{display:flex;gap:0;width:100%;max-width:980px;min-width:0;margin:0 0 var(--s3);border-bottom:1px solid #223252;overflow-x:auto}
+  .hq-subtabs .chip{flex:0 0 auto;border:0;border-bottom:2px solid transparent;border-radius:0;background:transparent;color:#7f93b3;padding:9px 12px;font-size:11px;box-shadow:none;white-space:nowrap}
+  .hq-subtabs .chip.on{color:#ffb347;background:rgba(255,179,71,.06);border-bottom:2px solid #ffb347}
+  body.touch #hqBox .hq-secs .chip{min-height:44px}
+  .hq-fold{width:100%;max-width:980px;margin:var(--s3) auto 0;border:1px solid #223252;background:rgba(10,16,30,.45);min-width:0}
+  .hq-fold summary{cursor:pointer;padding:var(--s3) var(--s4);color:#cfe8ff;font-size:11px;letter-spacing:.06em}
+  .hq-fold[open] summary{border-bottom:1px solid #223252}
+  #hqBox > .sbtns{margin-top:var(--s5);padding-bottom:var(--s2)}
+  #hqWorkspace{width:100%;max-width:980px;min-width:0}
+  #hqWorkspace[hidden]{display:none !important}
   #hqBox{
-    position:absolute;inset:0;display:none;align-content:start;justify-items:center;
+    position:absolute;top:0;right:0;bottom:0;left:0;display:none;align-content:start;justify-items:center;
     background:linear-gradient(rgba(4,6,12,.9),rgba(4,6,12,.97));
-    padding:18px 16px 20px;pointer-events:auto;
-    overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;
+    padding:var(--s4) var(--s4) var(--s5);pointer-events:auto;
+    overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;
   }
   #hqBox.show{display:grid;grid-auto-rows:max-content}   /* 每行按内容撑开：定高的 grid 会把街景那一行压扁，面板就钻到街景底下 */
   #hqBox .head{font-family:var(--disp);font-size:13px;color:var(--amber);
-    text-shadow:0 0 14px rgba(255,179,71,.5);margin-bottom:5px}
-  #hqBox .hint{font-size:10px;letter-spacing:.1em;color:#54648a;margin-bottom:14px;
+    text-shadow:0 0 14px rgba(255,179,71,.5);margin-bottom:var(--s2);margin-top:var(--s3)}
+  #hqBox .hint{font-size:10px;letter-spacing:.1em;color:#54648a;margin-bottom:var(--s4);
     display:flex;align-items:center;gap:10px}
   /* 一句话说「下一步干什么」。被问过「据点有什么用」—— 楼头上的「!」说得清哪儿有事，
      说不清「它们怎么串起来」，所以留这一句，点它直接选中该去的那栋楼。 */
-  #hqBox .chain{max-width:600px;text-align:center;margin:-2px 0 10px}
+  #hqBox .chain{max-width:760px;width:100%;text-align:center;margin:0 0 var(--s3)}
   /* 跳过去之后闪一下 —— 长滚动里「它把我送到哪了」需要一个落点 */
   .flash{animation:hqflash .9s ease-out}
   @keyframes hqflash{0%{box-shadow:0 0 0 1px var(--amber),0 0 18px rgba(255,179,71,.5)}
     100%{box-shadow:0 0 0 1px rgba(255,179,71,0),0 0 18px rgba(255,179,71,0)}}
-  .ctip{font-size:10px;line-height:1.7;color:#5d7392;max-width:520px;margin:7px auto 0}
-  .ctip b{color:#8fa4c6;font-weight:600}
+  .ctip{font-size:11px;line-height:1.75;color:#a9bdd8;max-width:760px;margin:var(--s1) auto 0;padding:var(--s3) var(--s4);
+    background:rgba(10,16,30,.72);border:1px solid #223252;border-radius:4px}
+  .ctip b{color:#e6f2ff;font-weight:600}
+  .ctip .ctag{display:inline-block;margin-right:8px;padding:2px 8px;color:#061018;background:var(--amber);
+    border-radius:2px;font-size:10px;letter-spacing:.08em}
   #hqBox .hint b{color:var(--amber);font-weight:600;font-size:12px}
   /* 据点顶栏：返回 · 三块资源（像素图标 + 大数字 + 小字说明）· 精炼。原来是一行灰字夹两个数 */
-  #hqBox .hqbar{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:14px;
-    width:100%;max-width:980px;padding:8px 10px;border:1px solid #22304f;
+  #hqBox .hqbar{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:var(--s4);
+    width:100%;max-width:980px;padding:var(--s2) var(--s3);border:1px solid #22304f;
     background:linear-gradient(180deg,rgba(14,20,38,.98),rgba(6,9,18,.98));box-shadow:0 1px 0 #0b1120,0 8px 18px rgba(0,0,0,.35)}
-  .hqres{display:flex;justify-content:center;gap:8px;flex-wrap:wrap}
-  .rc{display:flex;align-items:center;gap:8px;padding:5px 12px 5px 8px;min-width:96px;
+  .hqres{display:flex;justify-content:center;gap:var(--s2);flex-wrap:wrap}
+  .rc{display:flex;align-items:center;gap:var(--s2);padding:6px 12px 6px 10px;min-width:96px;
     background:rgba(8,12,24,.9);border:1px solid #1b2742;border-radius:3px}
   .rc .pi{width:22px;height:22px;flex:none;filter:drop-shadow(0 0 4px rgba(255,179,71,.35))}
   .rc:nth-child(3) .pi{filter:drop-shadow(0 0 4px rgba(255,46,166,.4))}
@@ -585,23 +652,25 @@ img{max-width:100%}[hidden]{display:none!important}</style>
        它上面的东西 —— 链条提示「盖装配台才能……」被糊掉半行。
        正确做法是把容器的上内边距挪走，让条真的能顶到 0，
        再用它自己的上内边距让开刘海。 */
-    padding:calc(9px + env(safe-area-inset-top,0px)) 12px 9px;
+    padding:calc(9px + var(--safe-area-inset-top, env(safe-area-inset-top,0px))) 12px 9px;
   }
   body.touch #hqBox{padding-top:0}
-  body.touch #hqBox .head{margin-top:calc(16px + env(safe-area-inset-top,0px))}
+  body.touch #hqBox .head{margin-top:calc(16px + var(--safe-area-inset-top, env(safe-area-inset-top,0px)))}
   #hqBox .chip{font:inherit;font-size:10px;letter-spacing:.1em;color:#cfe8ff;
     background:rgba(12,22,38,.8);border:1px solid #2c4260;padding:6px 14px;cursor:pointer}
   @media (hover:hover){#hqBox .chip:hover{border-color:var(--cyan)}}
+  #hqBox #hqDay{color:var(--cyan);border-color:var(--cyan)}
+  #hqBox #hqOpen{color:#1a1200;background:linear-gradient(180deg,#ffd34d,#ffb347);border-color:#ffe08a;font-weight:600}
   #hqBox .chip.lock{color:#3e4c63;border-color:#182541;cursor:not-allowed}
   /* width:100% 是必须的：#hqBox 是 grid + justify-items:center，
      不给宽度的话这一层会按内容收缩，两列直接堆成一列。 */
   /* 街景：桌面上整条街一屏放下；手机上街比屏幕宽，横着滑 */
   /* min-height 是必须的：#hqBox 是定高的 grid，能滚动的格子默认最小高度是 0，会被压成一条线 */
   .hqstreet{width:100%;max-width:980px;overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;margin:0 0 8px;
-    border:1px solid #1b2742;background:#04050c;min-height:max-content;touch-action:pan-x}
+    border:1px solid #1b2742;background:#04050c;min-height:max-content;touch-action:auto;overscroll-behavior-x:contain}
   .hqsw{position:relative;width:100%;min-width:760px}
   #hqView{width:100%;display:block;image-rendering:pixelated;image-rendering:-moz-crisp-edges}
-  #hqTags{position:absolute;inset:0;pointer-events:none}
+  #hqTags{position:absolute;top:0;right:0;bottom:0;left:0;pointer-events:none}
   .htag{position:absolute;transform:translate(-50%,0);font-size:9px;letter-spacing:.08em;color:#6e7f9e;white-space:nowrap;
     text-shadow:0 0 4px #04050c,0 0 4px #04050c}
   .htag.sel{color:var(--amber)}
@@ -610,19 +679,20 @@ img{max-width:100%}[hidden]{display:none!important}</style>
   .hbadge.up{background:var(--tox);box-shadow:0 0 10px rgba(124,255,79,.6)}
   @keyframes hbob{50%{transform:translate(-50%,-130%)}}
   @media (prefers-reduced-motion:reduce){.hbadge{animation:none}}
-  #hqPanel{width:100%;max-width:560px;border:1px solid #22304f;background:rgba(8,12,22,.85);padding:12px 14px;margin-bottom:10px}
-  .hqpt{display:flex;align-items:baseline;gap:10px;margin-bottom:10px;border-bottom:1px solid #1b2742;padding-bottom:8px}
+  #hqPanel{width:100%;max-width:560px;border:1px solid #22304f;background:rgba(8,12,22,.85);padding:var(--s3) var(--s4);margin-bottom:var(--s3)}
+  .hqpt{display:flex;align-items:baseline;gap:var(--s3);margin-bottom:var(--s3);border-bottom:1px solid #1b2742;padding-bottom:var(--s2);flex-wrap:wrap}
   .hqpt b{font-family:var(--disp);font-size:12px;color:var(--amber);letter-spacing:.12em}
-  .hqpt span{font-size:10px;color:#6e7f9e;letter-spacing:.06em}
+  .hqpt span{font-size:10px;color:#8fa4c6;letter-spacing:.04em}
+  .hqpt .pt-label{color:#6e7f9e;font-size:9px;letter-spacing:.1em;padding:2px 6px;border:1px solid #223252;background:rgba(10,16,30,.6)}
   .hqp[hidden]{display:none}
   /* 面板标题已经写了是哪一处，这几块自己的小标题就重复了；装配台、义体车间下面那第二块还留着 */
   .hqp[data-p=stall] > .hqh,.hqp[data-p=board] > .hqh,.hqp[data-p=kit] > .hqh,.hqp[data-p=build] > .hqh,.hqp[data-p=kennel] > .hqh{display:none}
-  .ctip{font-family:inherit;font-size:10px;background:none;border:0;cursor:pointer;display:block}
+  .ctip{font-family:inherit;cursor:pointer;display:block;width:100%;text-align:left}
   /* 手机浏览器点可点元素会蒙一层蓝（tap highlight），整条街一点就变蓝 —— 选中已经有橙框了，关掉它 */
   #hqView,.hqstreet,#hqTags{cursor:pointer;box-shadow:none;-webkit-tap-highlight-color:transparent}
   .hqstreet{cursor:default}
-  @media (hover:hover){.ctip:hover{color:#cfe8ff}}
-  .hqh{font-family:var(--disp);font-size:9px;color:#54648a;letter-spacing:.16em;margin-bottom:7px}
+  @media (hover:hover){.ctip:hover{border-color:#4a638f;color:#dbeaff}}
+  .hqh{font-family:var(--disp);font-size:9px;color:#54648a;letter-spacing:.16em;margin-bottom:var(--s2)}
   /* 五栏原来长得一模一样，整屏就是一条列表。给每栏标题挂个进度，
      「盖了几栋 / 装了几个 / 养了几只」一眼能看出这栏还有没有事可做。 */
   .hqh b{color:var(--amber);font-weight:400;letter-spacing:.06em;margin-left:6px}
@@ -633,12 +703,12 @@ img{max-width:100%}[hidden]{display:none!important}</style>
   .hqi .lvp i{width:9px;height:4px;background:#141d33;border:1px solid #243450}
   .hqi .lvp i.on{background:var(--tox);border-color:var(--tox);box-shadow:0 0 6px rgba(124,255,79,.45)}
   .hqi{
-    display:block;width:100%;text-align:left;margin-bottom:6px;padding:8px 11px;cursor:pointer;
+    display:block;width:100%;text-align:left;margin-bottom:var(--s2);padding:var(--s2) 12px;cursor:pointer;
     background:linear-gradient(160deg,#101724,#080c14);border:1px solid #22304f;
     font-family:var(--mono);font-size:10px;color:#9fb0d4;
   }
   @media (hover:hover){.hqi:hover{border-color:var(--cyan)}}
-  .hqi .t{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+  .hqi .t{display:flex;justify-content:space-between;gap:var(--s2);align-items:baseline}
   .hqi .nm{color:#cfe8ff;font-family:var(--disp);font-size:9px;letter-spacing:.06em}
   .hqi .pr{color:var(--amber);white-space:nowrap}
   .hqi .ds{color:#6e7f9e;line-height:1.45;margin-top:3px}
@@ -648,21 +718,47 @@ img{max-width:100%}[hidden]{display:none!important}</style>
   .hqi.lock{opacity:.45;cursor:not-allowed}
   @media (hover:hover){.hqi.lock:hover{border-color:#22304f}}
   .hqi.on{border-color:var(--tox)} .hqi.on .nm{color:var(--tox)}
+  .hqi.sel{border-color:var(--cyan);box-shadow:0 0 10px rgba(69,240,255,.15)} .hqi.sel .nm{color:var(--cyan)}
   /* 单选用格子，不用通栏列表：九个选项只有名字要读，铺成九条的话
      手机上光这一个设置就占掉大半屏，还全长一个样。 */
   /* 纯说明文字用这个，不要套 .hqi —— 套了就长得跟可点的条目一样，
      一屏里假条目和真条目混在一起，看上去全是列表。 */
-  .phint{font-size:10px;color:#54648a;letter-spacing:.08em;line-height:1.6;margin:4px 0 8px}
+  .phint{font-size:10px;color:#54648a;letter-spacing:.08em;line-height:1.6;margin:var(--s1) 0 var(--s2)}
   .phint b{color:#8fa4c6;font-weight:600}
   /* 摊前等你拿主意的那位客人 */
   .deal{border:1px solid var(--amber);background:rgba(40,28,8,.45);padding:9px 11px;margin:8px 0;font-size:10px;
     color:#9fb0d4;letter-spacing:.04em;line-height:1.6}
+  .deal .dtop{display:flex;align-items:center;gap:6px;font-size:11px}
+  .deal .dtop b{color:#eaf6ff;font-weight:600}
+  .deal .dprice{display:flex;align-items:baseline;gap:10px;margin-top:6px}
+  .deal .dprice .give{font-family:var(--disp);font-size:18px;color:var(--tox)}
+  .deal .dprice .ask{font-family:var(--disp);font-size:14px;color:#8fa4c6}
+  .deal .dprice i{font-style:normal;color:#54648a}
   .deal .who b{color:var(--amber);font-family:var(--disp);font-size:9px}
   .deal.t-rush .who b{color:var(--danger)} .deal.t-hag .who b{color:#c07a55} .deal.t-coll .who b{color:var(--tox)}
   .deal .ask b{color:#cfe8ff} .deal .ask .v{color:var(--amber);font-size:13px}
   .deal .dot{display:inline-block;width:7px;height:7px;margin:0 4px 0 2px}
   .deal .btns{display:flex;gap:6px;margin-top:7px;flex-wrap:wrap}
   .hqi .nm .dot{display:inline-block;width:7px;height:7px;margin-right:6px;vertical-align:middle}
+  .ord{display:block;width:100%;text-align:left;margin-bottom:var(--s2);padding:var(--s2) 12px;cursor:pointer;
+    background:linear-gradient(160deg,#101724,#080c14);border:1px solid #22304f;
+    font-family:var(--mono);font-size:10px;color:#9fb0d4}
+  .ord.ready{border-color:var(--tox);background:rgba(20,40,20,.5)}
+  .ord .otop{display:flex;align-items:center;gap:6px}
+  .ord .otop .dot{width:8px;height:8px;flex:none}
+  .ord .otop b{color:#cfe8ff;font-family:var(--disp);font-size:10px}
+  .ord .oneed{color:#8fa4c6}
+  .ord .opay{margin-left:auto;color:var(--amber);font-family:var(--disp);font-size:12px;display:inline-flex;align-items:center;gap:4px}
+  .ord .opay .pi{width:12px;height:12px}
+  .ord .opay .mi.fame{width:8px;height:8px;background:var(--mag)}
+  .ord .obar{position:relative;display:block;height:7px;margin:9px 0 7px;background:#0b1224;border:1px solid #1d2b4a}
+  .ord .obar i{position:absolute;left:0;top:0;bottom:0;background:var(--cyan);transition:width .2s}
+  .ord.ready .obar i{background:var(--tox)}
+  .ord .obar em{position:absolute;right:4px;top:-5px;font-size:9px;font-style:normal;color:#8fa4c6}
+  .ord .ofoot{display:flex;justify-content:space-between;gap:8px;font-size:9px;color:#5d7392}
+  .ord .odays{color:var(--amber)}
+  .ord .odone{color:var(--tox)}
+  .ord .ofrom{color:#4a5a78;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:62%}
   .hqi.ord.ready{border-color:var(--tox)} .hqi.ord.ready .nx{color:var(--tox)}
   .hqi.ord.lock,.hqi.kit.lock{opacity:.75}
   .hqi.kit .got{color:var(--tox)} .hqi.kit .miss{color:#5d6b88}
@@ -689,10 +785,15 @@ img{max-width:100%}[hidden]{display:none!important}</style>
   .pchip.on{border-color:var(--tox);color:var(--tox);background:rgba(20,40,20,.5)}
   body.touch .pchip{min-height:42px;font-size:11px}
   /* 货摊：库存 + 定价。定价按钮要够大，这是这套系统里唯一要反复点的地方。 */
-  .mkt{font-size:10px;color:#6e7f9e;line-height:1.6;margin-bottom:8px}
-  .mkt b{font-weight:600}
-  .mkt .hot{color:var(--tox)} .mkt .cold{color:#c07a55}
-  .pitem{display:flex;align-items:center;gap:6px;margin-bottom:3px;padding:5px 9px;
+  .mkt{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:10px;line-height:1.4;margin-bottom:10px}
+  .mkt b{font-weight:600;color:#cfe8ff;font-family:var(--disp);font-size:11px}
+  .mkt .mi{display:inline-block;width:8px;height:8px;flex:none;background:#45f0ff}
+  .mkt .mi.fame{background:var(--mag)} .mkt .mi.cust{background:var(--cyan)}
+  .mkt .hot,.mkt .cold{padding:2px 6px;border:1px solid #22304f;background:rgba(12,18,30,.7)}
+  .mkt .hot{color:var(--tox);border-color:#2a5a3a} .mkt .cold{color:#c07a55;border-color:#5a3a2a}
+  .mkt-empty{display:flex;flex-direction:column;align-items:center;gap:10px;padding:22px 12px;color:#6e7f9e;font-size:11px}
+  .me-icon{font-size:30px;line-height:1;opacity:.35;color:var(--cyan)}
+  .pitem{display:flex;align-items:center;gap:var(--s2);margin-bottom:var(--s1);padding:6px 10px;
     background:rgba(12,18,30,.7);border:1px solid #22304f;font-family:var(--mono);font-size:10px}
   .pitem .dot{width:8px;height:8px;flex:0 0 8px}
   .pitem .pn{color:#cfe8ff;flex:1;white-space:nowrap}
@@ -702,7 +803,11 @@ img{max-width:100%}[hidden]{display:none!important}</style>
   .pitem .pv{color:var(--amber);min-width:34px;text-align:right;font-weight:600;
     font-family:var(--disp);font-size:13px}
   /* 没货的那几种压暗成一行：还在表里（货箱要列全九种），但不占加减价的位置 */
-  .pitem.zero{background:rgba(10,14,24,.5);border-color:#182541;padding:3px 9px;opacity:.66}
+  .pitem.hot{border-color:#2a5a3a;background:rgba(18,36,22,.6)}
+  .pitem.hot .pv{color:var(--tox)}
+  .pitem.cold{border-color:#5a3a2a;background:rgba(38,22,14,.6)}
+  .pitem.cold .pv{color:#c07a55}
+  .pitem.zero{background:rgba(10,14,24,.5);border-color:#182541;padding:var(--s1) 10px;opacity:.66}
   .pitem.zero .pn{color:#7f8da8} .pitem.zero .qt{color:#4a5a78}
   .pfoot{font-size:10px;color:#6e7f9e;letter-spacing:.06em;margin:6px 0 8px;padding:0 2px}
   .pfoot b{color:var(--amber);font-weight:600;font-size:12px;font-family:var(--disp)}
@@ -710,9 +815,9 @@ img{max-width:100%}[hidden]{display:none!important}</style>
      宽度必须跟 .pitem 一栏一栏对上 —— 对不齐的列头比没有列头还糟，它会指错。
      .h1 的 14px 左边距 = 色点 8 + 间隔 6；
      .h3 的 90px = 减号 22 + 6 + 价格 34 + 6 + 加号 22。 */
-  .pcols{display:flex;gap:6px;font-size:9px;color:#54648a;letter-spacing:.1em;
+  .pcols{display:flex;gap:var(--s2);font-size:9px;color:#54648a;letter-spacing:.1em;
     padding:0 9px 3px;align-items:baseline}
-  .pcols .h1{flex:1;margin-left:14px}
+  .pcols .h1{flex:1;margin-left:var(--s4)}
   .pcols .h2{width:26px;text-align:right}
   .pcols .h3{width:90px;text-align:center}
   /* 触屏上加减按钮放大到 34px，列头宽度得跟着换一套，否则整排错位 25px。
@@ -764,17 +869,17 @@ img{max-width:100%}[hidden]{display:none!important}</style>
   /* 商店。只在波间出现，而且只在它真有东西给你的时候出现。
      不做倒计时：手机上四个条目加价钱，读完就得好几秒，催人只会让人误触。 */
   #shopBox{
-    position:absolute;inset:0;display:none;align-content:start;justify-items:center;
+    position:absolute;top:0;right:0;bottom:0;left:0;display:none;align-content:start;justify-items:center;
     background:linear-gradient(rgba(4,6,12,.88),rgba(4,6,12,.96));
-    padding:calc(52px + env(safe-area-inset-top,0px)) 16px 20px;
+    padding:calc(52px + var(--top-safe, 30px) + var(--safe-area-inset-top, env(safe-area-inset-top,0px))) var(--s4) var(--s5);
     pointer-events:auto;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;
   }
   #shopBox.show{display:grid}
   /* 选路跟商店同一套外观：都是波间、都是「拿一样走」 */
   #routeBox{
-    position:absolute;inset:0;display:none;align-content:start;justify-items:center;
+    position:absolute;top:0;right:0;bottom:0;left:0;display:none;align-content:start;justify-items:center;
     background:linear-gradient(rgba(4,6,12,.88),rgba(4,6,12,.96));
-    padding:calc(52px + env(safe-area-inset-top,0px)) 16px 20px;
+    padding:calc(52px + var(--top-safe, 30px) + var(--safe-area-inset-top, env(safe-area-inset-top,0px))) var(--s4) var(--s5);
     pointer-events:auto;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;
   }
   #routeBox.show{display:grid}
@@ -785,7 +890,7 @@ img{max-width:100%}[hidden]{display:none!important}</style>
   #routeItems{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;max-width:360px}
   .sitem.risky{border-color:#6a2238}
   .sitem.risky .sn{color:#ff8ecb}
-  .sitem.risky:hover,.sitem.risky:focus-visible{border-color:var(--mag)}
+  .sitem.risky:hover,.sitem.risky:focus{border-color:var(--mag)}
   #shopBox .head{font-family:var(--disp);font-size:12px;color:var(--amber);
     text-shadow:0 0 14px rgba(255,179,71,.55);margin-bottom:4px}
   #shopBox .hint{font-size:10px;letter-spacing:.14em;color:#54648a;margin-bottom:14px}
@@ -803,7 +908,7 @@ img{max-width:100%}[hidden]{display:none!important}</style>
     font-family:var(--mono);display:flex;flex-direction:column;gap:5px;
     clip-path:polygon(0 0,100% 0,100% calc(100% - 10px),calc(100% - 10px) 100%,0 100%);
   }
-  .sitem:hover,.sitem:focus-visible{border-color:var(--amber);outline:none}
+  .sitem:hover,.sitem:focus{border-color:var(--amber);outline:none}
   .sitem .sn{font-family:var(--disp);font-size:10px;color:#ffd9a0;letter-spacing:.06em}
   .sitem .sd{font-size:10px;color:#9c8f78;line-height:1.45}
   .sitem .sc{font-size:10px;color:var(--amber);letter-spacing:.06em}
@@ -815,7 +920,7 @@ img{max-width:100%}[hidden]{display:none!important}</style>
     display:flex;align-items:center;gap:8px}
   #shopBox .shsec::after{content:"";flex:1;height:1px;background:#1b2a46}
   #shopBox .shsec span{letter-spacing:.1em;color:#4c5d80}
-  #shelfItems{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;max-width:360px;margin-bottom:8px}
+  #shelfItems{display:flex;flex-wrap:wrap;gap:var(--s3);justify-content:center;max-width:360px;margin-bottom:var(--s2)}
   .sbox{position:relative}
   .sbox .sitem{width:170px;min-height:84px}
   .sbox .sitem.wep{border-color:#2b5a6a}
@@ -830,7 +935,7 @@ img{max-width:100%}[hidden]{display:none!important}</style>
   body.touch .sbox{width:100%;max-width:340px}
   /* 手机上整个商店比一屏高，「下一波」吸在底上 —— 不用滚到最下面才能走 */
   body.touch #shopBox .sbtns{position:sticky;bottom:0;width:100%;display:flex;justify-content:center;
-    padding:10px 0 calc(10px + env(safe-area-inset-bottom,0px));background:linear-gradient(rgba(4,6,12,0),#04060c 30%)}
+    padding:10px 0 calc(10px + var(--safe-area-inset-bottom, env(safe-area-inset-bottom,0px)));background:linear-gradient(rgba(4,6,12,0),#04060c 30%)}
   body.touch .sbox .sitem{width:100%}
   body.touch .sbox .slock{padding:8px 12px;font-size:10px}
   #shopBox .chip{font:inherit;font-size:10px;letter-spacing:.12em;color:#cfe8ff;
@@ -839,13 +944,13 @@ img{max-width:100%}[hidden]{display:none!important}</style>
   body.touch #shopBox .chip{min-height:44px;padding:13px 28px}
   body.touch .sitem{width:100%;max-width:340px}
   @media (max-height:430px){
-    body.touch #shopBox{padding-top:calc(42px + env(safe-area-inset-top,0px))}
+    body.touch #shopBox{padding-top:calc(42px + var(--safe-area-inset-top, env(safe-area-inset-top,0px)))}
     body.touch .sitem{width:170px;padding:8px 11px;gap:3px}
     #shopBox .head{margin-bottom:1px} #shopBox .hint{margin-bottom:8px}
     #shopBox .sbtns{margin-top:10px}
   }
   #pauseBox{
-    position:absolute;inset:0;display:none;align-content:center;justify-items:center;
+    position:absolute;top:0;right:0;bottom:0;left:0;display:none;align-content:center;justify-items:center;
     /* 压暗要够。画布上原来还画了一层 rgba(4,6,12,.7)，搬到 DOM 之后只剩这层渐变，
        结果一屏发亮的敌人全透上来，面板反而读不清了。 */
     background:linear-gradient(rgba(4,6,12,.88),rgba(4,6,12,.96));padding:20px;pointer-events:none;
@@ -854,7 +959,7 @@ img{max-width:100%}[hidden]{display:none!important}</style>
   /* 暂停面板同理：手机上也可能装不下，而且要让开 HUD */
   body.touch #pauseBox{overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
   body.touch #pauseBox.show{place-content:start center;
-    padding:calc(56px + env(safe-area-inset-top,0px)) 14px 20px}
+    padding:calc(56px + var(--safe-area-inset-top, env(safe-area-inset-top,0px))) 14px 20px}
   #pauseBox .head{font-family:var(--disp);font-size:12px;color:var(--cyan);
     text-shadow:0 0 14px rgba(69,240,255,.6);margin-bottom:4px}
   #pauseBox .hint{font-size:10px;letter-spacing:.2em;color:#54648a;margin-bottom:16px}
@@ -908,13 +1013,13 @@ img{max-width:100%}[hidden]{display:none!important}</style>
   #pauseBox .qhint{margin-top:10px;max-width:420px;font-size:10px;line-height:1.6;color:#6f82a8;letter-spacing:.06em}
   #pauseBox .qhint b{color:#a9c0dc;font-weight:600}
   #pauseBox .chip{font:inherit;font-size:10px;letter-spacing:.12em;color:#a9c0dc;
-    background:rgba(12,22,38,.8);border:1px solid #223252;padding:6px 14px;cursor:pointer}
+    background:rgba(12,22,38,.8);border:1px solid #223252;padding:var(--s2) var(--s4);cursor:pointer}
   #pauseBox .chip:hover{border-color:#45f0ff;color:#eaf6ff}
   #pauseBox .chip.danger{color:#c98a9a;border-color:#47222e}
   #pauseBox .chip.danger:hover{border-color:var(--danger);color:#ffd9e0}
   #pauseBox .chip.danger.arm{color:#ffd9e0;border-color:var(--danger);background:rgba(60,14,24,.85)}
-  #levelup .head{font-family:var(--disp);font-size:13px;color:var(--tox);text-shadow:0 0 14px rgba(124,255,79,.6);margin-bottom:4px}
-  #levelup .hint{font-size:10px;letter-spacing:.2em;color:#54648a;margin-bottom:20px;text-transform:uppercase}
+  #levelup .head{font-family:var(--disp);font-size:13px;color:var(--tox);text-shadow:0 0 14px rgba(124,255,79,.6);margin-bottom:var(--s1)}
+  #levelup .hint{font-size:10px;letter-spacing:.2em;color:#54648a;margin-bottom:var(--s5);text-transform:uppercase}
   #cards{display:flex;gap:14px;flex-wrap:wrap;justify-content:center}
   .card{
     width:172px;min-height:172px;padding:16px 14px;cursor:pointer;
@@ -925,7 +1030,7 @@ img{max-width:100%}[hidden]{display:none!important}</style>
     clip-path:polygon(0 0,100% 0,100% calc(100% - 14px),calc(100% - 14px) 100%,0 100%);
     transition:transform .12s,border-color .12s,box-shadow .12s;
   }
-  .card:hover,.card:focus-visible{
+  .card:hover,.card:focus{
     transform:translateY(-5px);border-color:var(--cyan);outline:none;
     box-shadow:0 0 24px rgba(69,240,255,.22);
   }
@@ -986,6 +1091,7 @@ img{max-width:100%}[hidden]{display:none!important}</style>
   <div class="layer" id="banner"></div>
 
   <div class="screen show" id="title">
+  <div id="bootHint" style="position:absolute;left:0;right:0;bottom:18px;text-align:center;font:12px/1.4 -apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC',sans-serif;color:#8b9ac0;letter-spacing:.08em;pointer-events:none">正在载入...</div>
     <h1>NEON <em>SCRAPLINE</em></h1>
     <p class="sub">下城区 · 末日求生 · 无限波次</p>
     <div class="keys kb">
@@ -1001,7 +1107,7 @@ img{max-width:100%}[hidden]{display:none!important}</style>
     <div class="startbar">
       <button class="btn" id="contBtn">选 择 存 档</button>
       <button class="btn" id="startBtn">开 始 新 游 戏</button>
-      <div class="subbtns"><button class="chip" id="howBtn">怎 么 玩</button></div>
+      <div class="subbtns"><button class="chip" id="howBtn">怎 么 玩</button><button class="chip" id="guideBtn">新 手 引 导</button></div>
     </div>
   </div>
 
@@ -1025,7 +1131,20 @@ img{max-width:100%}[hidden]{display:none!important}</style>
     <div class="sbtns"><button class="chip" id="howBack">返 回</button></div>
   </div>
 
+  <div id="guideBox">
+    <div class="head">新 手 引 导</div>
+    <div class="gprog" id="guideProg"></div>
+    <div id="guideCard"></div>
+    <div id="guideDots"></div>
+    <div class="gbtns">
+      <button class="chip" id="guideSkip">跳 过</button>
+      <button class="chip" id="guidePrev">上 一 步</button>
+      <button class="chip primary" id="guideNext">下 一 步</button>
+    </div>
+  </div>
+
   <div id="hqBox">
+    <div id="hqTopSpacer" style="height:30px;width:100%;flex:0 0 auto"></div>
     <div class="head">据 点</div>
     <div class="hint hqbar">
       <button class="hqback" id="hqBack2">‹ 返 回</button>
@@ -1034,48 +1153,69 @@ img{max-width:100%}[hidden]{display:none!important}</style>
         <span class="rc" title="精炼钢：装改装件用"><svg class="pi" viewBox="0 0 9 9" shape-rendering="crispEdges"><path fill="#7a5a10" d="M2 2h5v1h1v1h1v4h-9v-4h1v-1h1z"/><path fill="#ffd34d" d="M2 3h5v1h1v3h-7v-3h1z"/><path fill="#fff2b0" d="M2 3h4v1h-4z"/><path fill="#c89a20" d="M1 6h7v1h-7z"/></svg><span class="rv"><b id="hqIngot">0</b><small>精 炼 钢</small></span></span>
         <span class="rc" title="名声：决定每天来几位客人"><svg class="pi" viewBox="0 0 9 9" shape-rendering="crispEdges"><path fill="#a01f6a" d="M4 0h1v2h1v1h3v1h-1v1h-1v2h1v2h-1v-1h-1v-1h-1v1h-1v1h-1v-2h1v-2h-1v-1h-1v-1h3v-1h1z"/><path fill="#ff2ea6" d="M4 1h1v2h1v1h2v1h-1v1h-1v1h-3v-1h-1v-1h-1v-1h2v-1h1z"/><path fill="#ff9ad2" d="M4 2h1v2h-1z"/></svg><span class="rv"><b id="hqFame">0</b><small>名 声</small></span></span>
       </div>
-      <button class="chip refine" id="hqRefine">精 炼</button>
+      <button class="chip refine" id="hqRefine">炼 钢</button>
     </div>
-    <div id="prof"></div>
-    <div id="hqSurv">
-      <div class="hqs-title">补 给 · 身 体 状 态</div>
-      <div class="hqs-row" id="hqSvBars">
-        <span class="sv f"><b>饱</b><span class="bar"><i id="hqSvFood"></i></span><em id="hqSvFoodNum">100</em></span>
-        <span class="sv w"><b>水</b><span class="bar"><i id="hqSvWater"></i></span><em id="hqSvWaterNum">100</em></span>
-        <span class="sv r"><b>辐</b><span class="bar"><i id="hqSvRad"></i></span><em id="hqSvRadNum">0</em></span>
-        <span class="sv m"><b>医</b><span class="bar"><i id="hqSvMed"></i></span><em id="hqSvMedNum">0</em></span>
-      </div>
-      <div class="hqs-row hqs-inv">
-        <span>口粮 <b id="hqInvFood">0</b></span>
-        <span>净水 <b id="hqInvWater">0</b></span>
-        <span>抗辐药 <b id="hqInvRad">0</b></span>
-        <span>医疗包 <b id="hqInvMed">0</b></span>
-      </div>
+    <div class="hq-launch-wrap"><button class="chip hq-launch" id="hqLaunch" hidden><svg class="hi" viewBox="0 0 24 24" shape-rendering="crispEdges" aria-hidden="true"><path fill="#04060c" d="M1 9h5v2H1zM1 13h5v2H1zM8 8h7V4l8 8-8 8v-4H8z"/></svg>出 发 搜 刮</button></div>
+
+    <div class="hq-secs" id="hqSecs">
+      <button class="chip hqsec on" data-sec="prep">出发前准备</button>
+      <button class="chip hqsec" data-sec="trade">卖货赚钱</button>
+      <button class="chip hqsec" data-sec="base">升级基地</button>
     </div>
-    <div class="hqstreet" id="hqStreet"><div class="hqsw"><canvas id="hqView" width="400" height="130"></canvas><div id="hqTags"></div></div></div>
-    <div class="chain" id="hqChain"></div>
-    <div id="hqPanel">
-      <div class="hqpt" id="hqPTitle"></div>
-      <section class="hqp" data-p="stall">
-        <div class="hqh">货 摊 <b id="hqhMkt"></b></div>
-        <div id="hqMkt" class="mkt"></div>
-        <div id="hqDeal"></div>
-        <div id="hqStock"></div>
-        <div class="sbtns" style="margin:8px 0 14px">
-          <button class="chip" id="hqDay">开 门 接 客</button>
-          <button class="chip" id="hqOpen">一 键 卖</button>
+
+    <div class="hq-sec" id="hqSecPrep">
+      <div id="hqSurv">
+        <div class="hqs-title">状 态 / 补 给</div>
+        <div class="hqs-row" id="hqSvBars">
+          <span class="sv f"><b>饱</b><span class="bar"><i id="hqSvFood"></i></span><em id="hqSvFoodNum">100</em></span>
+          <span class="sv w"><b>水</b><span class="bar"><i id="hqSvWater"></i></span><em id="hqSvWaterNum">100</em></span>
+          <span class="sv r"><b>辐</b><span class="bar"><i id="hqSvRad"></i></span><em id="hqSvRadNum">0</em></span>
+          <span class="sv m"><b>医</b><span class="bar"><i id="hqSvMed"></i></span><em id="hqSvMedNum">0</em></span>
         </div>
-        <div id="hqLog" class="slog"></div>
-      </section>
-      <section class="hqp" data-p="board"><div class="hqh">委 托 <b id="hqhOrd"></b></div><div id="hqOrders"></div></section>
-      <section class="hqp" data-p="kit"><div class="hqh">工 坊 <b id="hqhKit"></b></div><div id="hqKit"></div></section>
-      <section class="hqp" data-p="build"><div class="hqh">建 筑 <b id="hqhBuild"></b></div><div id="hqBuild"></div></section>
-      <section class="hqp" data-p="bench"><div class="hqh">武 器 改 装 <b id="hqhMods"></b></div><div id="hqMods"></div></section>
-      <section class="hqp" data-p="train"><div class="hqh">保 底 词 条 <b id="hqhPity"></b></div><div id="hqPity"></div></section>
-      <section class="hqp" data-p="kennel"><div class="hqh">宠 物 <b id="hqhPet"></b></div><div id="hqPet"></div></section>
+        <div class="hqs-row hqs-inv">
+          <span>口粮 <b id="hqInvFood">0</b></span>
+          <span>净水 <b id="hqInvWater">0</b></span>
+          <span>抗辐药 <b id="hqInvRad">0</b></span>
+          <span>医疗包 <b id="hqInvMed">0</b></span>
+        </div>
+      </div>
+      <details id="hqProfWrap" class="hq-fold" open>
+        <summary>起手配置</summary>
+        <div id="prof"></div>
+      </details>
     </div>
-    <div class="sbtns"><button class="chip" id="hqBack">返 回</button>
-      <button class="chip" id="hqLaunch" hidden>出 发 搜 刮</button></div>
+
+    <div class="hq-sec" id="hqSecTrade" hidden>
+    </div>
+
+    <div class="hq-sec" id="hqSecBase" hidden>
+    </div>
+
+    <div id="hqWorkspace">
+      <div class="hqstreet" id="hqStreet"><div class="hqsw"><canvas id="hqView" width="400" height="130"></canvas><div id="hqTags"></div></div></div>
+      <div class="chain" id="hqChain"></div>
+      <div id="hqPanel">
+        <div class="hqpt" id="hqPTitle"></div>
+        <section class="hqp" data-p="stall">
+          <div class="hqh">货 摊 <b id="hqhMkt"></b></div>
+          <div id="hqMkt" class="mkt"></div>
+          <div id="hqDeal"></div>
+          <div id="hqStock"></div>
+          <div class="sbtns" style="margin:8px 0 14px">
+            <button class="chip" id="hqDay">接 客</button>
+            <button class="chip" id="hqOpen">一 键 卖</button>
+          </div>
+          <div id="hqLog" class="slog"></div>
+        </section>
+        <section class="hqp" data-p="board"><div class="hqh">委 托 任 务 <b id="hqhOrd"></b></div><div id="hqOrders"></div></section>
+        <section class="hqp" data-p="kit"><div class="hqh">工 坊 制 造 <b id="hqhKit"></b></div><div id="hqKit"></div></section>
+        <section class="hqp" data-p="build"><div class="hqh">建 筑 升 级 <b id="hqhBuild"></b></div><div id="hqBuild"></div></section>
+        <section class="hqp" data-p="bench"><div class="hqh">武 器 改 装 <b id="hqhMods"></b></div><div id="hqMods"></div></section>
+        <section class="hqp" data-p="train"><div class="hqh">开 局 保 底 词 条 <b id="hqhPity"></b></div><div id="hqPity"></div></section>
+        <section class="hqp" data-p="kennel"><div class="hqh">宠 物 伙 伴 <b id="hqhPet"></b></div><div id="hqPet"></div></section>
+      </div>
+    </div>
+    <div class="sbtns"><button class="chip" id="hqBack">返 回</button></div>
   </div>
 
   <div class="screen" id="saveBox">
@@ -1152,8 +1292,136 @@ img{max-width:100%}[hidden]{display:none!important}</style>
 </div>
 
 <script>
-(() => {
+(async () => {
 'use strict';
+
+/* ================= 小工具存储适配 =================
+   小工具容器内不使用浏览器 localStorage 持久化业务数据。
+   使用 window.xhs.miniTool Storage（9.46+）异步持久化，
+   启动时一次性水合到内存，运行期同步读写内存并异步落盘。
+   若检测到旧浏览器 localStorage 中有本游戏历史数据，仅做一次性迁移后清理。 */
+const Store = (() => {
+  const KEYS = ['ns.best', 'ns.prof', 'ns.daily', 'ns.weekly', 'ns.run', 'ns.saves.v1'];
+  const BUNDLE = 'ns.bundle.v1';
+  let mem = {};
+  let dirty = false, timer = 0;
+  function getMini() { return window.xhs && window.xhs.miniTool; }
+  async function xhsGet(key) {
+    const mt = getMini();
+    if (!mt || typeof mt.getStorage !== 'function') {
+      try { return window.localStorage.getItem(key) || null; } catch (e) { return null; }
+    }
+    try {
+      const r = await mt.getStorage({ key });
+      const d = r && r.data;
+      return (d == null || d === '') ? null : d;
+    } catch (e) { return null; }
+  }
+  async function xhsSet(key, data) {
+    const mt = getMini();
+    if (!mt || typeof mt.setStorage !== 'function') {
+      try { window.localStorage.setItem(key, String(data)); return true; } catch (e) { return false; }
+    }
+    try {
+      const r = await mt.setStorage({ key, data: String(data) });
+      return !!r && r.errMsg === 'setStorage:ok';
+    } catch (e) { return false; }
+  }
+  async function init() {
+    const raw = await xhsGet(BUNDLE);
+    if (raw) {
+      try { mem = JSON.parse(raw) || {}; } catch (e) { mem = {}; }
+      return;
+    }
+    // 一次性迁移：仅读取旧浏览器存储，不继续写入
+    let migrated = {};
+    try {
+      const ls = window.localStorage;
+      for (let i = 0; i < KEYS.length; i++) {
+        const k = KEYS[i];
+        const v = ls.getItem(k);
+        if (v != null) migrated[k] = v;
+      }
+    } catch (e) {}
+    if (Object.keys(migrated).length) {
+      mem = migrated;
+      await xhsSet(BUNDLE, JSON.stringify(mem));
+      try {
+        const ls = window.localStorage;
+        for (let i = 0; i < KEYS.length; i++) ls.removeItem(KEYS[i]);
+      } catch (e) {}
+    } else {
+      mem = {};
+    }
+  }
+  function flush() {
+    dirty = false;
+    if (timer) { clearTimeout(timer); timer = 0; }
+    xhsSet(BUNDLE, JSON.stringify(mem));
+  }
+  function schedule() {
+    if (dirty) return;
+    dirty = true;
+    timer = setTimeout(flush, 250);
+  }
+  return {
+    init,
+    flush,
+    getItem(k) { return Object.prototype.hasOwnProperty.call(mem, k) ? mem[k] : null; },
+    setItem(k, v) { mem[k] = String(v); schedule(); },
+    removeItem(k) { delete mem[k]; schedule(); }
+  };
+})();
+try { document.addEventListener('visibilitychange', () => { if (document.hidden) Store.flush(); }); } catch (e) {}
+try { window.addEventListener('pagehide', () => Store.flush()); } catch (e) {}
+
+/* 顶部安全区：全屏小工具里顶部按钮/状态栏可能遮挡 HUD 文本 */
+async function applyTopSafe() {
+  try {
+    var top = 30; /* 基础留白：按用户期望贴近顶部 */
+    var measured = false;
+    var mt = window.xhs && window.xhs.miniTool;
+    if (mt && typeof mt.getWindowInfo === 'function') {
+      try {
+        var info = await mt.getWindowInfo();
+        var sa = (info && info.safeArea && info.safeArea.top) || 0;
+        var mb = (info && info.menuButtons) || {};
+        function vis(r) { return r && r.width > 0 && r.height > 0; }
+        var rects = [];
+        if (vis(mb.capsule)) rects.push(mb.capsule);
+        else ['back','me','share'].forEach(function(k){ if (vis(mb[k])) rects.push(mb[k]); });
+        var btnBottom = 0;
+        for (var i = 0; i < rects.length; i++) { if (rects[i].bottom > btnBottom) btnBottom = rects[i].bottom; }
+        var measuredTop = Math.max(sa, btnBottom);
+        // 只在确实有遮挡时稍微下移，避免过大留白；上限控制在 44px
+        if (measuredTop > 0) top = Math.min(44, Math.max(30, measuredTop + 4));
+        measured = true;
+      } catch (e) {}
+    }
+    document.documentElement.style.setProperty('--top-safe', top + 'px');
+    /* 只有在实际读取到窗口信息时才覆盖 safe-area-inset-top，避免把 env() 回退也清掉 */
+    if (measured) {
+      document.documentElement.style.setProperty('--safe-area-inset-top', '0px');
+    }
+    var sp = document.getElementById('hqTopSpacer');
+    if (sp) sp.style.height = top + 'px';
+    // 兼容部分 WebView 对 CSS calc/var 支持异常：直接设置关键元素位置
+    var touch = (typeof isTouch !== 'undefined' && isTouch) || document.body.classList.contains('touch');
+    var hudL = document.getElementById('hudL');
+    var hudR = document.getElementById('hudR');
+    var buffs = document.getElementById('buffs');
+    var combo = document.getElementById('comboWrap');
+    var tcSys = document.querySelector('#tc .tsys');
+    if (hudL) hudL.style.top = ((touch ? 8 : 10) + top) + 'px';
+    if (hudR) hudR.style.top = ((touch ? 60 : 10) + top) + 'px';
+    if (buffs) buffs.style.top = ((touch ? 96 : 98) + top) + 'px';
+    if (combo) combo.style.top = ((touch ? 150 : 102) + top) + 'px';
+    // 暂停/音乐已改到右下角底部，不再跟随顶部安全区
+    if (tcSys) tcSys.style.top = 'auto';
+  } catch (e) {}
+}
+try { applyTopSafe(); window.addEventListener('resize', applyTopSafe); } catch (e) {}
+
 
 /* ================= 常量 ================= */
 // 参考视野 320×180。手机上要铺满屏幕，所以真正的 VW/VH 跟着视口宽高比变：
@@ -1172,17 +1440,19 @@ const camAt = (v, span, view) => span > view ? clamp(v, 0, span - view) : (span 
      推（传送带）/ 拒（熔渣池）/ 炸（冷凝罐）
    都对敌人同样生效，否则它就只是给玩家添堵，不是战术。 */
 const ARENAS = [
-  { n: '废钢回收线', w: 1216, h: 768,  props: 84, cacheN: 12, c1: '#ff2ea6', c2: '#45f0ff', grid: '69,240,255',  lane: '255,46,166',
+  { n: '废钢回收线', w: 1680, h: 1080,  props: 84, cacheN: 12, c1: '#ff2ea6', c2: '#45f0ff', grid: '69,240,255',  lane: '255,46,166',
     haz: 'belt', hazN: 5 },                            // 传送带：推着所有人走
-  { n: '熔渣池',     w: 1024, h: 1024, props: 62, cacheN: 10, c1: '#ff9d3d', c2: '#ff2f4f', grid: '255,157,61',  lane: '255,47,79',
+  { n: '熔渣池',     w: 1440, h: 1440, props: 62, cacheN: 10, c1: '#ff9d3d', c2: '#ff2f4f', grid: '255,157,61',  lane: '255,47,79',
     haz: 'slag', hazN: 7 },                            // 熔渣：站上去就烧
-  { n: '冷却塔',     w: 1440, h: 608,  props: 98, cacheN: 14, c1: '#45f0ff', c2: '#a45cff', grid: '164,92,255',  lane: '69,240,255',
+  { n: '冷却塔',     w: 1920, h: 840,  props: 98, cacheN: 14, c1: '#45f0ff', c2: '#a45cff', grid: '164,92,255',  lane: '69,240,255',
     haz: 'tank', hazN: 9 },                            // 冷凝罐：打爆它炸一片
 ];
 let ARENA_I = 0;
 const ARENA = { w: ARENAS[0].w, h: ARENAS[0].h, a: ARENAS[0] };
 const TAU = Math.PI * 2;
 const PROPS = [], DUST = [], HAZ = [];
+// 真正带碰撞、可破坏的建筑。纯装饰物在 PROPS，这些是有 HP 的实体。
+const STRUCTS = [];
 
 const cv  = document.getElementById('game');
 const ctx = cv.getContext('2d');
@@ -1234,9 +1504,127 @@ const pick = arr => arr[(RNG.fx() * arr.length) | 0];
 const len  = (x, y) => Math.hypot(x, y);
 const angDiff = (a, b) => { let d = (a - b) % TAU; if (d > Math.PI) d -= TAU; if (d < -Math.PI) d += TAU; return d; };
 
+// 把实体从建筑里推出来（AABB，取重叠较小的轴）。返回是否发生了碰撞。
+function pushOutStruct(ent, r, ignoreGhost) {
+  let hit = false;
+  for (const t of STRUCTS) {
+    if (t.dead || (ignoreGhost && t.ghost > 0)) continue;
+    for (const w of t.walls) {
+      if (w.dead) continue;
+      const dx = ent.x - w.x, dy = ent.y - w.y;
+      const ox = w.w / 2 + r - Math.abs(dx), oy = w.h / 2 + r - Math.abs(dy);
+      if (ox > 0 && oy > 0) {
+        if (ox < oy) ent.x += dx < 0 ? -ox : ox;
+        else ent.y += dy < 0 ? -oy : oy;
+        hit = true;
+      }
+    }
+  }
+  return hit;
+}
+function makeWalls(t) {
+  const hw = t.w / 2, hh = t.h / 2, wt = t.wall, dw = t.doorW, out = [];
+  const push = (x, y, w, h) => { const hp = 45 + rndi(0, 25); out.push({ x, y, w, h, hp, maxhp: hp, dead: 0 }); };
+  if (t.door === 'n') { const g = (t.w - dw) / 2; push(t.x - hw + g / 2, t.y - hh + wt / 2, g, wt); push(t.x + hw - g / 2, t.y - hh + wt / 2, g, wt); }
+  else push(t.x, t.y - hh + wt / 2, t.w, wt);
+  if (t.door === 's') { const g = (t.w - dw) / 2; push(t.x - hw + g / 2, t.y + hh - wt / 2, g, wt); push(t.x + hw - g / 2, t.y + hh - wt / 2, g, wt); }
+  else push(t.x, t.y + hh - wt / 2, t.w, wt);
+  if (t.door === 'w') { const g = (t.h - dw) / 2; push(t.x - hw + wt / 2, t.y - hh + g / 2, wt, g); push(t.x - hw + wt / 2, t.y + hh - g / 2, wt, g); }
+  else push(t.x - hw + wt / 2, t.y, wt, t.h);
+  if (t.door === 'e') { const g = (t.h - dw) / 2; push(t.x + hw - wt / 2, t.y - hh + g / 2, wt, g); push(t.x + hw - wt / 2, t.y + hh - g / 2, wt, g); }
+  else push(t.x + hw - wt / 2, t.y, wt, t.h);
+  return out;
+}
+// 三室两厅的隔墙 + 家具。墙段与家具都进 t.walls 参与碰撞；房间只用于铺地板。
+// 敌人避障：探测前方墙段，撞上就沿墙切向滑动绕行（保留脱困兜底）
+function probeWall(x, y, dx, dy, r) {
+  for (const t of STRUCTS) {
+    if (t.dead) continue;
+    for (const w of t.walls) {
+      if (w.dead) continue;
+      if (Math.abs(x + dx - w.x) < w.w / 2 + r && Math.abs(y + dy - w.y) < w.h / 2 + r) return w;
+    }
+  }
+  return null;
+}
+function steerAround(m, dt) {
+  if (!STRUCTS.length) return;
+  const dl = len(m.vx, m.vy);
+  if (dl < 1) return;
+  const dirx = m.vx / dl, diry = m.vy / dl, step = 48;   // 提前 48px 发现墙，才有时间绕
+  const w = probeWall(m.x, m.y, dirx * step, diry * step, m.r + 2);
+  if (!w) { m.detour = 0; return; }
+  // 墙的法线：取敌人相对墙中心偏移较大的轴
+  const nx = (m.x - w.x) / (w.w / 2 + m.r), ny = (m.y - w.y) / (w.h / 2 + m.r);
+  let tx, ty;
+  if (Math.abs(nx) >= Math.abs(ny)) { tx = 0; ty = m.y >= w.y ? 1 : -1; }  // 竖墙 → 上下滑
+  else { tx = m.x >= w.x ? 1 : -1; ty = 0; }                                  // 横墙 → 左右滑
+  // 选朝向玩家的那个切向
+  const goalx = (P.x - m.x), goaly = (P.y - m.y);
+  if (tx * goalx + ty * goaly < 0) { tx = -tx; ty = -ty; }
+  // 贴墙滑行 + 一点指向玩家的分量，绕到墙角后自然恢复直追
+  const spd = dl;
+  m.vx = tx * spd * .92 + dirx * spd * .12;
+  m.vy = ty * spd * .92 + diry * spd * .12;
+  m.detour = .3;
+}
+
+function makeInterior(t) {
+  const wall = 8;
+  const x0 = t.x - t.w / 2 + wall, x1 = t.x + t.w / 2 - wall;
+  const y0 = t.y - t.h / 2 + wall, y1 = t.y + t.h / 2 - wall;
+  const ix = t.x, iy = t.y;
+  // 内墙只做视觉分区，不参与碰撞：门口绝不被堵，屋里能自由走动
+  const rooms = [
+    { x: (x0 + ix) / 2, y: (y0 + iy) / 2, w: ix - x0, h: iy - y0, type: 'bed' },
+    { x: (ix + x1) / 2, y: (y0 + iy) / 2, w: x1 - ix, h: iy - y0, type: 'living' },
+    { x: (x0 + ix) / 2, y: (iy + y1) / 2, w: ix - x0, h: y1 - iy, type: 'kitchen' },
+    { x: (ix + x1) / 2, y: (iy + y1) / 2, w: x1 - ix, h: y1 - iy, type: 'storage' },
+  ];
+  // 家具靠墙摆放，纯视觉，不参与碰撞
+  const furn = [];
+  for (const r of rooms) {
+    const spec = {
+      bed: { w: 52, h: 34, c: '#5a7fa8', ax: -1, ay: -1 },
+      living: { w: 58, h: 28, c: '#a45cff', ax: 1, ay: -1 },
+      kitchen: { w: 48, h: 30, c: '#7cff4f', ax: -1, ay: 1 },
+      storage: { w: 48, h: 28, c: '#ff8ecb', ax: 1, ay: 1 },
+    }[r.type];
+    furn.push({ x: r.x + spec.ax * (r.w / 2 - spec.w / 2 - 8),
+      y: r.y + spec.ay * (r.h / 2 - spec.h / 2 - 8),
+      w: spec.w, h: spec.h, type: r.type, c: spec.c });
+  }
+  return { walls: [], rooms, furn };
+}
+function hitsStructWall(t, bx, by) {
+  for (const w of t.walls) if (Math.abs(bx - w.x) < w.w / 2 && Math.abs(by - w.y) < w.h / 2) return true;
+  return false;
+}
+// 子弹/爆炸打建筑
+function hurtWall(t, w, dmg, bx, by) {
+  if (!t || !w || w.dead || t.dead) return;
+  w.hp -= dmg;
+  if (bx != null) burstFx(bx, by, 5, t.c, 110);
+  if (w.hp > 0) return;
+  w.dead = 1;
+  for (let i = 0; i < 12; i++) burstFx(w.x + rnd(-w.w / 2, w.w / 2), w.y + rnd(-w.h / 2, w.h / 2), 1, t.c, 150);
+  G.parts.push({ x: w.x, y: w.y, vx: 0, vy: 0, life: .3, max: .3, s: Math.max(w.w, w.h), c: '#ff9d3d', ring: true });
+  G.shake = Math.max(G.shake, 2);
+  Sfx.boom && Sfx.boom();
+  // 四面墙全塌才判定整栋毁掉
+  if (t.walls.every(x => x.dead)) { t.dead = 1; G.shake = Math.max(G.shake, 4); }
+}
+function hitWallAt(t, bx, by) {
+  for (const w of t.walls) {
+    if (w.dead) continue;
+    if (Math.abs(bx - w.x) < w.w / 2 && Math.abs(by - w.y) < w.h / 2) return w;
+  }
+  return null;
+}
+
 function genScenery() {
   const A = ARENA.a;
-  PROPS.length = 0; DUST.length = 0; HAZ.length = 0;
+  PROPS.length = 0; DUST.length = 0; HAZ.length = 0; STRUCTS.length = 0;
   // 互动物：离场地中心留出一块空地，免得开局就站在熔渣里
   for (let i = 0; i < (A.hazN || 0); i++) {
     let hx, hy, tries = 0;
@@ -1255,22 +1643,49 @@ function genScenery() {
       HAZ.push({ k: 'tank', x: hx, y: hy, r: 9, hp: 30, max: 30, blast: 62, dmg: 46, ph: rndw(0, TAU) });
     }
   }
-  for (let i = 0; i < A.props; i++) {
-    const t = RNG.wave();
-    PROPS.push({
-      x: rndw(24, ARENA.w - 24), y: rndw(24, ARENA.h - 24),
-      w: rndi(8, 30), h: rndi(3, 8),
-      k: t < .40 ? 'strip' : t < .74 ? 'crate' : 'vent',
-      c: RNG.wave() < .55 ? A.c1 : A.c2,
-      v: RNG.wave() < .5,
-      ph: rndw(0, TAU)
-    });
+  // 不再生成散落的 strip / crate / vent 装饰：地图上的实体只有房子和房子里的补给箱
+  // 可破坏房子：三室两厅（隔墙 + 家具），屋里放补给箱
+  const sn = 4 + (RNG.wave() * 2 | 0);
+  for (let i = 0; i < sn; i++) {
+    // 沿街网格排布：3 列 × 2 行，像赛博废土的街区
+    const col = i % 3, row = (i / 3) | 0;
+    const sx = clamp(ARENA.w * (col + 1) / 4 + rnd(-55, 55), 160, ARENA.w - 160);
+    const sy = clamp(ARENA.h * (row + 1) / 3 + rnd(-45, 45), 140, ARENA.h - 140);
+    const sw = rndi(240, 300), sh = rndi(196, 232), hp = 220 + rndi(0, 110);
+    const t = { x: sx, y: sy, w: sw, h: sh, wall: 8, doorW: 26,
+      door: ['n', 's', 'e', 'w'][rndi(0, 3)],
+      hp, maxhp: hp, dead: 0, c: RNG.wave() < .5 ? A.c1 : A.c2, ph: rndw(0, TAU) };
+    t.walls = makeWalls(t);
+    const it = makeInterior(t);
+    t.walls = t.walls.concat(it.walls);
+    t.rooms = it.rooms; t.furn = it.furn;
+    STRUCTS.push(t);
+    // 厨房：台面上直接摆着食物和水，跟箱子是两回事
+    const kr = t.rooms.find(r => r.type === 'kitchen');
+    if (kr) {
+      const foods = ['food', 'can', 'bar'], drinks = ['water', 'electro', 'pure'];
+      const nf = 2 + (RNG.wave() < .5 ? 1 : 0), nd = 2 + (RNG.wave() < .5 ? 1 : 0);
+      for (let i = 0; i < nf; i++) {
+        const kind = foods[(RNG.wave() * foods.length) | 0];
+        PROPS.push({ k: kind, x: kr.x - 14 + rnd(-10, 18), y: kr.y - 8 + rnd(-8, 16),
+          opened: 0, prog: 0, ph: rndw(0, TAU) });
+      }
+      for (let i = 0; i < nd; i++) {
+        const kind = drinks[(RNG.wave() * drinks.length) | 0];
+        PROPS.push({ k: kind, x: kr.x + 14 + rnd(-14, 10), y: kr.y + 6 + rnd(-6, 12),
+          opened: 0, prog: 0, ph: rndw(0, TAU) });
+      }
+    }
+    // 储物间：按稀有度随机的箱子
+    const sr = t.rooms.find(r => r.type === 'storage');
+    if (sr) {
+      const roll = RNG.wave();
+      const tier = roll < .55 ? 'common' : roll < .82 ? 'rare' : roll < .96 ? 'epic' : 'legend';
+      const col = { common: '#7cff4f', rare: '#45f0ff', epic: '#ff2ea6', legend: '#ffb347' }[tier];
+      PROPS.push({ k: 'cache', tier, x: sr.x, y: sr.y, w: 12, h: 10,
+        opened: 0, prog: 0, c: col, ph: rndw(0, TAU) });
+    }
   }
-  // 可搜刮的容器（P3）。跟装饰用同一条刷怪流，同一个种子摆在同一处；
-  // 每天重开时 prog 归零、opened 清掉，所以「今天搜过了」是当天的事。
-  for (let i = 0; i < (A.cacheN || 0); i++)
-    PROPS.push({ k: 'cache', x: rndw(30, ARENA.w - 30), y: rndw(30, ARENA.h - 30),
-      w: 12, h: 10, opened: 0, prog: 0, c: '#7cff4f', ph: rndw(0, TAU) });
   for (let i = 0; i < 90; i++)
     DUST.push({ x: rndw(0, ARENA.w), y: rndw(0, ARENA.h), z: rndw(.35, .85), s: RNG.wave() < .8 ? 1 : 2 });
 }
@@ -2981,7 +3396,7 @@ const BASE = {
 
 function newPlayer() {
   return Object.assign({
-    x: ARENA.w / 2, y: ARENA.h / 2, vx: 0, vy: 0, ang: 0,
+    x: ARENA.w / 2, y: ARENA.h / 2, vx: 0, vy: 0, ang: 0, r: 7,
     hp: BASE.maxhp, fireT: 0, dashT: 0, dashCdT: 0, inv: 0, idleT: 0,
     lv: 1, xp: 0, need: xpNeed(1), auraT: 0, walk: 0,
     wep: 'pulse', owned: ['pulse'], kind: 'bullet', wcol: '69,240,255',
@@ -3646,7 +4061,7 @@ const SAVE_KEY = 'ns.best';
 // 一个靠刷自己记录驱动的游戏，四个档位就该有四条记录。
 function loadBest() {
   try {
-    const raw = JSON.parse(localStorage.getItem(SAVE_KEY));
+    const raw = JSON.parse(Store.getItem(SAVE_KEY));
     if (!raw) return {};
     // 老存档是单独一条，迁移到它自己那一档上，别让人的旧记录凭空消失
     if (raw.wave != null) { const o = {}; o[raw.dg | 0] = raw; return o; }
@@ -3654,8 +4069,10 @@ function loadBest() {
   } catch (e) { return {}; }
 }
 function saveBest(r) {
-  try { localStorage.setItem(SAVE_KEY, JSON.stringify(r)); return true; } catch (e) { return false; }
+  try { Store.setItem(SAVE_KEY, JSON.stringify(r)); return true; } catch (e) { return false; }
 }
+await Store.init();
+const _bootHint = document.getElementById("bootHint"); if (_bootHint) _bootHint.remove();
 let BEST = loadBest();
 const bestOf = i => BEST[i | 0] || null;
 
@@ -3705,11 +4122,11 @@ function loadProf() {
   // 抓到它是因为一条断言：清空档案之后，没解锁的磁轨枪居然买得下来 ——
   // 上一个用例写进 PROF.unlocked 的东西留在 PROF_DEF 里了。
   const def = JSON.parse(JSON.stringify(PROF_DEF));
-  try { return Object.assign(def, JSON.parse(localStorage.getItem(PROF_KEY)) || {}); }
+  try { return Object.assign(def, JSON.parse(Store.getItem(PROF_KEY)) || {}); }
   catch (e) { return def; }
 }
 function saveProf() {
-  try { localStorage.setItem(PROF_KEY, JSON.stringify(PROF)); return true; } catch (e) { return false; }
+  try { Store.setItem(PROF_KEY, JSON.stringify(PROF)); return true; } catch (e) { return false; }
 }
 const PROF = loadProf();
 /* ---- 观感设置 ----
@@ -3761,17 +4178,17 @@ const wMul = k => (MODE === 'weekly' && weekRule()[k]) || 1;
 let RUN_SEED = 0;
 const DAILY_KEY = 'ns.daily';
 function loadDaily() {
-  try { const d = JSON.parse(localStorage.getItem(DAILY_KEY)); return (d && d.day === dayKey()) ? d : null; }
+  try { const d = JSON.parse(Store.getItem(DAILY_KEY)); return (d && d.day === dayKey()) ? d : null; }
   catch (e) { return null; }
 }
-function saveDaily(r) { try { localStorage.setItem(DAILY_KEY, JSON.stringify(r)); return true; } catch (e) { return false; } }
+function saveDaily(r) { try { Store.setItem(DAILY_KEY, JSON.stringify(r)); return true; } catch (e) { return false; } }
 let DAILY = loadDaily();
 const WEEKLY_KEY = 'ns.weekly';
 function loadWeekly() {
-  try { const d = JSON.parse(localStorage.getItem(WEEKLY_KEY)); return (d && d.week === weekNum()) ? d : null; }
+  try { const d = JSON.parse(Store.getItem(WEEKLY_KEY)); return (d && d.week === weekNum()) ? d : null; }
   catch (e) { return null; }
 }
-function saveWeekly(r) { try { localStorage.setItem(WEEKLY_KEY, JSON.stringify(r)); return true; } catch (e) { return false; } }
+function saveWeekly(r) { try { Store.setItem(WEEKLY_KEY, JSON.stringify(r)); return true; } catch (e) { return false; } }
 let WEEKLY = loadWeekly();
 
 /* 中途存档。一局 30 波要半个多小时，手机上切出去一次就等于放弃。
@@ -3792,12 +4209,12 @@ function saveValid(r) {
 }
 function loadSaves() {
   try {
-    const a = JSON.parse(localStorage.getItem(SAVES_KEY));
+    const a = JSON.parse(Store.getItem(SAVES_KEY));
     return Array.isArray(a) ? a.filter(saveValid) : [];
   } catch (e) { return []; }
 }
 function putSaves(list) {
-  try { localStorage.setItem(SAVES_KEY, JSON.stringify(list)); return true; } catch (e) { return false; }
+  try { Store.setItem(SAVES_KEY, JSON.stringify(list)); return true; } catch (e) { return false; }
 }
 function saveRun() {
   if (!P || G.state !== 'play') return false;
@@ -3807,7 +4224,7 @@ function saveRun() {
     week: MODE === 'weekly' ? weekNum() : null, dg: dangerIdx(),
     seed: RUN_SEED, arena: ARENA_I, rng: [RNG.fx.s, RNG.wave.s, RNG.card.s], G: g, P: p, at: Date.now() };
   try {
-    localStorage.setItem(RUN_KEY, JSON.stringify(r));      // 活跃存档照旧写一份，旧代码/测试都读它
+    Store.setItem(RUN_KEY, JSON.stringify(r));      // 活跃存档照旧写一份，旧代码/测试都读它
     const list = loadSaves().filter(x => x.saveId !== r.saveId);
     list.push(r); putSaves(list);
     return true;
@@ -3817,13 +4234,13 @@ function loadRun(id) {
   try {
     // 不传 id 时读活跃存档（兼容旧调用）；传 id 时从列表里挑那一份
     const r = id ? loadSaves().find(x => x.saveId === id)
-      : JSON.parse(localStorage.getItem(RUN_KEY));
+      : JSON.parse(Store.getItem(RUN_KEY));
     return saveValid(r) ? r : null;
   } catch (e) { return null; }
 }
 function clearRun() {
   try {
-    localStorage.removeItem(RUN_KEY);
+    Store.removeItem(RUN_KEY);
     if (G.saveId) putSaves(loadSaves().filter(x => x.saveId !== G.saveId));
   } catch (e) {}
 }
@@ -6073,6 +6490,10 @@ function explode(x, y, r, dmg) {
   for (const m of G.mobs) {
     if (len(m.x - x, m.y - y) < r + m.r) hurtMob(m, dmg, 0, 0);
   }
+  for (const t of STRUCTS) {
+    if (t.dead) continue;
+    for (const w of t.walls) if (!w.dead && len(w.x - x, w.y - y) < r + Math.max(w.w, w.h) / 2) hurtWall(t, w, dmg, w.x, w.y);
+  }
   G.shake = Math.max(G.shake, 4);
   Sfx.boom();
 }
@@ -6396,33 +6817,67 @@ function updateSurvival(dt) {
 /* ---- 搜刮（P3）----
    桌面按住 E、触屏站着别动，1.2 秒搜完一个容器。搜的时候会出声，招两只怪过来。 */
 const CACHE_T = 1.2;
+// 厨房台面上的可拿取吃喝：走过去直接食用/饮用，和箱子是两套东西
+const PICKUPS = {
+  food:    { stat: 'hunger', v: 30, c: '#ffb347', n: '碗装食物' },
+  can:     { stat: 'hunger', v: 45, c: '#c07a55', n: '压缩罐头' },
+  bar:     { stat: 'hunger', v: 20, c: '#ffe066', n: '能量棒' },
+  water:   { stat: 'thirst', v: 35, c: '#45f0ff', n: '瓶装水' },
+  electro: { stat: 'thirst', v: 50, c: '#7cff4f', n: '电解质水' },
+  pure:    { stat: 'thirst', v: 65, c: '#eaf6ff', n: '纯净水' },
+};
 function updateSearch(dt) {
   if (!P || G.paused) return;
   // 搜刮在波内也能做（危险），波间休息更安全；身份上是「站着别动 1.2 秒」
   if (G.phase !== 'wave' && G.phase !== 'break') return;
-  const held = isTouch ? (Math.abs(P.vx) + Math.abs(P.vy) < 24) : !!keys.KeyE;
   let best = null, bd = 28;
   for (const p of PROPS) {
-    if (p.k !== 'cache' || p.opened) continue;
+    if ((p.k !== 'cache' && !PICKUPS[p.k]) || p.opened) continue;
     const d = len(P.x - p.x, P.y - p.y);
     if (d < bd) { best = p; bd = d; }
   }
-  for (const p of PROPS) if (p.k === 'cache' && !p.opened && p !== best) p.prog = 0;
+  for (const p of PROPS) if ((p.k === 'cache' || PICKUPS[p.k]) && !p.opened && p !== best) p.prog = 0;
   if (!best) return;
+  // 厨房吃喝：走过去就吃喝，不用按键；箱子仍需按住 E / 站着不动搜刮
+  const isEat = !!PICKUPS[best.k];
+  const held = isEat || (isTouch ? (Math.abs(P.vx) + Math.abs(P.vy) < 24) : !!keys.KeyE);
   if (!held) { best.prog = Math.max(0, best.prog - dt); return; }
-  best.prog += dt / CACHE_T;
+  const need = PICKUPS[best.k] ? .18 : CACHE_T;
+  best.prog += dt / need;
   if (best.prog >= 1) { best.opened = 1; best.prog = 0; lootCache(best); }
 }
+const CACHE_TIER_NAME = { kitchen: '食 物 / 水', common: '普通补给', rare: '稀有补给', epic: '史诗补给', legend: '传说补给' };
 function lootCache(p) {
-  const r = RNG.wave();
+  // 厨房里的吃喝：走过去直接吃喝，和箱子是两套东西
+  const pick = PICKUPS[p.k];
+  if (pick) {
+    G[pick.stat] = Math.min(100, G[pick.stat] + pick.v);
+    G.tipQ.push({ n: '就 地 ' + (pick.stat === 'hunger' ? '吃 了' : '喝 了'), d: pick.n + ' +' + pick.v });
+    if (P) for (let i = 0; i < 6; i++) burstFx(P.x, P.y, 1, pick.c, 80);
+    G.shake = Math.max(G.shake, 1.5); syncSurvivalHud(); syncHud(); return;
+  }
+  const tier = p.tier || 'common';
   let s = '';
-  if (r < .30) { G.inv.food++; s = '口粮 +1'; }
-  else if (r < .60) { G.inv.water++; s = '净水 +1'; }
-  else if (r < .85) { const v = 8 + Math.floor(RNG.wave() * 11); G.scrap += v; s = '+' + v + ' 废钢'; }
-  else if (r < .95) { const v = 1 + Math.floor(RNG.wave() * 2); G.inv.parts += v; s = '零件 +' + v; }
-  else { G.inv.radkit++; s = '抗辐药 +1'; }
-  G.tipQ.push({ n: '搜 到 了', d: s });
-  // 出声引怪：容器边上冒两只。放在原地，玩家得处理它们才能继续搜下一个。
+  if (tier === 'common') {
+    const r = RNG.wave();
+    if (r < .35) { G.inv.food++; s = '口粮 +1'; }
+    else if (r < .70) { G.inv.water++; s = '净水 +1'; }
+    else { const v = 8 + Math.floor(RNG.wave() * 11); G.scrap += v; s = '+' + v + ' 废钢'; }
+  } else if (tier === 'rare') {
+    const r = RNG.wave();
+    if (r < .4) { G.inv.food += 2; G.inv.water += 1; s = '口粮 +2 · 净水 +1'; }
+    else if (r < .7) { const v = 24 + Math.floor(RNG.wave() * 18); G.scrap += v; s = '+' + v + ' 废钢'; }
+    else { G.inv.parts += 2; s = '零件 +2'; }
+  } else if (tier === 'epic') {
+    G.inv.food += 2; G.inv.water += 2; G.inv.parts += 2;
+    const v = 45 + Math.floor(RNG.wave() * 30); G.scrap += v;
+    s = '口粮 +2 · 净水 +2 · 零件 +2 · ' + v + ' 废钢';
+  } else {
+    G.inv.food += 3; G.inv.water += 3; G.inv.parts += 3; G.inv.radkit++;
+    const v = 90 + Math.floor(RNG.wave() * 60); G.scrap += v;
+    s = '口粮 +3 · 净水 +3 · 零件 +3 · 抗辐药 +1 · ' + v + ' 废钢';
+  }
+  G.tipQ.push({ n: (CACHE_TIER_NAME[tier] || '搜 到 了'), d: s });
   for (let i = 0; i < 2; i++) {
     spawn('grunt'); const m = G.mobs[G.mobs.length - 1];
     if (m) { m.x = clamp(p.x + rnd(-30, 30), m.r, ARENA.w - m.r); m.y = clamp(p.y + rnd(-30, 30), m.r, ARENA.h - m.r); }
@@ -6557,8 +7012,17 @@ function update(dt) {
   if (P.dashT > 0) { P.vx = P.dvx; P.vy = P.dvy; }
   else { P.vx = ix * P.speed; P.vy = iy * P.speed; }
 
-  P.x = clamp(P.x + P.vx * dt, 10, ARENA.w - 10);
-  P.y = clamp(P.y + P.vy * dt, 10, ARENA.h - 10);
+  // 建筑实体：玩家不能穿墙。冲刺时一帧位移大，分子步检测，否则会穿过薄墙。
+  const steps = P.dashT > 0 ? 4 : 1;
+  const sx = P.vx * dt / steps, sy = P.vy * dt / steps;
+  for (let si = 0; si < steps; si++) {
+    P.x = clamp(P.x + sx, 10, ARENA.w - 10);
+    P.y = clamp(P.y + sy, 10, ARENA.h - 10);
+    if (pushOutStruct(P, P.r)) {
+      G.shake = Math.max(G.shake, 1.2);
+      if (RNG.fx() < .25) burstFx(P.x, P.y, 1, '#8fa4c6', 50);
+    }
+  }
   if (il > 0 || P.dashT > 0) P.walk += dt * 11;
 
   if (P.dashT > 0) {
@@ -6864,8 +7328,14 @@ function update(dt) {
       else if (!(m.chg > 0 || m.wind > 0)) { m.vx = dx / d * m.spd; m.vy = dy / d * m.spd; }
     }
 
+    steerAround(m, dt);                                // 被墙挡住时沿墙绕行
     m.x = clamp(m.x + m.vx * dt, m.r, ARENA.w - m.r);
     m.y = clamp(m.y + m.vy * dt, m.r, ARENA.h - m.r);
+    // 建筑也挡敌人；卡太久就短暂穿墙，免得波次收不掉
+    if (m.ghostT > 0) m.ghostT -= dt;
+    if (pushOutStruct(m, m.r, m.ghostT > 0)) m.stuckT = (m.stuckT || 0) + dt;
+    else m.stuckT = Math.max(0, (m.stuckT || 0) - dt * 2);
+    if (m.stuckT > .6) { m.ghostT = 1; m.stuckT = 0; }
 
     if (d < m.r + 7) hurtPlayer(m.dmg, m.type);
   }
@@ -6902,6 +7372,16 @@ function update(dt) {
         explode(b.x, b.y, b.splash, b.dmg);
         if (len(P.x - b.x, P.y - b.y) < b.splash) hurtPlayer(b.dmg * .4, 'self');   // 自伤：这是它的代价
         b.life = 0; continue;
+      }
+    }
+    // 建筑挡子弹并可被打破；榴弹撞上去直接炸
+    for (const t of STRUCTS) {
+      if (t.dead || b.life <= 0) continue;
+      const hw = hitWallAt(t, b.x, b.y);
+      if (hw) {
+        if (b.nade) explode(b.x, b.y, b.splash, b.dmg);
+        else hurtWall(t, hw, b.dmg, b.x, b.y);
+        b.life = 0; break;
       }
     }
     for (const m of G.mobs) {
@@ -7054,6 +7534,11 @@ function update(dt) {
   for (const b of G.ebullets) {
     b.x += b.vx * dt; b.y += b.vy * dt; b.life -= dt;
     if (b.x < 0 || b.y < 0 || b.x > ARENA.w || b.y > ARENA.h) b.life = 0;
+    if (b.life > 0) for (const t of STRUCTS) {
+      if (t.dead) continue;
+      const hw = hitWallAt(t, b.x, b.y);
+      if (hw) { hurtWall(t, hw, b.dmg * .5, b.x, b.y); b.life = 0; break; }
+    }
     // 力场盾：正面扇形里飞来的子弹直接弹开。判的是【子弹在你哪一边】，
     // 不是它往哪飞 —— 后者会让贴着你擦过去的子弹也算挡住，那就成了无敌。
     if (b.life > 0 && P.block && len(b.x - P.x, b.y - P.y) < 26) {
@@ -7113,6 +7598,10 @@ function update(dt) {
   G.shake *= Math.pow(.02, dt);
   G.hitFlash = Math.max(0, G.hitFlash - dt);
   if (G.comboT > 0) { G.comboT -= dt; if (G.comboT <= 0) G.combo = 0; }
+  if (pushOutStruct(P, P.r)) {                        // 兜底：所有位移之后再推出一次，墙一定拦得住
+    G.shake = Math.max(G.shake, 1.2);
+    if (RNG.fx() < .15) burstFx(P.x, P.y, 1, '#8fa4c6', 50);
+  }
   updateCombo();
 }
 
@@ -7150,6 +7639,24 @@ function drawGrid() {
   }
   ctx.stroke();
 
+  // 赛博废土街区：横竖车道 + 中心虚线 + 霓虹边缘
+  const roadW = 60;
+  const roadsX = [1, 2, 3].map(i => ARENA.w * i / 4);
+  const roadsY = [1, 2].map(i => ARENA.h * i / 3);
+  ctx.fillStyle = 'rgba(7,10,18,.9)';
+  for (const rx of roadsX) ctx.fillRect(rx - roadW / 2 - cx, -cy, roadW, ARENA.h);
+  for (const ry of roadsY) ctx.fillRect(-cx, ry - roadW / 2 - cy, ARENA.w, roadW);
+  ctx.strokeStyle = 'rgba(69,240,255,.16)'; ctx.lineWidth = 1;
+  for (const rx of roadsX) ctx.strokeRect(rx - roadW / 2 - cx + .5, -cy + .5, roadW - 1, ARENA.h - 1);
+  for (const ry of roadsY) ctx.strokeRect(-cx + .5, ry - roadW / 2 - cy + .5, ARENA.w - 1, roadW - 1);
+  ctx.strokeStyle = 'rgba(255,179,71,.2)'; ctx.lineWidth = 2;
+  ctx.setLineDash([18, 22]);
+  for (const rx of roadsX) { ctx.beginPath(); ctx.moveTo(rx - cx, -cy); ctx.lineTo(rx - cx, -cy + ARENA.h); ctx.stroke(); }
+  for (const ry of roadsY) { ctx.beginPath(); ctx.moveTo(-cx, ry - cy); ctx.lineTo(-cx + ARENA.w, ry - cy); ctx.stroke(); }
+  ctx.setLineDash([]);
+  // 路口霓虹光斑
+  for (const rx of roadsX) for (const ry of roadsY) orb(rx - cx, ry - cy, 46, 'rgba(255,46,166,.10)', .8);
+
   // 尘埃（视差）
   for (const d of DUST) {
     const x = d.x - cx * d.z, y = d.y - cy * d.z;
@@ -7158,51 +7665,260 @@ function drawGrid() {
     ctx.fillRect(x | 0, y | 0, d.s, d.s);
   }
 
-  // 地面道具
+  // 可破坏房子：伪 2.5D —— 房间地板 + 家具（顶面/侧面）+ 有厚度的墙 + HP
+  for (const t of STRUCTS) {
+    const x = (t.x - cx - t.w / 2) | 0, y = (t.y - cy - t.h / 2) | 0;
+    if (x < -160 || y < -160 || x > VW + 160 || y > VH + 160) continue;
+    if (t.dead) {
+      ctx.strokeStyle = 'rgba(110,80,70,.35)'; ctx.lineWidth = 1;
+      ctx.strokeRect(x + .5, y + .5, t.w - 1, t.h - 1);
+      continue;
+    }
+    const k = 1 - t.hp / t.maxhp;
+    // 屋内地板：六种房间不同色调
+    const floors = { bed: '#191627', living: '#101d2e', kitchen: '#141d18', storage: '#151521' };
+    for (const r of (t.rooms || [])) {
+      const rx = (r.x - cx - r.w / 2) | 0, ry = (r.y - cy - r.h / 2) | 0;
+      ctx.fillStyle = floors[r.type] || '#101824'; ctx.fillRect(rx, ry, r.w, r.h);
+      ctx.strokeStyle = 'rgba(120,150,200,.07)'; ctx.lineWidth = 1;
+      for (let i = 2; i < r.h; i += 6) { ctx.beginPath(); ctx.moveTo(rx, ry + i); ctx.lineTo(rx + r.w, ry + i); ctx.stroke(); }
+      // 房间分区线：地面霓虹边框，不挡路
+      ctx.strokeStyle = 'rgba(69,240,255,.25)'; ctx.lineWidth = 1;
+      ctx.strokeRect(rx + .5, ry + .5, r.w - 1, r.h - 1);
+    }
+    // 家具：按类型画出具体造型，伪 2.5D（侧面阴影 + 顶面细节）
+    for (const f of (t.furn || [])) {
+      const fx = (f.x - cx - f.w / 2) | 0, fy = (f.y - cy - f.h / 2) | 0, fw = f.w, fh = f.h;
+      // 统一的落地阴影
+      ctx.fillStyle = 'rgba(0,0,0,.5)'; ctx.fillRect(fx + 4, fy + 4, fw, fh);
+      if (f.type === 'bed') {
+        ctx.fillStyle = '#3a2a1e'; ctx.fillRect(fx, fy, fw, fh);           // 床架
+        ctx.fillStyle = '#c9d6ea'; ctx.fillRect(fx + 3, fy + 3, fw - 6, fh - 6); // 床垫
+        ctx.fillStyle = '#eaf6ff'; ctx.fillRect(fx + 5, fy + 5, fw - 10, 7);     // 枕头
+        ctx.fillStyle = '#5a7fa8'; ctx.fillRect(fx + 5, fy + 14, fw - 10, fh - 19); // 被子
+        ctx.fillStyle = 'rgba(255,255,255,.18)';
+        for (let i = 0; i < fw - 10; i += 9) ctx.fillRect(fx + 5 + i, fy + 14, 4, fh - 19);
+        ctx.strokeStyle = 'rgba(220,235,255,.4)'; ctx.lineWidth = 1;
+        ctx.strokeRect(fx + .5, fy + .5, fw - 1, fh - 1);
+      } else if (f.type === 'living') {
+        ctx.fillStyle = '#2a1a3a'; ctx.fillRect(fx, fy, fw, fh);           // 沙发底
+        ctx.fillStyle = '#a45cff'; ctx.fillRect(fx + 2, fy + 2, fw - 4, 8); // 靠背
+        ctx.fillStyle = '#c98aff';
+        for (let i = 0; i < 3; i++) ctx.fillRect(fx + 5 + i * (fw - 12) / 3, fy + 12, (fw - 16) / 3, fh - 17); // 坐垫
+        ctx.fillStyle = '#7a3fb8'; ctx.fillRect(fx, fy + 2, 5, fh - 4); ctx.fillRect(fx + fw - 5, fy + 2, 5, fh - 4); // 扶手
+        ctx.fillStyle = '#3a2a1e'; ctx.fillRect(fx + fw / 2 - 13, fy + fh + 4, 26, 9); // 茶几
+        ctx.fillStyle = '#7a5a3a'; ctx.fillRect(fx + fw / 2 - 11, fy + fh + 5, 22, 7);
+      } else if (f.type === 'kitchen') {
+        ctx.fillStyle = '#5a3a1e';
+        ctx.fillRect(fx + fw / 2 - 6, fy, 12, 6);                         // 上椅
+        ctx.fillRect(fx + fw / 2 - 6, fy + fh - 6, 12, 6);                 // 下椅
+        ctx.fillRect(fx, fy + fh / 2 - 6, 6, 12);                          // 左椅
+        ctx.fillRect(fx + fw - 6, fy + fh / 2 - 6, 6, 12);                 // 右椅
+        ctx.fillStyle = '#8a5a2a'; ctx.fillRect(fx + 6, fy + 5, fw - 12, fh - 10); // 桌沿
+        ctx.fillStyle = '#b47a3e'; ctx.fillRect(fx + 7, fy + 6, fw - 14, fh - 12); // 桌面
+        ctx.fillStyle = 'rgba(255,240,200,.25)'; ctx.fillRect(fx + 9, fy + 8, fw - 18, 2);
+      } else if (f.type === 'stove') {
+        ctx.fillStyle = '#2a3a2a'; ctx.fillRect(fx, fy, fw, fh);           // 橱柜
+        ctx.fillStyle = '#7cff4f'; ctx.globalAlpha = .45; ctx.fillRect(fx + 3, fy + 3, fw - 6, 5); ctx.globalAlpha = 1;
+        ctx.fillStyle = '#3a4a3a';
+        for (let i = 0; i < 3; i++) ctx.fillRect(fx + 4 + i * (fw - 8) / 3, fy + 11, (fw - 14) / 3, fh - 15); // 柜门
+        ctx.strokeStyle = 'rgba(180,210,180,.4)'; ctx.lineWidth = 1;
+        for (let i = 0; i < 3; i++) ctx.strokeRect(fx + 4.5 + i * (fw - 8) / 3, fy + 11.5, (fw - 14) / 3 - 1, fh - 16);
+        ctx.fillStyle = '#1a1a1a';                                          // 灶眼
+        ctx.beginPath(); ctx.arc(fx + 12, fy + 5, 3, 0, TAU); ctx.fill();
+        ctx.strokeStyle = '#ff9d3d'; ctx.stroke();
+        ctx.fillStyle = '#1a1a1a'; ctx.beginPath(); ctx.arc(fx + fw - 12, fy + 5, 3, 0, TAU); ctx.fill(); ctx.stroke();
+      } else {
+        // storage：货架
+        ctx.fillStyle = '#3a2a3a'; ctx.fillRect(fx, fy, fw, fh);
+        ctx.fillStyle = '#5a4a5a';
+        for (let i = 0; i < 3; i++) ctx.fillRect(fx + 3, fy + 4 + i * (fh - 8) / 3, fw - 6, 2);
+        const boxes = [[6, 5, 10, 7], [fw - 18, 6, 9, 8], [10, fh - 13, 11, 8], [fw - 20, fh - 14, 12, 9]];
+        ctx.fillStyle = '#ff8ecb';
+        for (const b of boxes) ctx.fillRect(fx + b[0], fy + b[1], b[2], b[3]);
+        ctx.fillStyle = 'rgba(255,255,255,.35)';
+        for (const b of boxes) ctx.fillRect(fx + b[0], fy + b[1], b[2], 2);
+      }
+    }
+    // 墙段：侧面 + 顶面（伪 2.5D 厚度）
+    for (const w of t.walls) {
+      if (w.furn || w.dead) continue;
+      const wx = (w.x - cx - w.w / 2) | 0, wy = (w.y - cy - w.h / 2) | 0;
+      const wk = 1 - w.hp / w.maxhp;
+      ctx.fillStyle = 'rgba(0,0,0,.55)'; ctx.fillRect(wx + 3, wy + 3, w.w, w.h);
+      ctx.fillStyle = wk > .5 ? '#3a1a20' : '#22304c'; ctx.fillRect(wx, wy, w.w, w.h);
+      ctx.fillStyle = '#364969'; ctx.fillRect(wx, wy, w.w, 2);
+      ctx.strokeStyle = wk > .5 ? 'rgba(255,59,92,.7)' : 'rgba(120,145,190,.65)';
+      ctx.lineWidth = 1; ctx.strokeRect(wx + .5, wy + .5, w.w - 1, w.h - 1);
+      if (wk > 0) {
+        ctx.fillStyle = '#0b1224'; ctx.fillRect(wx, wy - 4, w.w, 2);
+        ctx.fillStyle = wk > .6 ? '#ff3b5c' : '#ffb347'; ctx.fillRect(wx, wy - 4, w.w * (1 - wk), 2);
+      }
+    }
+    // 门洞标记
+    let dx = t.x, dy = t.y;
+    if (t.door === 'n') dy = t.y - t.h / 2; else if (t.door === 's') dy = t.y + t.h / 2;
+    else if (t.door === 'e') dx = t.x + t.w / 2; else dx = t.x - t.w / 2;
+    const mx = (dx - cx) | 0, my = (dy - cy) | 0;
+    ctx.fillStyle = '#ffe066'; ctx.globalAlpha = .6 + .4 * Math.sin(G.t * 3 + t.ph);
+    ctx.fillRect(mx - 3, my - 1, 6, 2); ctx.globalAlpha = 1;
+    // 受损血条 + 霓虹招牌
+    if (k > 0) {
+      ctx.fillStyle = '#0b1224'; ctx.fillRect(x, y - 6, t.w, 3);
+      ctx.fillStyle = k > .6 ? '#ff3b5c' : '#ffb347'; ctx.fillRect(x, y - 6, t.w * (1 - k), 3);
+    }
+    // 招牌：主色灯带 + 几个亮块（像霓虹字）+ 顶部管线
+    ctx.globalAlpha = .55 + .35 * Math.sin(G.t * 2 + t.ph);
+    ctx.fillStyle = t.c; ctx.fillRect(x + 2, y + 2, t.w - 4, 5); ctx.globalAlpha = 1;
+    ctx.fillStyle = 'rgba(234,246,255,.7)';
+    for (let i = 0; i < 5; i++) ctx.fillRect(x + 8 + i * ((t.w - 20) / 5), y + 3, 5, 3);
+    ctx.strokeStyle = 'rgba(90,110,150,.35)'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(x + 12, y + 7); ctx.lineTo(x + 12, y + 16);
+    ctx.moveTo(x + t.w - 12, y + 7); ctx.lineTo(x + t.w - 12, y + 14); ctx.stroke();
+  }
+
+  // 地面道具：废墟建筑 / 障碍箱 / 补给箱 / 霓虹设施 —— 只重画外观
   for (const p of PROPS) {
     const x = (p.x - cx) | 0, y = (p.y - cy) | 0;
-    if (x < -40 || y < -40 || x > VW + 40 || y > VH + 40) continue;
+    if (x < -70 || y < -70 || x > VW + 70 || y > VH + 70) continue;
     const w = p.v ? p.h : p.w, h = p.v ? p.w : p.h;
     if (p.k === 'crate') {
-      ctx.fillStyle = '#0a1020'; ctx.fillRect(x, y, w, h);
-      ctx.strokeStyle = 'rgba(91,109,158,.55)'; ctx.lineWidth = 1;
-      ctx.strokeRect(x + .5, y + .5, w - 1, h - 1);
-      ctx.fillStyle = p.c === '#ff2ea6' ? 'rgba(255,46,166,.55)' : 'rgba(69,240,255,.55)';
-      ctx.fillRect(x + 1, y + 1, 2, 1);
+      // 工业废箱：投影 + 金属壳 + 斜警示条 + 铆钉
+      const bw = Math.max(20, w), bh = Math.max(16, h);
+      ctx.fillStyle = 'rgba(0,0,0,.4)'; ctx.fillRect(x + 2, y + 2, bw, bh);
+      ctx.fillStyle = '#0f1729'; ctx.fillRect(x, y, bw, bh);
+      ctx.fillStyle = '#1b2942'; ctx.fillRect(x, y, bw, 2);
+      ctx.fillStyle = '#070b15'; ctx.fillRect(x, y + bh - 2, bw, 2);
+      ctx.strokeStyle = 'rgba(110,130,175,.7)'; ctx.lineWidth = 1;
+      ctx.strokeRect(x + .5, y + .5, bw - 1, bh - 1);
+      ctx.save(); ctx.beginPath(); ctx.rect(x + 1, y + 2, bw - 2, bh - 4); ctx.clip();
+      ctx.strokeStyle = p.c === '#ff2ea6' ? 'rgba(255,46,166,.5)' : 'rgba(69,240,255,.5)';
+      for (let i = -bh; i < bw + bh; i += 7) {
+        ctx.beginPath(); ctx.moveTo(x + i, y + bh); ctx.lineTo(x + i + bh, y); ctx.stroke();
+      }
+      ctx.restore();
+      ctx.fillStyle = 'rgba(200,220,250,.8)';
+      ctx.fillRect(x + 1, y + 1, 2, 2); ctx.fillRect(x + bw - 3, y + 1, 2, 2);
     } else if (p.k === 'cache') {
-      // 容器：没搜过的是亮着的箱子，搜过的压暗，正在搜的时候画一圈进度
+      // 补给箱：颜色代表稀有度，越稀有光晕越强、标记越明显
+      const bw = 22, bh = 18, lx = x - bw / 2, ly = y - bh / 2;
       const near = P && len(P.x - p.x, P.y - p.y) < 28;
-      ctx.fillStyle = p.opened ? '#0a1020' : '#123018';
-      ctx.fillRect(x - 5, y - 4, 11, 9);
-      ctx.strokeStyle = p.opened ? 'rgba(91,109,158,.35)' : (near ? '#7cff4f' : 'rgba(124,255,79,.65)');
-      ctx.lineWidth = 1; ctx.strokeRect(x - 4.5, y - 3.5, 10, 8);
+      const col = p.c || '#7cff4f', tier = p.tier || 'common';
+      const glowC = tier === 'legend' ? 'rgba(255,179,71,.3)' : tier === 'epic' ? 'rgba(255,46,166,.26)'
+        : tier === 'rare' ? 'rgba(69,240,255,.2)' : tier === 'kitchen' ? 'rgba(255,179,71,.18)' : 'rgba(124,255,79,.14)';
+      if (!p.opened) orb(x, y, 30, glowC, .65 + .35 * Math.sin(G.t * 3 + p.ph));
       if (!p.opened) {
-        ctx.fillStyle = near ? '#7cff4f' : 'rgba(124,255,79,.45)';
-        ctx.fillRect(x - 1, y - 1, 3, 2);
+        ctx.strokeStyle = near ? 'rgba(255,255,255,.6)' : glowC;
+        ctx.lineWidth = 1; ctx.setLineDash([4, 4]);
+        ctx.beginPath(); ctx.arc(x, y, 22 + Math.sin(G.t * 2 + p.ph) * 1.5, 0, TAU); ctx.stroke();
+        ctx.setLineDash([]);
+      }
+      ctx.fillStyle = 'rgba(0,0,0,.4)'; ctx.fillRect(lx + 2, ly + 2, bw, bh);
+      ctx.fillStyle = p.opened ? '#0d1320' : tier === 'legend' ? '#2a1a08' : tier === 'epic' ? '#2a0e1e'
+        : tier === 'rare' ? '#0e2430' : tier === 'kitchen' ? '#2a2010' : '#17331f';
+      ctx.fillRect(lx, ly, bw, bh);
+      ctx.strokeStyle = p.opened ? 'rgba(91,109,158,.35)' : col;
+      ctx.lineWidth = tier === 'legend' ? 2 : 1;
+      ctx.strokeRect(lx + .5, ly + .5, bw - 1, bh - 1);
+      ctx.fillStyle = p.opened ? 'rgba(91,109,158,.35)' : col;
+      ctx.fillRect(lx + 2, ly + 5, bw - 4, 2);
+      if (!p.opened) {
+        const blink = .5 + .5 * Math.sin(G.t * 3 + p.ph);
+        ctx.fillStyle = col; ctx.globalAlpha = .4 + .6 * blink;
+        ctx.fillRect(x - 2, y - 1, 4, 3); ctx.globalAlpha = 1;
+        // 稀有度标记：传说皇冠 / 史诗双点 / 厨房餐叉
+        if (tier === 'legend') { ctx.fillStyle = '#ffd34d'; ctx.fillRect(x - 5, ly - 5, 10, 3); ctx.fillRect(x - 3, ly - 8, 6, 3); }
+        else if (tier === 'epic') { ctx.fillStyle = col; ctx.fillRect(x - 5, ly - 4, 3, 3); ctx.fillRect(x + 2, ly - 4, 3, 3); }
+        else if (tier === 'kitchen') { ctx.fillStyle = '#ffd97a'; ctx.fillRect(x - 4, ly - 4, 2, 4); ctx.fillRect(x + 2, ly - 4, 2, 4); }
         if (p.prog > 0) {
-          ctx.strokeStyle = '#7cff4f'; ctx.lineWidth = 2;
-          ctx.beginPath(); ctx.arc(x, y, 11, -Math.PI / 2, -Math.PI / 2 + TAU * p.prog); ctx.stroke();
+          ctx.strokeStyle = col; ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.arc(x, y, 22, -Math.PI / 2, -Math.PI / 2 + TAU * p.prog); ctx.stroke();
         }
+      }
+    } else if (PICKUPS[p.k]) {
+      // 厨房台面上的可拿取吃喝：六种像素图标，走过去直接食用
+      const spec = PICKUPS[p.k], k = p.k;
+      const near = P && len(P.x - p.x, P.y - p.y) < 28;
+      const pulse = .6 + .4 * Math.sin(G.t * 3 + p.ph);
+      ctx.globalAlpha = near ? 1 : pulse;
+      if (k === 'food') {
+        ctx.fillStyle = '#3a2a18'; ctx.fillRect(x - 7, y - 5, 14, 10);
+        ctx.fillStyle = '#ffb347'; ctx.fillRect(x - 6, y - 4, 12, 8);
+        ctx.fillStyle = '#7cff4f'; ctx.fillRect(x - 4, y - 2, 3, 3);
+        ctx.fillStyle = '#ffe066'; ctx.fillRect(x + 1, y - 2, 3, 3);
+        ctx.fillStyle = '#eaf6ff'; ctx.fillRect(x - 5, y - 4, 10, 2);
+      } else if (k === 'can') {
+        ctx.fillStyle = '#8a5a30'; ctx.fillRect(x - 5, y - 6, 10, 12);       // 罐头
+        ctx.fillStyle = '#c07a55'; ctx.fillRect(x - 4, y - 5, 8, 10);
+        ctx.fillStyle = '#eaf6ff'; ctx.fillRect(x - 4, y - 1, 8, 3);         // 标签
+        ctx.fillStyle = '#ffb347'; ctx.fillRect(x - 2, y - 6, 4, 2);
+      } else if (k === 'bar') {
+        ctx.fillStyle = '#8a6a20'; ctx.fillRect(x - 8, y - 3, 16, 6);        // 能量棒
+        ctx.fillStyle = '#ffe066'; ctx.fillRect(x - 7, y - 2, 14, 4);
+        ctx.fillStyle = '#fff2b0'; ctx.fillRect(x - 5, y - 2, 4, 4);
+        ctx.fillRect(x + 1, y - 2, 4, 4);
+      } else if (k === 'water') {
+        ctx.fillStyle = '#45f0ff'; ctx.fillRect(x - 4, y - 7, 8, 14);
+        ctx.fillStyle = '#eaf6ff'; ctx.fillRect(x - 2, y - 9, 4, 3);
+        ctx.fillStyle = 'rgba(255,255,255,.5)'; ctx.fillRect(x - 3, y - 5, 2, 9);
+      } else if (k === 'electro') {
+        ctx.fillStyle = '#7cff4f'; ctx.fillRect(x - 4, y - 7, 8, 14);
+        ctx.fillStyle = '#eaf6ff'; ctx.fillRect(x - 2, y - 9, 4, 3);
+        ctx.fillStyle = '#ffe066'; ctx.fillRect(x - 1, y - 4, 2, 6);         // 闪电标
+        ctx.fillStyle = 'rgba(255,255,255,.4)'; ctx.fillRect(x - 3, y - 5, 2, 8);
+      } else {
+        ctx.fillStyle = '#eaf6ff'; ctx.fillRect(x - 5, y - 8, 10, 16);       // 纯净水大瓶
+        ctx.fillStyle = '#45f0ff'; ctx.fillRect(x - 4, y - 6, 8, 13);
+        ctx.fillStyle = '#fff'; ctx.fillRect(x - 2, y - 10, 4, 3);
+        ctx.fillStyle = 'rgba(255,255,255,.6)'; ctx.fillRect(x - 3, y - 5, 2, 10);
+      }
+      ctx.globalAlpha = 1;
+      if (!p.opened) {
+        ctx.strokeStyle = spec.c; ctx.globalAlpha = .35;
+        ctx.lineWidth = 1; ctx.setLineDash([3, 3]);
+        ctx.beginPath(); ctx.arc(x, y, 15, 0, TAU); ctx.stroke();
+        ctx.setLineDash([]); ctx.globalAlpha = 1;
       }
     } else if (p.k === 'strip') {
       const a = .35 + .25 * Math.sin(G.t * 2.2 + p.ph);
       ctx.globalAlpha = a;
       ctx.fillStyle = p.c; ctx.fillRect(x, y, w, Math.max(1, h - 4));
       ctx.globalAlpha = 1;
-      orb(x + w / 2, y + 1, Math.max(w, 10) * .8, p.c === '#ff2ea6' ? 'rgba(255,46,166,.20)' : 'rgba(69,240,255,.20)', a * .8);
+      ctx.fillStyle = p.c; ctx.fillRect(x, y, 2, 2); ctx.fillRect(x + w - 2, y, 2, 2);
+      orb(x + w / 2, y + 1, Math.max(w, 10) * .8,
+        p.c === '#ff2ea6' ? 'rgba(255,46,166,.20)' : 'rgba(69,240,255,.20)', a * .8);
     } else {
-      ctx.strokeStyle = 'rgba(55,69,110,.45)'; ctx.lineWidth = 1;
-      for (let i = 0; i < Math.min(w, 15); i += 3) ctx.strokeRect(x + i + .5, y + .5, 1, h);
+      ctx.fillStyle = '#0b1220'; ctx.fillRect(x, y, w, h);
+      ctx.strokeStyle = 'rgba(95,115,160,.5)'; ctx.lineWidth = 1;
+      ctx.strokeRect(x + .5, y + .5, w - 1, h - 1);
+      const gl = .25 + .3 * Math.sin(G.t * 1.5 + p.ph);
+      ctx.fillStyle = p.c === '#ff2ea6'
+        ? 'rgba(255,46,166,' + gl.toFixed(2) + ')'
+        : 'rgba(69,240,255,' + gl.toFixed(2) + ')';
+      ctx.fillRect(x + 2, y + 2, Math.max(2, w - 4), Math.max(1, h - 4));
     }
   }
 
-  // 边界
-  ctx.strokeStyle = 'rgba(255,46,166,.85)';
-  ctx.lineWidth = 2;
+  // 边界：工业围墙 —— 暗色厚墙 + 流动的警示虚线 + 霓虹内衬 + 四角角标
+  ctx.strokeStyle = 'rgba(8,12,22,.95)'; ctx.lineWidth = 10;
+  ctx.strokeRect(-cx + 5, -cy + 5, ARENA.w - 10, ARENA.h - 10);
+  ctx.strokeStyle = 'rgba(255,157,61,.3)'; ctx.lineWidth = 2;
+  ctx.setLineDash([14, 10]); ctx.lineDashOffset = -G.t * 9;
+  ctx.strokeRect(-cx + 2, -cy + 2, ARENA.w - 4, ARENA.h - 4);
+  ctx.setLineDash([]);
+  ctx.strokeStyle = 'rgba(255,46,166,.85)'; ctx.lineWidth = 2;
   ctx.strokeRect(-cx, -cy, ARENA.w, ARENA.h);
-  ctx.strokeStyle = 'rgba(69,240,255,.45)';
-  ctx.lineWidth = 1;
-  ctx.strokeRect(-cx + 4, -cy + 4, ARENA.w - 8, ARENA.h - 8);
+  ctx.strokeStyle = 'rgba(69,240,255,.45)'; ctx.lineWidth = 1;
+  ctx.strokeRect(-cx + 6, -cy + 6, ARENA.w - 12, ARENA.h - 12);
+  // 四角：工业角标，强调这是一块被围起来的场地
+  ctx.strokeStyle = 'rgba(69,240,255,.7)'; ctx.lineWidth = 2;
+  const X0 = -cx, Y0 = -cy, X1 = X0 + ARENA.w, Y1 = Y0 + ARENA.h, L = 18;
+  ctx.beginPath();
+  ctx.moveTo(X0 + 3, Y0 + L); ctx.lineTo(X0 + 3, Y0 + 3); ctx.lineTo(X0 + L, Y0 + 3);
+  ctx.moveTo(X1 - L, Y0 + 3); ctx.lineTo(X1 - 3, Y0 + 3); ctx.lineTo(X1 - 3, Y0 + L);
+  ctx.moveTo(X0 + 3, Y1 - L); ctx.lineTo(X0 + 3, Y1 - 3); ctx.lineTo(X0 + L, Y1 - 3);
+  ctx.moveTo(X1 - L, Y1 - 3); ctx.lineTo(X1 - 3, Y1 - 3); ctx.lineTo(X1 - 3, Y1 - L);
+  ctx.stroke();
 }
 
 /* 屏幕外敌人指示 + 小地图 */
@@ -8181,7 +8897,7 @@ function start(seedOverride, rs) {
     saveProf(); DAILY = loadDaily(); WEEKLY = loadWeekly();
   } else {
     // 新局不再清掉别的存档：每趟有自己的槽，旧的留在「选择存档」里
-    try { localStorage.removeItem(RUN_KEY); } catch (e) {}
+    try { Store.removeItem(RUN_KEY); } catch (e) {}
   }
   // 种子必须在生成场景之前定下来，场景装饰也走刷怪流
   const urlSeed = (() => {
@@ -8568,15 +9284,15 @@ function chainSteps() {
   const hasLoot = PART_IDS.some(k => (PROF.parts && PROF.parts[k]) > 0);
   return [
     { n: '打 一 局', on: true, go: '',
-      tip: '零件从敌人身上掉，<b>打谁就掉什么</b>' },
+      tip: '出发搜刮打一局' },
     { n: '卖 零 件', on: hasLoot, go: 'stall',
-      tip: '货箱是空的 —— 零件从敌人身上掉，<b>打谁就掉什么</b>' },
+      tip: '货箱空 · 先打一局' },
     { n: '盖 建 筑', on: PROF.scrap >= 500, go: 'smelt',
-      tip: '先卖零件换废钢。<b>精炼炉</b>和<b>装配台</b>是打开后半条链的两栋' },
+      tip: '盖精炼炉 / 装配台' },
     { n: '炼 精 炼 钢', on: sm > 0, go: 'smelt',
-      tip: '盖<b>精炼炉</b>才能把废钢炼成精炼钢' },
+      tip: '先盖精炼炉' },
     { n: '装 改 装 件', on: bn > 0, go: 'bench',
-      tip: '盖<b>装配台</b>才能用精炼钢给枪装改装件' },
+      tip: '先盖装配台' },
   ];
 }
 function chainText() {
@@ -8587,47 +9303,56 @@ function chainText() {
   const allOn = now < 0;
   if (allOn) now = steps.length - 1;
   const tip = !allOn ? steps[now].tip
-    : (PROF.ingot | 0) < 4 ? '按上面的<b>精炼</b>把废钢炼成精炼钢，就能买改装件了'
-    : '改装件都是<b>交换</b>不是升级 —— 挑跟你打法对得上的那个';
+    : (PROF.ingot | 0) < 4 ? '炼钢后买改装件'
+    : '改装件有增有减，挑合适的';
   // 五格步骤条去掉了 —— 楼头上的「!」「↑」已经说了哪儿有事。只留一句「下一步」，点它直接选中那栋楼
   const go = !allOn ? steps[now].go : 'bench';
-  return `<button class="ctip" data-go="${go || 'stall'}">${tip}</button>`;
+  const label = allOn ? '建议' : '下一步';
+  return `<button class="ctip" data-go="${go || 'stall'}"><b class="ctag">${label}</b>${tip}</button>`;
 }
 function syncStore() {
   const mk = el('hqMkt'), st = el('hqStock');
-  if (!mk) return;
+  if (!mk || !st) return;
   const m = market();
-  mk.innerHTML = `名声 <b>${fame()}</b> · 今天来 <b>${customerCount()}</b> 位客人<br>`
-    + `缺货 <b class="hot">${m.hot.map(k => PART[k].n).join(' ')}</b>`
-    + ` · 积压 <b class="cold">${PART[m.cold].n}</b>`;
-  // 一张表管到底：九种全列（空箱子也看得见 —— 「我的货箱在哪看」就是这么来的），
-  // 有货的那几行带加减价，没货的压暗成一行。
-  // 原来是「货箱格子」+「存量要价表」上下两块，同一个数量显示了两遍。
   const own = PART_IDS.filter(k => (PROF.parts && PROF.parts[k]) > 0);
   const worth = own.reduce((n, k) => n + PROF.parts[k] * priceOf(k), 0);
-  // 说明只留一行。展开讲的那几句挪进了标题页的「怎么玩」——
-  // 四行小字压在表头上，看一遍之后每次进来都在碍事。
-  let h = '<div class="phint">点一下 ±1 改<b>要价</b>（每件），按住连续变。'
-    + '高了客人转身走、砸名声；低了秒卖但赚得少 —— '
-    + '<span class="hot">↑</span> 今天缺货、<span class="cold">↓</span> 积压。</div>'
-    + '<div class="pcols"><span class="h1">零 件</span><span class="h2">存 量</span>'
-    + '<span class="h3">要 价 / 件</span></div>';
-  // 没货的不再一种一行：五六行暗着的「—」把有货的挤到下面去了。
-  // 九种还是都列着（「我的货箱在哪看」要的是这个），只是压成一行小标签
-  const tagOf = k => { const mul = mktMul(k); return mul > 1 ? ' <span class="hot">↑</span>' : mul < 1 ? ' <span class="cold">↓</span>' : ''; };
-  const none = PART_IDS.filter(k => !((PROF.parts && PROF.parts[k]) | 0));
+
+  // 行情压成一条状态栏：名声 / 来客 / ↑缺货 / ↓积压，不写解释文字
+  mk.innerHTML = `<i class="mi fame"></i><b>${fame()}</b>`
+    + `<i class="mi cust"></i><b>${customerCount()}</b>`
+    + `<span class="hot">↑${m.hot.map(k => PART[k].n.replace(/ /g, '')).join('/')}</span>`
+    + `<span class="cold">↓${PART[m.cold].n.replace(/ /g, '')}</span>`;
+
+  // 空箱：不铺一张空表，也不留没意义的卖货按钮，直接给出路
+  const dayBtn = el('hqDay'), openBtn = el('hqOpen');
+  if (!own.length) {
+    if (dayBtn) dayBtn.hidden = true;
+    if (openBtn) openBtn.hidden = true;
+    st.innerHTML = '<div class="mkt-empty"><div class="me-icon">▤</div><div>货箱是空的</div>'
+      + '<button class="chip" id="mktGo">去搜刮</button></div>';
+    const go = el('mktGo');
+    if (go) go.onclick = () => {
+      syncHQSec('prep');
+      const b = el('hqLaunch');
+      if (b && b.scrollIntoView) b.scrollIntoView({ behavior: REDUCE ? 'auto' : 'smooth', block: 'center' });
+    };
+    return;
+  }
+
+  // 有货：恢复卖货按钮，价格是视觉重心，缺货/积压直接给整行染色
+  if (dayBtn) dayBtn.hidden = false;
+  if (openBtn) openBtn.hidden = false;
+  let h = '';
   h += own.map(k => {
-    const q = PROF.parts[k] | 0, tag = tagOf(k);
-    return `<div class="pitem"><span class="dot" style="background:${PART[k].c}"></span>`
-      + `<span class="pn">${PART[k].n}${tag}</span><span class="qt">×${q}</span>`
+    const q = PROF.parts[k] | 0, mul = mktMul(k);
+    const cls = mul > 1 ? ' hot' : mul < 1 ? ' cold' : '';
+    const tag = mul > 1 ? '↑' : mul < 1 ? '↓' : '';
+    return `<div class="pitem${cls}"><span class="dot" style="background:${PART[k].c}"></span>`
+      + `<span class="pn">${PART[k].n.replace(/ /g, '')}${tag}</span><span class="qt">×${q}</span>`
       + `<button data-pr="${k}:-1">–</button><span class="pv">${priceOf(k)}</span>`
       + `<button data-pr="${k}:1">+</button></div>`;
   }).join('');
-  if (none.length) h += '<div class="pnone"><span class="lb">没 货</span>' + none.map(k =>
-    `<span class="pitem zero"><span class="dot" style="background:${PART[k].c}"></span>${PART[k].n.replace(/ /g, '')}${tagOf(k)}</span>`).join('') + '</div>';
-  // 一个总数比每行都挂个小计清爽，而且「这箱货值多少」才是你真正在优化的东西
-  h += `<div class="pfoot">${own.length ? `按现在的要价全卖掉 <b>${worth}</b> 废钢`
-    : '货箱是空的 —— 零件从敌人身上掉，打谁就掉什么'}</div>`;
+  h += `<div class="pfoot">全卖约 <b>${worth}</b> 废钢</div>`;
   st.innerHTML = h;
 }
 /* ================= 货摊的画面 =================
@@ -8658,29 +9383,60 @@ const STREET = [
   { id: 'intel',  x: 352, w: 44, h: 84 },
 ];
 const SPOT = {                                          // 不是建筑的那四处
-  stall:  { n: '货 摊',   d: '定价、开门接客' },
-  board:  { n: '委 托 板', d: '有人点名要零件，给高价' },
-  kit:    { n: '工 坊',   d: '零件做成随身物，带进下一局' },
-  kennel: { n: '宠 物 窝', d: '养的宠物，带一只进局' },
+  stall:  { n: '货 摊',   d: '卖零件换废钢' },
+  board:  { n: '委 托 板', d: '接委托' },
+  kit:    { n: '工 坊',   d: '做随身道具' },
+  kennel: { n: '宠 物 窝', d: '选宠物' },
 };
 function spotName(id) { return (SPOT[id] || HQ[id]).n; }
 // 点了哪一处，下面就只出它那一块。建筑都共用「建筑」那张卡，装配台和义体车间多带各自的那一栏
 let HQSEL = 'stall';
+let HQSEC = 'prep';
 const PANEL_OF = { stall: ['stall'], board: ['board'], kit: ['kit'], kennel: ['kennel'],
   smelt: ['build'], depot: ['build'], intel: ['build'], bench: ['build', 'bench'], train: ['build', 'train'] };
-function selectHQ(id) {
+const SEC_OF = { stall: 'trade', board: 'trade', kit: 'trade',
+  smelt: 'base', depot: 'base', intel: 'base', bench: 'base', train: 'base', kennel: 'base' };
+function syncHQSec(sec) {
+  HQSEC = sec || HQSEC || 'prep';
+  const prep = el('hqSecPrep'), trade = el('hqSecTrade'), base = el('hqSecBase'), ws = el('hqWorkspace');
+  if (prep) prep.hidden = HQSEC !== 'prep';
+  if (trade) trade.hidden = HQSEC !== 'trade';
+  if (base) base.hidden = HQSEC !== 'base';
+  if (ws) ws.hidden = HQSEC === 'prep';
+  document.querySelectorAll('#hqSecs [data-sec]').forEach(b => b.classList.toggle('on', b.dataset.sec === HQSEC));
+  if (HQSEC === 'trade' && SEC_OF[HQSEL] !== 'trade') selectHQ('stall', { keepSec: true });
+  if (HQSEC === 'base' && SEC_OF[HQSEL] !== 'base') selectHQ('smelt', { keepSec: true });
+  syncHQTabs();
+}
+function syncHQTabs() {
+  document.querySelectorAll('#hqSecs [data-sec]').forEach(b => b.classList.toggle('on', b.dataset.sec === HQSEC));
+}
+function selectHQ(id, opts) {
   if (!PANEL_OF[id]) return false;
   HQSEL = id;
+  const sec = SEC_OF[id] || 'base';
+  if (!opts || !opts.keepSec) {
+    syncHQSec(sec);
+  } else {
+    // keepSec: 不切换分区，只刷新面板/子tab；一级 tab 由 HQSEC 决定
+    syncHQTabs();
+  }
   const show = PANEL_OF[id];
-  for (const sec of document.querySelectorAll('#hqPanel .hqp')) sec.hidden = show.indexOf(sec.dataset.p) < 0;
+  for (const secEl of document.querySelectorAll('#hqPanel .hqp')) secEl.hidden = show.indexOf(secEl.dataset.p) < 0;
   const pt = el('hqPTitle');
   if (pt) {
     const lv = SPOT[id] ? 0 : hqLv(id);
     pt.innerHTML = `<b>${spotName(id)}</b>` + (SPOT[id] ? `<span>${SPOT[id].d}</span>`
-      : `<span>${lv ? 'Lv ' + lv + ' / ' + HQ[id].lv.length : '还 没 盖'}</span>`);
+      : `<span>${lv ? 'Lv ' + lv : '未建成'}</span>`);
   }
   syncHQ();
   drawView();
+  const st = el('hqStreet');
+  const b = STREET.find(x => x.id === HQSEL);
+  if (st && b && st.scrollWidth > st.clientWidth) {
+    const left = (b.x + b.w / 2) / HQ_VW * st.scrollWidth - st.clientWidth / 2;
+    st.scrollLeft = Math.max(0, left);
+  }
   return true;
 }
 // 街上每栋楼头顶：名字，和一个「!」/「↑」—— 不用进去就知道哪儿有事
@@ -9128,19 +9884,36 @@ function syncOrd(gone) {
   const box = el('hqOrders');
   if (!box) return;
   const left = o => o.until - (PROF.runs | 0);
-  const bonus = o => o.bonus === 'ingot' ? ' + 1 精炼钢' : o.bonus === 'fame' ? ' + 名声 8' : '';
-  box.innerHTML = (gone && gone.length ? '<div class="phint">' + gone.map(o => o.who).join('、') + '等不及，走了</div>' : '')
-    + (PROF.orders || []).map((o, i) => {
-      const have = (PROF.parts && PROF.parts[o.pk]) | 0, ok = have >= o.need;
-      return `<button class="hqi ord${ok ? ' ready' : ' lock'}" data-ord="${i}">`
-        + `<span class="t"><span class="nm"><span class="dot" style="background:${PART[o.pk].c}"></span>${PART[o.pk].n} × ${o.need}</span>`
-        + `<span class="pr">${o.pay} 废钢${bonus(o)}</span></span>`
-        + `<span class="ds">${o.who} · 还剩 ${left(o)} 局 · ${PART_FROM(o.pk)}掉</span>`
-        + `<span class="nx">${ok ? '凑齐了 —— 点这里交货' : '手上 ' + have + ' / ' + o.need}</span></button>`;
-    }).join('');
+  const orders = PROF.orders || [];
+
+  if (!orders.length) {
+    box.innerHTML = '<div class="mkt-empty"><div class="me-icon">◈</div><div>暂无委托</div>'
+      + '<button class="chip" id="ordGo">去搜刮</button></div>';
+    const go = el('ordGo');
+    if (go) go.onclick = () => {
+      syncHQSec('prep');
+      const b = el('hqLaunch');
+      if (b && b.scrollIntoView) b.scrollIntoView({ behavior: REDUCE ? 'auto' : 'smooth', block: 'center' });
+    };
+  } else {
+    box.innerHTML = (gone && gone.length ? '<div class="phint">' + gone.map(o => o.who).join('、') + ' 走了</div>' : '')
+      + orders.map((o, i) => {
+        const have = (PROF.parts && PROF.parts[o.pk]) | 0, ok = have >= o.need;
+        const pct = Math.min(100, have / o.need * 100);
+        const bonus = o.bonus === 'ingot' ? INGOT_I : o.bonus === 'fame' ? '<i class="mi fame"></i>' : '';
+        const from = PART_FROM(o.pk).replace(/、/g, '/').slice(0, 12);
+        return `<button class="ord${ok ? ' ready' : ''}" data-ord="${i}">`
+          + `<span class="otop"><span class="dot" style="background:${PART[o.pk].c}"></span>`
+          + `<b>${PART[o.pk].n.replace(/ /g, '')}</b><span class="oneed">×${o.need}</span>`
+          + `<span class="opay">${COIN_I}${o.pay}${bonus}</span></span>`
+          + `<span class="obar"><i style="width:${pct}%"></i><em>${have}/${o.need}</em></span>`
+          + `<span class="ofoot">${ok ? '<b class="odone">✓ 交货</b>' : '<span class="odays">剩 ' + left(o) + ' 局</span>'}`
+          + `<span class="ofrom">${from}</span></span></button>`;
+      }).join('');
+  }
   const h = el('hqhOrd');
-  if (h) { const n = (PROF.orders || []).filter(o => ((PROF.parts && PROF.parts[o.pk]) | 0) >= o.need).length;
-    h.textContent = n ? n + ' 张能交' : (PROF.orders || []).length + ' 张'; h.classList.toggle('done', !n); }
+  if (h) { const n = orders.filter(o => ((PROF.parts && PROF.parts[o.pk]) | 0) >= o.need).length;
+    h.textContent = n ? n + ' 可交' : orders.length + ' 张'; h.classList.toggle('done', !n); }
 }
 function syncKit() {
   const box = el('hqKit');
@@ -9165,17 +9938,17 @@ function syncDeal() {
   const box = el('hqDeal');
   if (!box) return;
   const c = DAY && DAY.cur;
-  el('hqDay').textContent = DAY && !DAY.done ? '还 有 ' + (DAY.left + (c ? 1 : 0)) + ' 位' : '开 门 接 客';
+  el('hqDay').textContent = DAY && !DAY.done ? '剩 ' + (DAY.left + (c ? 1 : 0)) + ' 位' : '接 客';
   el('hqDay').classList.toggle('lock', !!(DAY && !DAY.done));
   el('hqOpen').classList.toggle('lock', !!(DAY && !DAY.done));
   if (!c) { box.innerHTML = ''; return; }
   const T = CUST_TYPE[c.type];
-  box.innerHTML = `<div class="deal t-${c.type}"><div class="who"><b>${T.n}</b> · ${T.d}</div>`
-    + `<div class="ask">想要 <span class="dot" style="background:${PART[c.pk].c}"></span><b>${PART[c.pk].n}</b>`
-    + ` · 出价 <b class="v">${c.offer}</b>（你标 ${c.ask}）</div>`
-    + `<div class="btns"><button class="chip" data-deal="take">成交 ${c.offer}</button>`
-    + `<button class="chip" data-deal="haggle">还价 ${c.counter}</button>`
-    + `<button class="chip" data-deal="pass">不 卖</button></div></div>`;
+  box.innerHTML = `<div class="deal t-${c.type}"><div class="dtop">`
+    + `<b>${T.n}</b><span class="dot" style="background:${PART[c.pk].c}"></span><b>${PART[c.pk].n}</b></div>`
+    + `<div class="dprice"><span class="give">${c.offer}</span><i>→</i><span class="ask">${c.ask}</span></div>`
+    + `<div class="btns"><button class="chip" data-deal="take" title="按出价卖">✓ 卖</button>`
+    + `<button class="chip" data-deal="haggle" title="还价 ${c.counter}">↔ ${c.counter}</button>`
+    + `<button class="chip" data-deal="pass" title="不卖">× 过</button></div></div>`;
 }
 function syncDay() {
   syncDeal(); drawStore();
@@ -9229,10 +10002,15 @@ function syncHQ() {
       // 现在：一行用途，一行下一级；买不起直接写还差多少，不用自己减
       + `<span class="pr">${!nx ? '已 满 级' : afford ? nx.c + ' 废钢' : '还差 ' + (nx.c - PROF.scrap)}</span></span>`
       + `<span class="ds">${b.d}</span>`
-      + (nx ? `<span class="nx">${lv ? '下一级' : '盖好后'}：${nx.t}</span>` : '') + '</button>';
+      + '</button>';
   }).join('');
-  // 街上点了哪栋楼，这里就只出那一张卡
-  for (const c of bb.children || []) if (c.dataset) c.hidden = c.dataset.hq !== HQSEL;
+  // 建筑全部列出来（街景只是定位/高亮）—— 以前只显示选中那一栋，
+  // 导致进「升级基地」看不到其他能盖的建筑。现在一眼看全，点卡片直接盖/升级。
+  for (const c of bb.children || []) {
+    if (!c.dataset) continue;
+    c.hidden = false;
+    c.classList.toggle('sel', c.dataset.hq === HQSEL);
+  }
   syncHqTags();
   const slots = modSlots();
   // 说明文字原来包在 .hqi 里 —— 长得跟可点的条目一模一样，
@@ -9256,7 +10034,7 @@ function syncPet() {
   if (!box) return;
   const owned = PET_IDS.filter(petOwned);
   if (!owned.length) {
-    box.innerHTML = '<div class="phint">还没有宠物 —— 做生意做出来的，看下面「下一个解锁」</div>';
+    box.innerHTML = '<div class="phint">还没有宠物。宠物会在经营/进度达成后解锁；解锁后可在这里选择带哪一只。</div>';
     return;
   }
   const act = activePet();
@@ -9307,10 +10085,13 @@ function showHQ(on) {
   b.classList.toggle('show', !!on);
   el('title').classList.toggle('show', !on);
   if (on) {
-    selectHQ(HQSEL); runView();
+    HQSEC = 'prep';
+    selectHQ(HQSEL, { keepSec: true });
+    syncHQSec('prep');
+    runView();
     const st = el('hqStreet');                           // 手机上街比屏幕宽：滚到选中的那栋
-    const b = STREET.find(x => x.id === HQSEL);
-    if (st && b && st.scrollWidth > st.clientWidth) st.scrollLeft = (b.x + b.w / 2) / HQ_VW * st.scrollWidth - st.clientWidth / 2;
+    const b2 = STREET.find(x => x.id === HQSEL);
+    if (st && b2 && st.scrollWidth > st.clientWidth) st.scrollLeft = (b2.x + b2.w / 2) / HQ_VW * st.scrollWidth - st.clientWidth / 2;
   }
 }
 function syncBest() {
@@ -9358,6 +10139,13 @@ el('hqChain').onclick = e => {
   t && t.classList && t.classList.add('flash');
   if (t) setTimeout(() => t.classList.remove('flash'), 900);
 };
+const hqSecs = el('hqSecs');
+if (hqSecs) hqSecs.onclick = e => {
+  const b = e.target.closest && e.target.closest('[data-sec]');
+  if (!b) return;
+  syncHQSec(b.dataset.sec);
+};
+
 function showHow(on) {
   const b = el('howBox');
   if (!b) return;
@@ -9368,6 +10156,64 @@ function showHow(on) {
   // 不构成层叠上下文，所以那个 2 是直接跟根层比的，会浮在这一屏上面。
   el('title').classList.toggle('show', !on);
 }
+/* ---- 新手引导 ---- */
+const GUIDE_STEPS = [
+  {
+    t: '活下去，撑住一波波敌人',
+    h: '你是下城区的拾荒者。敌人会一波波涌来，枪会自动开火，你只需要专注<b>走位、躲伤害、捡资源</b>。',
+    tip: '没有终点，撑到第几波就是你的成绩。死了也能带走废钢和据点收益。'
+  },
+  {
+    t: '移动与冲刺',
+    h: isTouch
+      ? '<ul><li><b>左半屏拖动</b>：移动角色</li><li><b>右下冲刺键</b>：相位冲刺，冲刺瞬间可躲伤害</li><li><b>枪全自动</b>：不用瞄准，自动攻击最近敌人</li></ul>'
+      : '<ul><li><b>WASD</b>：移动角色</li><li><b>空格</b>：相位冲刺，冲刺瞬间可躲伤害</li><li><b>鼠标不用瞄准</b>：枪会自动攻击最近敌人</li></ul>',
+    tip: '先学会“边走边打”，不要站桩。危险时优先冲刺保命。'
+  },
+  {
+    t: '搜刮、补给与生存',
+    h: '<ul><li>场地里的<b>箱子</b>可以搜刮，拿到口粮、净水、废钢、零件</li><li>饱食、水分、辐射会持续影响状态，记得及时补给</li><li>波间可以进<b>工作台/回收站</b>制作补给、购买战斗物品</li></ul>',
+    tip: isTouch ? '站在箱子旁停稳即可搜刮，HUD 生存条可点击使用补给。' : '站在箱子边按 E 搜刮，F/G/H/J 可快速使用补给。'
+  },
+  {
+    t: '升级、武器与据点',
+    h: '<ul><li>击败敌人掉经验，升级时<b>三选一</b>选改装牌</li><li>武器可以叠加、合成，凑出适合自己的打法</li><li>每局结束后回<b>据点</b>：卖零件、盖建筑、解锁更强起手</li></ul>',
+    tip: '新手建议先稳住生存，再追求高伤害。准备好后点“开始新游戏”进入据点出发。'
+  }
+];
+let guideIdx = 0;
+function guideSeen() { try { return Store.getItem('ns.guideSeen') === '1'; } catch (e) { return false; } }
+function markGuideSeen() { try { Store.setItem('ns.guideSeen', '1'); } catch (e) {} }
+function renderGuide() {
+  const total = GUIDE_STEPS.length;
+  const s = GUIDE_STEPS[Math.max(0, Math.min(total - 1, guideIdx))];
+  const prog = el('guideProg'), card = el('guideCard'), dots = el('guideDots');
+  if (prog) prog.textContent = 'STEP ' + (guideIdx + 1) + ' / ' + total;
+  if (card) card.innerHTML = '<div class="gstep">新手指引</div><h3>' + s.t + '</h3><div class="gbody">' + s.h + '</div>'
+    + (s.tip ? '<div class="gtip">' + s.tip + '</div>' : '');
+  if (dots) dots.innerHTML = GUIDE_STEPS.map((_, i) => '<i class="' + (i === guideIdx ? 'on' : '') + '"></i>').join('');
+  const prev = el('guidePrev'), next = el('guideNext');
+  if (prev) prev.style.visibility = guideIdx === 0 ? 'hidden' : 'visible';
+  if (next) next.textContent = guideIdx === total - 1 ? '开 始 游 戏' : '下 一 步';
+}
+function showGuide(on, forceIdx) {
+  const b = el('guideBox');
+  if (!b) return;
+  if (on) {
+    if (typeof forceIdx === 'number') guideIdx = Math.max(0, Math.min(GUIDE_STEPS.length - 1, forceIdx));
+    renderGuide();
+  }
+  b.classList.toggle('show', !!on);
+  el('title').classList.toggle('show', !on);
+  if (!on) markGuideSeen();
+}
+el('guideBtn').onclick = () => { guideIdx = 0; showGuide(true, 0); };
+el('guideSkip').onclick = () => { markGuideSeen(); showGuide(false); };
+el('guidePrev').onclick = () => { if (guideIdx > 0) { guideIdx--; renderGuide(); } };
+el('guideNext').onclick = () => {
+  if (guideIdx < GUIDE_STEPS.length - 1) { guideIdx++; renderGuide(); }
+  else { markGuideSeen(); showGuide(false); }
+};
 function showMiles(on) {
   const b = el('mileBox');
   if (!b) return;
@@ -9418,7 +10264,7 @@ el('saveList').addEventListener('click', e => {
   if (del) {
     const id = del.dataset.del;
     putSaves(loadSaves().filter(x => x.saveId !== id));
-    try { if ((loadRun() || {}).saveId === id) localStorage.removeItem(RUN_KEY); } catch (err) {}
+    try { if ((loadRun() || {}).saveId === id) Store.removeItem(RUN_KEY); } catch (err) {}
     syncSaves(); syncCont(); return;
   }
   const b = e.target.closest && e.target.closest('[data-save]');
@@ -9452,6 +10298,8 @@ function openLaunchHQ() {
   const b = el('hqLaunch'); if (b) b.hidden = false;
   el('over').classList.remove('show');                    // 从结算屏重开时别让结算页盖在据点上
   showHQ(true);
+  try { applyTopSafe(); } catch (e) {}
+  const box = el('hqBox'); if (box) box.scrollTop = 0;
 }
 el('hqLaunch').onclick = () => {
   const b = el('hqLaunch'); if (b) b.hidden = true;
@@ -9584,12 +10432,14 @@ let newArm = false;
 el('startBtn').onclick = () => openLaunchHQ();           // 新游戏：先进据点，点「出发搜刮」开局
 el('contBtn').onclick = () => openSaves();                // 选择存档：列出全部槽，点哪份读哪份
 syncCont();                                            // 放在 newArm 声明之后，早了会撞上暂时性死区
+if (!guideSeen()) { showGuide(true, 0); }
 el('retryBtn').onclick = () => openLaunchHQ();
 // 结算屏原来只有「重新接入」—— 一按就直接开下一局，回不去标题页。
 // 于是换模式、换危险档、换起手武器、进据点这些全都够不着，
 // 「放弃这局」之后尤其别扭：你放弃多半就是想去改点什么。
 el('backTitleBtn').onclick = () => backToTitle();
 
+try { applyTopSafe(); } catch (e) {}
 /* ================= 主循环 ================= */
 let last = performance.now();
 function loop(now) {
@@ -9698,7 +10548,46 @@ window.NS = { G, get P() { return P; }, start, saveRun, loadRun, clearRun, syncC
   get SKIN() { return SKIN; }, get SPRACTIVE() { return SPR; },
   get isTouch() { return isTouch; } };
 
+
+/* Flex gap fallback for Chrome 61 (flex gap unsupported). */
+(function(){
+  function supportsFlexGap(){
+    var flex=document.createElement('div');
+    flex.style.position='absolute'; flex.style.visibility='hidden';
+    flex.style.display='flex'; flex.style.flexDirection='column'; flex.style.rowGap='1px';
+    flex.appendChild(document.createElement('div'));
+    flex.appendChild(document.createElement('div'));
+    document.body.appendChild(flex);
+    var ok=flex.scrollHeight===1;
+    flex.parentNode.removeChild(flex);
+    return ok;
+  }
+  function applyFlexGapFallback(root){
+    if(!root || !root.querySelectorAll) return;
+    var all=root.querySelectorAll('*');
+    for(var i=0;i<all.length;i++){
+      var el=all[i];
+      var cs=window.getComputedStyle(el);
+      if(cs.display.indexOf('flex')===-1) continue;
+      var g=parseFloat(cs.gap)||0, rg=parseFloat(cs.rowGap)||0, cg=parseFloat(cs.columnGap)||0;
+      if(!rg && !cg && !g) continue;
+      if(!rg) rg=g; if(!cg) cg=g;
+      var dir=cs.flexDirection||'row';
+      var col=dir.indexOf('column')!==-1;
+      var kids=el.children;
+      for(var j=1;j<kids.length;j++){
+        var k=kids[j];
+        if(col){ if(rg && !k.style.marginTop) k.style.marginTop=rg+'px'; }
+        else { if(cg && !k.style.marginLeft) k.style.marginLeft=cg+'px'; }
+      }
+    }
+  }
+  try{
+    if(supportsFlexGap()){ document.documentElement.classList.add('supports-flex-gap'); }
+    else { document.documentElement.classList.add('no-flex-gap'); applyFlexGapFallback(document); }
+  }catch(e){}
+})();
+
 })();
 </script>
-
 </html>
