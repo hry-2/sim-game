@@ -578,12 +578,25 @@ img{max-width:100%}[hidden]{display:none!important}</style>
   #district .reserve{display:block;padding:6px 0;color:#ffcf7a;font-size:12px;cursor:pointer}
   #district input{accent-color:#ffbf57;vertical-align:middle}
   #district section[hidden]{display:none}
-  #district .townProgress{display:flex;gap:4px;margin:6px 0;color:#869bb4;font-size:11px}
-  #district .townProgress span{flex:1;border-top:3px solid #273854;text-align:center;padding-top:4px}
-  #district .townProgress .lit{border-color:#57efd7;color:#8bffde}
+  #district .townProgress{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin:8px 0}
+  #hqSecPrep #district .townProgress button{padding:5px 0;font-size:12px;border-top-width:3px;min-height:48px}
+  #district .townProgress .lit{border-top-color:#57efd7;color:#8bffde}
+  #district .townProgress button[aria-expanded=true]{border-color:#64e6f2;background:#103843;color:white}
+  #district .townProgress button[aria-expanded=true] small{color:#96fff3}
+  #stageInfo{background:#0b1929;border:1px solid #275466;padding:10px 12px;font-size:12px;line-height:1.6;text-align:left}
+  #district [data-stage]{scroll-margin-top:76px}
+  #stageInfo strong{color:#83f2ee}
+  #stageInfo .stageRow{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:5px 0;border-bottom:1px solid #172e44}
+  #district #stageInfo button{font-size:11px;color:#86efff;flex:none}
   #district .townGoal,#district .townNote{font-size:12px;color:#f1cf8d;margin:7px 0}
   #district .buildTarget{color:#ffce86;margin-bottom:6px}
   #district .townStock{padding:7px 8px;background:#101e32;color:#bbe5fa;margin-bottom:6px;font-size:12px}
+  #district .shiftGuide{border:1px solid #285867;background:#0b202e;padding:10px 12px;margin:8px 0;line-height:1.6;text-align:left;font-size:13px}
+  #district .shiftGuide>div{color:#79ecd9;font-size:11px;letter-spacing:2px}
+  #district .shiftGuide small,#district .roleInfo small{font-size:12px;color:#b0c8da}
+  #district .shiftGuide button{width:100%;margin:7px 0;background:#144449;color:#8bfff0;border-color:#38b8aa}
+  #district .townPerson summary{cursor:pointer;color:#a7bada;font-size:12px}
+  #district .roleInfo{color:#ffda90;font-size:13px}
   #district .townPerson{display:grid;grid-template-columns:44px 1fr auto;gap:3px 8px;align-items:center;border-bottom:1px solid #2c4058;padding:9px 0}
   #district .townPerson canvas{width:44px;image-rendering:pixelated;background:#102238}
   #district .townLine,#district .townVitals{grid-column:2/-1}
@@ -4816,6 +4829,7 @@ function settleTown(b) {
 }
 settleTown(PROF.block);
 const TOWN_NAMES = ['拾荒营地','灯火街坊','河畔集市','霓虹小镇'];
+const STAGE_BUILDINGS=[[],['farm'],['cafe','sign'],['inn']];
 const TOWN_TARGETS = ['4 位居民，建成温室','5 位居民，建成食堂和灯牌','6 位居民，建成旅店，连续 3 天全员吃饱、亮灯且平均心情 ≥ 70'];
 const TOWN_PERKS = ['','温室每天多收 1 份菜','灯具需求 +1','每位旅客多付 12 废钢'];
 const meanMood = list => Math.round(list.reduce((v,p)=>v+p.mood,0)/list.length);
@@ -4851,8 +4865,8 @@ function projectText(g) {
 }
 // 预估和实际营业走同一遍推演。先生产，再分餐，最后才接客。
 const canWork = p => p.energy>=12;
-function dayPlan() {
-  const b = PROF.block, n = residents();
+function dayPlan(b=PROF.block) {
+  const n = residents();
   const [event,traffic,spending] = MARKETS[(b.day-1)%MARKETS.length];
   const price = PRICES[b.price];
   const demand = Math.max(0,traffic+b.sign+(b.stage>=2?1:0)+Math.floor((fame()-60)/25)-Math.max(0,b.price-spending)*2);
@@ -4922,8 +4936,9 @@ function dayPlan() {
     return {...p,dressed:Math.max(0,dressed-1),energy,mood,hungry,wishesMet,practice:Math.min(5,p.practice+(practiced?1:0))};
   });
   const streak = b.stage>=2 && n>=6 && b.inn && !missing && light && meanMood(people)>=70 ? Math.min(3,b.streak+1) : 0;
-  const milestones = [n>=4 && b.farm, n>=5 && b.cafe && b.sign, n>=6 && b.inn && streak>=3];
-  const stage = b.stage+(milestones[b.stage]?1:0);
+  const next=b.stage+1;
+  const promote=next<STAGE_BUILDINGS.length && n>=next+3 && STAGE_BUILDINGS[next].every(id=>b[id]) && (next!==3||streak>=3);
+  const stage=promote?next:b.stage;
   const income = repairIncome+price*sold+visitors*roomPrice+lunches*16+spare*52;
   const expenses = Math.min(income,workers*6);
   return {bedding,supplies,restored,repairIncome,generated,clothes,spare,garden,cooked,requests,event,price,roomPrice,demand,made,sold,net:income-expenses-bought*4,expenses,rep,income,workers,
@@ -4931,6 +4946,60 @@ function dayPlan() {
     pots,raw,bought,missing,fedHot,stage,streak,wishes,memories};
 }
 const signed = x => (x>0?'+':'')+x;
+const JOB_HELP=['清洁电器赚废钢，有电器包可翻修','用 1 组电容装 1 盏灯','卖掉街道照明后剩下的灯','在温室收菜，供居民吃或交给厨房','每份鲜菜做 3 份热饭','用余饭接待旅客，赚取房费','每包燃料照亮街道 3 晚','用布料做新衣，改善心情或出售'];
+const jobName=j=>DUTIES[j]||'休息';
+let lastShift=null;
+function jobReport(b,d,j){
+  const actual=['修 '+d.repairs+' 台，赚 '+d.repairIncome+' 废钢','装 '+d.made+' 盏灯','卖 '+d.sold+' 盏灯','收 '+d.harvest+' 份菜','做 '+d.cooked+' 份饭','接待 '+d.visitors+' 人','供电 '+d.generated+' 晚','做 '+d.clothes+' 件衣服'];
+  const output=[d.repairs,d.made,d.sold,d.harvest,d.cooked,d.visitors,d.generated,d.clothes];
+  if(!b.jobs[j])return '无人上岗';
+  if(!b.people.some(p=>p.job===j&&canWork(p)))return '体力不足，今天休息';
+  if(output[j])return actual[j];
+  return ['没有订单',PROF.parts.cap?'电容已留给扩建':'缺电容，无法装灯',d.demand?'没有余灯可卖':'今天没有买家','暂无收成','缺鲜菜，先安排种植',d.meals+d.lunches?'暂无旅客':'没有余饭接待旅客','缺燃料','缺布料'][j];
+}
+function shiftGuide(b,d){
+  const preview=(i,job)=>dayPlan({...b,people:b.people.map((p,k)=>k===i?{...p,job}:p)});
+  const advice=storyActive(b)?storyPlan(b,d):lessonPlan(b,d);
+  const [action,index,role]=advice.action.split(':');
+  let move,why;
+  if(['staff','grow','repair'].includes(action)){
+    const i=+index, job=action==='staff'?+role:action==='grow'?3:0;
+    if(canWork(b.people[i])){
+      move={i,job,after:preview(i,job)};
+      why=advice.title;
+    }
+  }
+  // 从待命或没有产出的岗位找人。验证替班后不会挤掉餐食、灯光或晋级进度。
+  if(!move&&!lastShift&&!d.missing&&!fixedRun()&&action!=='staff'){
+    const outputs=[d.repairs,d.made,d.sold,d.harvest,d.cooked,d.visitors,d.generated,d.clothes];
+    for(const [i,p] of b.people.entries()){
+      if(!canWork(p)||outputs[p.job]||p.job===0||p.energy<24)continue;
+      const after=preview(i,0);
+      if(after.net<=(move?.after.net??d.net)||after.missing||after.streak<d.streak||after.stage<d.stage)continue;
+      move={i,job:0,after};
+      why=(p.job<0?'有空闲人手':jobReport(b,d,p.job))+'，维修铺还有订单。';
+    }
+  }
+  const delta=(first,last)=>{
+    const changes=[['missing','缺餐人数'],['harvest','收菜'],['cooked','热饭'],['light','照明晚数'],['visitors','旅客']].filter(([key])=>first[key]!==last[key]);
+    return '预计净收入 '+signed(first.net)+' → '+signed(last.net)+' 废钢'+changes.map(([key,name])=>' · '+name+' '+first[key]+' → '+last[key]).join('');
+  };
+  let prompt;
+  if(lastShift){
+    const {i,from}=lastShift;
+    prompt=`<b>已调整 · ${PEOPLE[i].name}　${jobName(from)} → ${jobName(b.people[i].job)}</b>
+      <small>${delta(preview(i,from),d)}</small><button data-undo-shift>撤销换岗</button>`;
+  }else if(move){
+    const {i,job,after}=move;
+    prompt=`<b>${why}</b><small>${PEOPLE[i].name} · ${jobName(b.people[i].job)} → ${jobName(job)}　${job<0?'恢复体力':JOB_HELP[job]}</small>
+      <small>${delta(d,after)}</small><button data-suggest="${i}" value="${job}">让${PEOPLE[i].name}${jobName(job)}</button>`;
+  }else{
+    prompt=`<b>${d.missing?'今晚缺 '+d.missing+' 份饭，优先安排种植和掌勺':advice.action==='day'?advice.title:'下一步 · '+advice.title}</b>
+      <small>预计净收入 ${signed(d.net)} 废钢 · 上岗 ${d.workers} 人 · 休息 ${residents()-d.workers} 人</small>`;
+  }
+  return `<div class="shiftGuide"><div>${lastShift?'排班已保存':'今日排班建议'}</div>${prompt}
+    <small>${blockTab==='people'?'点人名右侧的岗位换工作或休息':'点「居民排班」指定人选，或先按 − 再按 ＋ 调人'}。点「开门营业」才过一天，明天沿用排班。</small></div>`;
+}
 function residentRows(b,d) {
   const rows = b.people.map((p,i)=>{
     const info = PEOPLE[i], next = d.people[i];
@@ -4940,16 +5009,19 @@ function residentRows(b,d) {
       : p.wishesMet===3 ? KEEPSAKES[i][1] : d.wishes[i] ? ['这台老收音机又有声音了！','巷口亮了，回家不怕走错了。','这个价，街坊们能买得起。','明早有青菜粥喝了。','大家都能吃上热饭了。','今晚大厅可热闹了。','今晚去屋顶读书！','菜筐满了，看着就舒坦。'][i] : info.line;
     return `<div class="townPerson">
       <canvas width="20" height="20" data-face="${i}" aria-hidden="true"></canvas>
-      <div><b>${info.name} · ${info.trait}</b><small>${DUTIES[info.job]} ${p.practice}/5 · ${skilled(p,i)?'★ ':''}${info.bonus}</small></div>
+      <div><b>${info.name} · ${info.trait}</b><small>擅长${DUTIES[info.job]} · 体力 ${p.energy}</small></div>
       <select data-person="${i}" aria-label="${info.name}的岗位">
       ${['休息',...DUTIES].map((job,k)=>`<option value="${k-1}" ${p.job===k-1?'selected':''} ${k&&FACILITY[k-1]&&!b[FACILITY[k-1]]?'disabled':''}>${job}${k&&FACILITY[k-1]&&!b[FACILITY[k-1]]?' · 未建':''}</option>`).join('')}</select>
+      <div class="townVitals roleInfo">${tired?'体力不足，今天自动休息':p.job<0?'今天休息，恢复体力':JOB_HELP[p.job]+'<small>'+DUTIES[p.job]+'合计 · '+jobReport(b,d,p.job)+'</small>'}</div>
+      <details class="townVitals"><summary>心情 ${p.mood} → ${next.mood} · 心愿与特长</summary>
+      <small>擅长岗位练习 ${p.practice}/5 天 · 心情达到 75 后${skilled(p,i)?'已生效':'可解锁'} · ${info.bonus}</small>
       <div class="townLine">${quote}</div>
       <small class="townVitals" style="color:${d.wishes[i]?'#9beab9':'#ffb78c'}">${d.wishes[i]?'✓ ':'○ '}${info.wish} · 满足时心情 +3</small>
       <small class="townVitals">${p.wishesMet===3?'◆ 已留下'+KEEPSAKES[i][0]:'街坊心愿 '+(p.wishesMet||0)+'/3 · 解锁'+KEEPSAKES[i][0]}</small>
-      <small class="townVitals">${p.dressed?'新衣剩 '+p.dressed+' 天 · ':''}体力 ${p.energy} → ${next.energy}　心情 ${p.mood} → ${next.mood}　${next.hungry?'缺餐':tired?'强制休息':p.job<0?'休息':'上岗'}</small>
+      <small class="townVitals">${p.dressed?'新衣剩 '+p.dressed+' 天 · ':''}体力 ${p.energy} → ${next.energy}　心情 ${p.mood} → ${next.mood}　${next.hungry?'缺餐':tired?'强制休息':p.job<0?'休息':'上岗'}</small></details>
     </div>`;
   }).join('');
-  return `<small>吃饱且心愿达成 3 次，会给街区添一处永久装饰。<br>在擅长岗位工作 5 天，心情达到 75 可获得特长加成。心情低于 35 时效率减半，最低仍产出 1 件。体力不足 12 时自动休息一天，恢复 55。</small>${rows}`;
+  return rows+'<small>体力不足 12 自动休息，恢复 55。心情低于 35 时效率减半。吃饱并达成心愿 3 次可解锁街景装饰。</small>';
 }
 function stockStrip(b) {
   const items = [
@@ -5051,9 +5123,7 @@ function storyPlan(b,d){
   if(n<6&&!b.jobs[5])return assign(5,'安排旅店接待','留足街坊的饭，每位旅客再吃一份，房费可以补贴扩建。');
   if(n<6){
     // 两项扩建都能增加一人。先选能立即开工的，再比较材料和造价。
-    const options=[projectGoal('home'),projectGoal('inn')].filter(Boolean);
-    const rank=g=>g.ready?0:g.count>=g.need?1:2;
-    const best=options.sort((a,b)=>rank(a)-rank(b)||a.steel-b.steel)[0];
+    const best=housingProject();
     return build(best.id,best.name+'升到 '+(b[best.id]+1)+' 级，就能迎接第 6 位居民。');
   }
   if(d.missing){
@@ -5216,6 +5286,45 @@ function fieldLesson(){
   if(node.textContent!==text)node.textContent=text;
 }
 
+let openStage = -1;
+function housingProject(){
+  const options=[projectGoal('home'),projectGoal('inn')].filter(Boolean);
+  const rank=g=>g.ready?0:g.count>=g.need?1:2;
+  return options.sort((a,b)=>rank(a)-rank(b)||a.steel-b.steel)[0];
+}
+function townProgress(b,d){
+  const i=openStage, next=b.stage+1;
+  const buttons=TOWN_NAMES.map((name,j)=>{
+    const state=j<b.stage?'✓ 已达成':j===b.stage?'当前':j===next?'下一站':'预览';
+    return `<button data-stage="${j}" aria-controls="stageInfo" aria-expanded="${j===i}" class="${j<=b.stage?'lit':''}">
+      ${name}<small>${state} ${j===i?'▴':'▾'}</small></button>`;
+  }).join('');
+  const nav='<div class="townProgress" role="group" aria-label="查看据点等级">'+buttons+'</div>';
+  if(i<0)return nav+'<div id="stageInfo" hidden></div>';
+  const achieved=i<=b.stage, n=residents(), need=i+3;
+  const jump=(key,label)=>`<button data-stage-go="${key}">${label} ›</button>`;
+  const row=(ok,text,action='')=>`<div class="stageRow"><span>${ok?'✓':'○'} ${text}</span>${ok?'':action}</div>`;
+  const home=n===5 && b.inn ? housingProject().id : 'home';
+  let rows=row(n>=need,'居民 '+n+' / '+need,n<need?jump(home,'扩建'+PROJECTS[home].n):'');
+  for(const id of STAGE_BUILDINGS[i]){
+    rows+=row(!!b[id],'建成'+PROJECTS[id].n,jump(id,'追踪建材'));
+  }
+  if(i===3){
+    rows+=row(achieved,'连续达标 '+(achieved?3:b.streak)+' / 3 晚');
+    if(!achieved){
+      const mood=meanMood(d.people);
+      rows+='<small>每晚全员吃饱、亮灯、平均心情 ≥ 70。中断后重新计数。</small>'
+        +row(!d.missing,d.missing?'今晚缺 '+d.missing+' 份餐食':'今晚全员吃饱',jump('people','安排供餐'))
+        +row(d.light,d.light?'今晚有照明':'今晚缺灯',jump('lighting','查看照明'))
+        +row(mood>=70,'预计心情 '+mood+' / 70',jump('people','调整排班'));
+    }else rows+='<small>连续三晚全员吃饱、亮灯、平均心情 ≥ 70。</small>';
+  }
+  const note=achieved?'':i>next?'先晋级「'+TOWN_NAMES[i-1]+'」，再达成这一阶段。':
+    d.stage===i?'条件已齐，营业后晋级。':i===3&&b.streak&&!d.streak?'今晚营业会中断连续记录。':'条件达成后，营业时自动晋级。';
+  return nav+`<div id="stageInfo"><strong>${TOWN_NAMES[i]} · ${achieved?'已解锁':'晋级条件'}</strong>
+    ${rows}<div class="townGoal">${i?'奖励 · '+TOWN_PERKS[i]:'初始设施 · 维修铺、装配间和货摊'}</div>
+    ${note?`<div class="stageRow"><span>${note}</span>${i===next?jump('work','查看营业'):''}</div>`:''}</div>`;
+}
 function syncBlock() {
   const b = PROF.block, g = projectGoal(), d = dayPlan();
   const busy = DAY && !DAY.done;
@@ -5248,13 +5357,14 @@ function syncBlock() {
   box.innerHTML = `
     <div class="dhead"><strong>${TOWN_NAMES[b.stage]} · 第 ${b.day} 天</strong><span>${d.event}　${residents()} 人 · 心情 ${meanMood(b.people)}</span></div>
     <div class="townGoal">${TOWN_TARGETS[b.stage]?'建设'+TOWN_NAMES[b.stage+1]+' · '+TOWN_TARGETS[b.stage]+(b.stage===2?'（'+b.streak+'/3）':''):'霓虹小镇 · 街坊和旅人都在这里安了家'}</div>
-    <div class="townProgress">${TOWN_NAMES.map((name,i)=>`<span class="${i<=b.stage?'lit':''}">${name}</span>`).join('')}</div>
+    ${townProgress(b,d)}
     <div class="doptions townTabs">${[['work','今日营业'],['people','居民排班'],['build','街区扩建'],['supply','原料仓']].map(([key,label])=>`<button data-town="${key}" aria-pressed="${blockTab===key}">${label}</button>`).join('')}</div>
+    ${['work','people'].includes(blockTab)?shiftGuide(b,d):''}
     <div class="townStock">${stockStrip(b)}</div>
-    ${g && blockTab!=='build' ? `<button class="buildTarget" data-project-link><span>${projectText(g)}${g.count<g.need?'<small>搜刮目标 · '+source+'</small>':''}</span>扩建 ›</button>` : ''}
+    ${g && blockTab!=='build' && blockTab!=='people' ? `<button class="buildTarget" data-project-link><span>${projectText(g)}${g.count<g.need?'<small>搜刮目标 · '+source+'</small>':''}</span>扩建 ›</button>` : ''}
     <section ${blockTab==='work'?'':'hidden'}><div class="dcolumns"><section>
     <div class="dline"><b>今日分工</b><span>待命 ${idle}</span></div>
-    ${jobs.map((desc,i)=>FACILITY[i]&&!b[FACILITY[i]]?'':`<div class="dline shift"><span><canvas class="${b.jobs[i]?'':'idle'}" data-face="${b.jobs[i]?b.people.findIndex(p=>p.job===i):i}" width="20" height="20" aria-hidden="true"></canvas>${DUTIES[i]}<small>每人${desc}</small></span>
+    ${jobs.map((desc,i)=>FACILITY[i]&&!b[FACILITY[i]]?'':`<div class="dline shift"><span><canvas class="${b.jobs[i]?'':'idle'}" data-face="${b.jobs[i]?b.people.findIndex(p=>p.job===i):i}" width="20" height="20" aria-hidden="true"></canvas>${DUTIES[i]}<small>${b.jobs[i]?jobReport(b,d,i):"每人"+desc}</small></span>
       <span><button data-job="${i}" data-by="-1" aria-label="减少${DUTIES[i]}" ${!b.jobs[i]?'disabled':''}>−</button>
       <b>${b.jobs[i]}</b><button data-job="${i}" data-by="1" aria-label="增加${DUTIES[i]}" ${!idle?'disabled':''}>＋</button></span></div>`).join('')}
     <small>翻修每台用 1 包电器赚 88，缺货改做清洁赚 38。装灯每盏消耗 1 组战斗带回的电容。</small>
@@ -5295,7 +5405,6 @@ function syncBlock() {
     ${g && !PROJECTS[g.id] ? '<div class="townNote">正在追踪基地 · '+g.label+'</div>' : ''}
     ${g?`<div class="dline project"><span>${g.mat} ${g.count}/${g.need} · 废钢 ${g.cash}/${g.steel}<small>战斗掉落 · ${source}</small></span>
     <button data-build="${g.id}" ${!g.ready||busy?'disabled':''}>扩建${g.name}</button></div>`:'<small>这处已建满，选择其他设施查看需求。</small>'}
-    <div class="townNote">${TOWN_PERKS.slice(1).map((perk,i)=>(i<b.stage?'✓ ':'○ ')+TOWN_NAMES[i+1]+' · '+perk).join('<br>')}</div>
     <p>温室产菜，食堂每锅用一份菜做三份热饭。旅店每升到二级、三级，各有一位新居民搬来。选中设施再出发，自由局首个对应敌人必掉建材。</p>
     </section>
     <div class="ledger"></div>
@@ -5312,6 +5421,24 @@ function syncBlock() {
 function manageBlock(btn) {
   const b = PROF.block, k = btn.dataset, busy = DAY && !DAY.done;
   if (btn.disabled) return;
+  if ('stage' in k) {
+    openStage=openStage===+k.stage?-1:+k.stage;
+    syncBlock();
+    const tab=el('district').querySelector('[data-stage="'+k.stage+'"]');
+    tab.focus({preventScroll:true});
+    tab.scrollIntoView({block:openStage<0?'nearest':'start'});
+    return;
+  }
+  if(k.stageGo){
+    const id=k.stageGo, project=PROJECTS[id];
+    blockTab=project?'build':id==='lighting'?'work':id;
+    if(project)manageBlock(el('district').querySelector('[data-plan="'+id+'"]'));
+    else syncBlock();
+    const dest=el('district').querySelector(id==='lighting'?'[data-policy="streetlight"]':project?'[data-plan="'+id+'"]':'[data-town="'+id+'"]');
+    dest.focus({preventScroll:true});
+    dest.scrollIntoView({block:'center'});
+    return;
+  }
   if ('out' in k) { el('goPrep').click(); return; }
   if ('supplyLink' in k) {
     blockTab = 'supply';
@@ -5327,17 +5454,26 @@ function manageBlock(btn) {
     el('district').querySelector('[data-town="'+blockTab+'"]').focus({preventScroll:true});
     return;
   }
+  if('suggest' in k || 'undoShift' in k){
+    const undo='undoShift' in k;
+    const i=undo?lastShift.i:+k.suggest;
+    manageBlock({dataset:{person:String(i)},value:undo?lastShift.from:btn.value,undo});
+    el('district').querySelector('.shiftGuide')?.scrollIntoView({block:'nearest'});
+    return;
+  }
   if ('person' in k) {
     const job = +btn.value;
     if (FACILITY[job] && !b[FACILITY[job]]) return;
+    lastShift=btn.undo?null:{i:+k.person,from:b.people[+k.person].job};
     b.people[+k.person].job = job;
     b.lessonNote=PEOPLE[+k.person].name+' · '+(DUTIES[job]||'休息');
     countJobs(b);
   } else if ('job' in k) {
     const i = +k.job, by = +k.by;
     if (FACILITY[i] && !b[FACILITY[i]]) return;
-    const person = by>0 ? b.people.find(p=>p.job===-1) : [...b.people].reverse().find(p=>p.job===i);
+    const person = by>0 ? (b.people.find(p=>p.job===-1&&canWork(p))||b.people.find(p=>p.job===-1)) : [...b.people].reverse().find(p=>p.job===i);
     if (!person) return;
+    lastShift={i:b.people.indexOf(person),from:person.job};
     person.job = by>0 ? i : -1;
     countJobs(b);
   } else if (k.policy) b[k.policy] = btn.checked;
@@ -5361,6 +5497,7 @@ function manageBlock(btn) {
     if (!projectGoal()) nextProject();
     Sfx.buff();
   } else if ('day' in k && !busy) {
+    lastShift=null;
     const d = dayPlan();
     if (d.made) PROF.parts.cap -= d.made;
     PROF.scrap += d.net; PROF.earned += Math.max(0,d.net);
@@ -11458,7 +11595,7 @@ el('blockStreet').addEventListener('click',e=>{
   el('district').querySelector('[data-town="'+tab+'"]').click();
   const job = AVENUE.find(a=>a[0]===frontDoor)[1];
   const target = tab==='work'?el('district').querySelector('[data-job="'+job+'"]')?.closest('.shift'):
-    tab==='build'?el('district').querySelector('.project'):el('district').querySelector('.townPerson');
+    tab==='build'?el('district').querySelector('.project'):el('district').querySelector('.shiftGuide');
   target?.scrollIntoView({block:'center',behavior:REDUCE?'auto':'smooth'});
 });
 function drawAvenue(sky,t) {
@@ -12663,6 +12800,8 @@ el('hqBack').onclick = el('hqBack2').onclick = () => {
 // 玩家看完委托、选好起手，再点「出发搜刮」才真的开局。
 /* ---- 存档列表 ---- */
 function enterTown(id){
+  lastShift=null;
+  openStage=-1;
   const changed=id!==townId || !Store.getItem(townKey(PROF_KEY,id));
   if(changed){
     const next=loadProf(id);

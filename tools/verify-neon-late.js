@@ -331,6 +331,27 @@ async function main() {
     fresh.setDefaultTimeout(5000);
     await fresh.goto(page.url(),{waitUntil:'domcontentloaded'});
     await fresh.click('#startBtn');
+    const level=id=>fresh.locator('[data-stage="'+id+'"]');
+    const info=fresh.locator('#stageInfo');
+    await level(0).click();
+    assert.match(await info.innerText(),/初始设施/);
+    await level(1).click();
+    assert.match(await info.innerText(),/居民 3 \/ 4[\s\S]*温室每天多收/);
+    await fresh.click('[data-stage-go="farm"]');
+    assert.equal(await fresh.getAttribute('[data-plan="farm"]','aria-pressed'),'true');
+    await level(2).click();
+    assert.match(await info.innerText(),/街角食堂[\s\S]*夜市灯牌/);
+    await level(3).click();
+    assert.match(await info.innerText(),/连续达标 0 \/ 3 晚[\s\S]*今晚缺灯/);
+    await fresh.click('[data-stage-go="lighting"]');
+    assert.ok(await fresh.evaluate(()=>document.activeElement.dataset.policy==='streetlight'));
+    await level(3).click();
+    assert.ok(await info.isHidden());
+    await level(1).click();
+    await fresh.click('[data-stage-go="home"]');
+    await fresh.click('[data-stage-go="work"]');
+    assert.deepEqual(await fresh.evaluate(()=>[NS.PROF.block.day,NS.PROF.scrap,NS.PROF.parts,NS.PROF.block.home]),[1,0,{},0]);
+    await level(1).click();
     const next=fresh.locator('.lessonBody button');
     assert.equal(await next.getAttribute('data-teach'),'day');
     await next.click();
@@ -398,6 +419,9 @@ async function main() {
       return [saved.stage,saved.streak,chapters.size,saved.storyStarted,lamp];
     });
     assert.deepEqual(town,[3,3,5,true,true]);
+    await level(3).click();
+    assert.match(await info.innerText(),/已解锁[\s\S]*3 \/ 3 晚[\s\S]*12 废钢/);
+    await level(3).click();
     // 使用同一手机页面，通过实际任务按钮推进边界存档。
     const edge=await fresh.evaluate(()=>{
       const {PROF,syncHQ}=NS,b=PROF.block;
@@ -527,10 +551,27 @@ async function main() {
     await slots.click('#hqBack2');
     await openTown(10);
     assert.deepEqual(await snapshot(),initial);
+    // 新档缺电容。换岗只改计划，撤销恢复原岗位，营业才结算。
+    await slots.click('[data-town="people"]');
+    const shift=slots.locator('.shiftGuide');
+    assert.match(await shift.innerText(),/缺电容[\s\S]*小满[\s\S]*入 \+20 → \+58/);
+    await slots.click('[data-suggest="1"]');
+    assert.equal(await slots.inputValue('[data-person="1"]'),'0');
+    assert.deepEqual(await snapshot(),[0,{},0,1,0,0,[0,0,2],0,false,0]);
+    await slots.click('[data-undo-shift]');
+    assert.deepEqual(await snapshot(),initial);
+    await slots.selectOption('[data-person="1"]','-1');
+    assert.match(await shift.innerText(),/装灯 → 休息/);
+    await slots.click('[data-undo-shift]');
+    await slots.click('[data-town="work"]');
+    await slots.click('[data-suggest="1"]');
+    await slots.click('#runBlock');
+    assert.deepEqual(await snapshot(),[58,{},0,2,0,0,[0,0,2],0,false,0]);
+    assert.equal(await slots.locator('[data-undo-shift]').count(),0);
     await slots.close();
 
     assert.deepEqual(errors, []);
-    console.log('霓虹废钢线 · 独立据点、旧档续战、跨档结算、手机新手教学、四章建镇主线、疲劳轮休、提前扩建、路线选择、六区搜刮、首领两阶段、技能渲染、战斗建材、基地升级、小镇晋级、居民供餐、产业联动、专精、回收站、续玩、返程结算和固定挑战检查通过');
+    console.log('霓虹废钢线 · 独立据点、旧档续战、跨档结算、手机新手教学、等级详情与跳转、换岗预估与撤销、四章建镇主线、疲劳轮休、提前扩建、路线选择、六区搜刮、首领两阶段、技能渲染、战斗建材、基地升级、小镇晋级、居民供餐、产业联动、专精、回收站、续玩、返程结算和固定挑战检查通过');
   } finally { await browser.close(); }
 }
 main().catch(e => { console.error(e); process.exitCode = 1; });
