@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="description" content="Neon Scrapline — 赛博朋克末日求生 · 无限波次俯视角生存射击，纯前端单文件。">
+<meta name="description" content="Neon Scrapline — 赛博朋克末日求生 · 无限波次俯视角生存射击，纯前端。">
 <style>html,body{margin:0;background:#04060c;overflow:hidden;overscroll-behavior:none}
 img{max-width:100%}[hidden]{display:none!important}</style>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Share+Tech+Mono&display=swap">
@@ -31,6 +31,9 @@ img{max-width:100%}[hidden]{display:none!important}</style>
     display:grid;place-items:center;
     user-select:none;-webkit-user-select:none;
   }
+  #yardView{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;image-rendering:auto;box-shadow:none}
+  #yardView[hidden]{display:none}
+  #game{position:relative;background:transparent}
   #stage{position:relative;touch-action:none}
   .screen,#levelup,#hud,.layer{line-height:1.4}
   canvas{
@@ -813,7 +816,12 @@ img{max-width:100%}[hidden]{display:none!important}</style>
   .hqi .pr{color:var(--amber);white-space:nowrap}
   .hqi .ds{color:#6e7f9e;line-height:1.45;margin-top:3px}
   .hqi .nx{display:block;color:#8fa4c6;line-height:1.45;margin-top:2px}
-  #hqBuild .hqi{cursor:default;text-align:left}
+  #hqBuild .hqi{cursor:default;text-align:left;font-size:13px;padding:12px}
+  #hqBuild .nm{font:600 14px system-ui}
+  #hqBuild .nx{color:#98e9db;line-height:1.7}
+  #hqBuild .ds{display:block;color:#bacbe0;line-height:1.7}
+  #hqBuild .baseActions button:enabled[data-buy-hq]{background:#ffca76;border-color:#ffdb95;color:#121e31}
+  #toNeighborhood,#district [data-base-list]{width:100%;margin:8px 0;color:#90dffe}
   .baseActions{display:flex;gap:8px;margin-top:6px}
   .baseActions button{background:#102137;color:#b5dfff;border:1px solid #395872;min-height:38px;cursor:pointer;flex:1;font:12px/1.5 system-ui}
   .baseActions button[aria-pressed=true]{color:#71fff3;border-color:#71fff3}
@@ -1212,6 +1220,39 @@ img{max-width:100%}[hidden]{display:none!important}</style>
   #district .shift small{grid-column:2;font-weight:400}
   #district .reserve{display:flex;align-items:center;gap:8px;min-height:38px;color:#cfddf4}
   #district input{width:17px;height:17px;margin:0;accent-color:#63efdc}
+  #district .projects{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+  #hqSecPrep #district .projects button{text-align:left;font-size:13px;line-height:1.6;padding:7px 9px}
+  #district .projects button span{display:flex;justify-content:space-between;align-items:center;font-weight:bold}
+  #district .projects button[aria-pressed=true]{box-shadow:inset 3px 0 #63efdc}
+  #district .projects em,#district .costRow em{font:12px system-ui;color:#ffce87}
+  #district .projects em.ready,#district .costRow em.ready{color:#80ffd6}
+  #district .project{padding:12px;background:#0c1e31;border:1px solid #327185;font-size:13px;line-height:1.6;text-align:left;scroll-margin:80px 0}
+  #district .project strong{font-size:16px;color:#80eee3}
+  #district .project p{margin:6px 0;color:#c3d9ef;font-size:12px}
+  #district .costRow{display:grid;grid-template-columns:1fr 1fr auto;padding:5px 0;border-top:1px solid #293f59;align-items:center}
+  #district .project button{width:100%;margin-top:7px;min-height:40px}
+  #district .project button:not([data-build]){color:#93f5ff;background:#113443;border-color:#297a89;font-weight:500}
+  #district .project button:disabled{background:#26374e;color:#9eb1c7;border-color:#344963;opacity:1}
+  #district .builtNotice{padding:10px;border:1px solid #2d8c7b;color:#94ffdc;background:#102d31;margin:8px 0}
+  #district .builtNotice button{display:block;width:100%;margin-top:6px}
+  #district .strategyPanel{padding:10px 12px;border:1px solid #364765;background:#101b30;margin:10px 0;text-align:left}
+  #district .strategyPanel .dline span{color:#7feae0;font-size:11px}
+  #district .strategyPanel button{width:100%;margin:7px 0;display:grid;grid-template-columns:1fr auto;gap:3px 6px;text-align:left;padding:9px 10px}
+  #district .strategyPanel button small,#district .strategyPanel button span{grid-column:1;font-size:12px}
+  #district .strategyPanel button span{color:#ffda94}
+  #district .strategyPanel em{grid-column:2;grid-row:1/4;align-self:center;color:#82f9ea;font:12px system-ui}
+  #district .strategyNow{border-top:1px solid #324766;margin-top:8px;padding-top:8px;font-size:12px;color:#9bffde}
+  #district .businessOptions{text-align:left;font-size:13px}
+  #district .businessOptions h4{color:#82f9ea;margin:14px 0 4px;border-top:1px solid #32506a;padding-top:10px}
+  #district .businessOptions small,#district .strategyPanel small{font-size:12px;line-height:1.55;color:#afc2d9}
+  #district .policyRow{border-bottom:1px solid #20344d;align-items:flex-start;padding:10px 0}
+  #district .policyRow input{flex:none;margin-top:3px}
+  #district .policyRow b{font-size:14px}
+  #district .policyRow strong{color:#ffcf86;font-weight:500}
+  #district .rates{grid-template-columns:repeat(3,minmax(0,1fr))}
+  #hqSecPrep #district .rates button{font-size:13px;padding:8px 1px;line-height:1.65}
+  #district .rates button[aria-pressed=true] small{color:#9aefe5}
+  #doorPanel [data-rate] small{display:block}
   #district .ticket{background:#111e32;padding:0 12px 12px;align-self:start;line-height:1.95}
   #district .ticket .dline{border-bottom:1px dashed #42526a;margin:5px 0}
   #district .ticket .profit{font:700 17px monospace;color:#80f5cf}
@@ -1257,6 +1298,11 @@ img{max-width:100%}[hidden]{display:none!important}</style>
   #blockStreet button:focus-visible{outline:2px solid #ffdb83;outline-offset:-2px}
   #avenueScroll{display:flex;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:thin;scrollbar-color:#375371 #0a1422}
   #avenueMap{flex:none;position:relative;width:918px}
+  #hqBox.founding :is(#hqSecs,#hqStreet,#hqSurv,#hqProfWrap,#townDiary,.hq-launch-wrap,#hqRefine,#doorPanel){display:none!important}
+  #hqBox.founding .streetNav{font-size:0}
+  #hqBox.founding .streetNav::before{content:'开荒街景 · 按上方任务建设';font-size:12px;order:1}
+  #hqBox.founding .streetNav button:last-child{order:2}
+  #hqBox.founding #avenueDoors button{opacity:1;cursor:default}
   #avenueView{display:block;width:100%;image-rendering:pixelated}
   #avenueDoors{position:absolute;inset:0;display:grid;grid-template-columns:repeat(9,1fr)}
   #avenueDoors button{display:flex;flex-direction:column;justify-content:end;align-items:center;gap:1px;background:linear-gradient(transparent 78%,#090e21dd 84%);border:0;padding:0 0 3px;color:var(--neon);text-shadow:0 1px 3px black}
@@ -1309,6 +1355,7 @@ img{max-width:100%}[hidden]{display:none!important}</style>
 </style>
 
 <div id="stage">
+  <canvas id="yardView" hidden aria-hidden="true"></canvas>
   <canvas id="game" width="320" height="180"></canvas><!-- 尺寸由 fit() 按视口比例重设 -->
   <div class="layer" id="dtags"></div><!-- 掉落物名字。画布太小写不了字，文字一律走 DOM -->
 
@@ -1484,7 +1531,7 @@ img{max-width:100%}[hidden]{display:none!important}</style>
         </section>
         <section class="hqp" data-p="board"><div class="hqh">委 托 任 务 <b id="hqhOrd"></b></div><div id="hqOrders"></div></section>
         <section class="hqp" data-p="kit"><div class="hqh">工 坊 制 造 <b id="hqhKit"></b></div><div id="hqKit"></div></section>
-        <section class="hqp" data-p="build"><div class="hqh">建 筑 升 级 <b id="hqhBuild"></b></div><div id="hqBuild"></div></section>
+        <section class="hqp" data-p="build"><div class="hqh">基地设施 <b id="hqhBuild"></b></div><button class="chip" id="toNeighborhood">宿舍、温室和店铺 · 去街区扩建 ›</button><div id="hqBuild"></div></section>
         <section class="hqp" data-p="bench"><div class="hqh">武 器 改 装 <b id="hqhMods"></b></div><div id="hqMods"></div></section>
         <section class="hqp" data-p="train"><div class="hqh">开 局 保 底 词 条 <b id="hqhPity"></b></div><div id="hqPity"></div></section>
         <section class="hqp" data-p="kennel"><div class="hqh">宠 物 伙 伴 <b id="hqhPet"></b></div><div id="hqPet"></div></section>
@@ -1573,6 +1620,76 @@ img{max-width:100%}[hidden]{display:none!important}</style>
   </div>
 </div>
 
+<style>
+#business{width:min(94vw,620px);max-height:94dvh;overflow:auto;margin:auto;padding:0;color:#e1f4ff;background:#091324;border:1px solid #39617c;box-shadow:0 18px 80px #000b;font:14px/1.55 system-ui,sans-serif;text-align:left;pointer-events:auto}
+#business::backdrop{background:#020712df}
+#business header,#business footer,#shiftStats,#shiftCamera,.bookRow{display:flex;align-items:center;justify-content:space-between;gap:6px}
+#business header,#shiftBody{padding:12px 15px}
+#business header{background:#101f36;color:#78f4dd;letter-spacing:1px}
+#shiftTime{font:600 16px monospace;color:#ffcf85}
+#shiftStreet{width:100%;display:block;image-rendering:pixelated}
+#shiftTrack{height:4px;background:#263750}
+#shiftFill{height:100%;background:#5ff9cd;transform-origin:left}
+#business button{font:inherit;font-weight:600;min-height:42px;flex:1;cursor:pointer;color:#b8d2e8;background:#122640;border:1px solid #304964;padding:5px}
+#business button[aria-pressed=true],#business button:hover{color:#79ffef;border-color:#41ded5;background:#103636}
+#business #shiftFinish,#business #shiftClose{color:#1d1a19;background:#ffca78;flex:2}
+#business #shiftPause{flex:1.35}
+#business #shiftCamera button{min-height:34px;font-size:12px}
+#shiftCamera{margin-bottom:10px}
+#shiftStats{font-size:12px;color:#9ab6cf}
+#shiftStats strong{display:block;color:#fff;font-size:19px;font-variant-numeric:tabular-nums}
+#shiftStats span:last-child strong,.bookRow b{color:#ffcf85}
+#shiftLog{border-left:2px solid #4edad2;margin:10px 0;padding:3px 9px;background:#101e32;font-size:13px;min-height:48px}
+#business small{display:block;color:#a7bdd2;font-size:12px}
+#business #shiftOffer{width:100%;margin-bottom:10px;color:#ffda90}
+.bookRow{padding:6px 0;border-bottom:1px solid #223951}
+#shiftReport p{color:#8ef5d8}
+#shiftClose{width:100%}
+@media(max-height:530px){#shiftStreet{max-height:30vh;object-fit:contain}#business footer{position:sticky;bottom:0;background:#091324}}
+</style>
+<style>
+#salvageBox{margin:auto;width:min(92vw,440px);max-height:92vh;overflow:auto;pointer-events:auto;text-align:left;padding:16px;color:#d9ebff;background:#091325;border:1px solid #417c88;box-shadow:0 18px 60px #030519c9;font:14px/1.55 system-ui}
+#salvageBox::backdrop{background:#030817cf}
+#salvageBox header{display:flex;align-items:center;justify-content:space-between;color:#7fffe0;font-size:17px}
+#salvageBox small{font-size:12px;display:block;color:#a5bcd5}
+#salvageBox button{background:#13263c;border:1px solid #335675;color:#e7f7ff;min-height:42px;font:inherit;cursor:pointer}
+#salvageBox button:focus-visible{outline:2px solid #fff}
+#pileSlots{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:12px 0}
+#pileSlots button{min-height:75px;position:relative;border-top:3px solid var(--tint);background:linear-gradient(140deg,#203349,#0a1322);padding:6px 2px;font-size:13px}
+#pileSlots b{color:var(--tint);display:block;font-size:16px}
+#pileSlots [aria-pressed=true]{border-color:#65ffe1;background:#0c3e43;box-shadow:inset 0 0 0 1px #65ffe1}
+#pileHint{padding:8px 10px;background:#142435;color:#ffd68c;margin:10px 0}
+#salvageBox footer{display:flex;gap:8px;margin-top:10px}
+#salvageBox #pilePack{flex:1;background:#73efcf;color:#071522;font-weight:bold}
+#salvageBox button:disabled{opacity:.45;cursor:default}
+</style>
+<dialog id="salvageBox" aria-labelledby="pileName">
+  <header><strong id="pileName"></strong><small>战斗已暂停</small></header>
+  <div id="pileHint"></div>
+  <small>根据线索挑两件，点亮后可换选。扫描一次，查看同一列的两件物品。</small>
+  <div id="pileSlots"></div>
+  <small id="pileStatus" aria-live="polite"></small>
+  <footer><button id="pileLeave">先离开</button><button id="pileScan">扫描一列</button><button id="pilePack" disabled>装包 0/2</button></footer>
+</dialog>
+<dialog id="business" aria-labelledby="shiftTitle">
+  <header><b id="shiftTitle"></b><span id="shiftTime"></span></header>
+  <canvas id="shiftStreet" width="240" height="130" aria-label="营业街景"></canvas>
+  <div id="shiftTrack"><div id="shiftFill"></div></div>
+  <div id="shiftBody">
+    <div id="shiftLive">
+      <div id="shiftCamera"><button data-pan="-1">‹ 左街</button><button id="shiftFollow">跟随订单</button><button data-pan="1">右街 ›</button></div>
+      <div id="shiftStats"><span>今日收款<strong id="shiftCash"></strong></span><span>已成交<strong id="shiftCount"></strong></span><span>预计净收入<strong id="shiftNet"></strong></span></div>
+      <div id="shiftLog"></div>
+      <button id="shiftOffer" hidden>帮访客指路 · 获得 8 废钢小费</button>
+      <footer><button id="shiftPause">暂停</button><button data-speed="1">1×</button><button data-speed="2">2×</button><button data-speed="4">4×</button><button id="shiftFinish">直接结算</button></footer>
+      <small>打烊时统一入账。直接结算会完成今天剩余的订单。</small>
+    </div>
+    <div id="shiftReport" hidden><div id="shiftBook"></div><button id="shiftClose">返回据点</button></div>
+  </div>
+</dialog>
+
+<script src="./vendor/three.min.js"></script>
+<script src="./yard3d.js"></script>
 <script>
 (async () => {
 'use strict';
@@ -1811,10 +1928,10 @@ const len  = (x, y) => Math.hypot(x, y);
 const angDiff = (a, b) => { let d = (a - b) % TAU; if (d > Math.PI) d -= TAU; if (d < -Math.PI) d += TAU; return d; };
 
 // 把实体从建筑里推出来（AABB，取重叠较小的轴）。返回是否发生了碰撞。
-function pushOutStruct(ent, r, ignoreGhost) {
+function pushOutStruct(ent, r) {
   let hit = false;
   for (const t of STRUCTS) {
-    if (t.dead || (ignoreGhost && t.ghost > 0)) continue;
+    if (t.dead) continue;
     for (const w of t.walls) {
       if (w.dead) continue;
       const dx = ent.x - w.x, dy = ent.y - w.y;
@@ -1841,7 +1958,6 @@ function makeWalls(t) {
   else push(t.x + hw - wt / 2, t.y, wt, t.h);
   return out;
 }
-// 三室两厅的隔墙 + 家具。墙段与家具都进 t.walls 参与碰撞；房间只用于铺地板。
 // 敌人避障：探测前方墙段，撞上就沿墙切向滑动绕行（保留脱困兜底）
 function probeWall(x, y, dx, dy, r) {
   for (const t of STRUCTS) {
@@ -1858,7 +1974,7 @@ function steerAround(m, dt) {
   const dl = len(m.vx, m.vy);
   if (dl < 1) return;
   const dirx = m.vx / dl, diry = m.vy / dl, step = 48;   // 提前 48px 发现墙，才有时间绕
-  const w = probeWall(m.x, m.y, dirx * step, diry * step, m.r + 2);
+  const w = wallSweep(m.x,m.y,dirx*step,diry*step,m.r)?.w;
   if (!w) { m.detour = 0; return; }
   // 墙的法线：取敌人相对墙中心偏移较大的轴
   const nx = (m.x - w.x) / (w.w / 2 + m.r), ny = (m.y - w.y) / (w.h / 2 + m.r);
@@ -1880,7 +1996,7 @@ function makeInterior(t) {
   const x0 = t.x - t.w / 2 + wall, x1 = t.x + t.w / 2 - wall;
   const y0 = t.y - t.h / 2 + wall, y1 = t.y + t.h / 2 - wall;
   const ix = t.x, iy = t.y;
-  // 内墙只做视觉分区，不参与碰撞：门口绝不被堵，屋里能自由走动
+  // 室内通过地板颜色分区，保留开放通道。
   const rooms = [
     { x: (x0 + ix) / 2, y: (y0 + iy) / 2, w: ix - x0, h: iy - y0, type: 'bed' },
     { x: (ix + x1) / 2, y: (y0 + iy) / 2, w: x1 - ix, h: iy - y0, type: 'living' },
@@ -1902,13 +2018,45 @@ function makeInterior(t) {
   }
   return { walls: [], rooms, furn };
 }
-function hitsStructWall(t, bx, by) {
-  for (const w of t.walls) if (Math.abs(bx - w.x) < w.w / 2 && Math.abs(by - w.y) < w.h / 2) return true;
-  return false;
+// 扫描整条位移，半径扩展墙体，与 pushOutStruct 的碰撞边界一致。
+function wallSweep(x,y,dx,dy,r=0){
+  let hit=null, first=1;
+  const left=Math.min(x,x+dx)-r,right=Math.max(x,x+dx)+r;
+  const top=Math.min(y,y+dy)-r,bottom=Math.max(y,y+dy)+r;
+  for(const t of STRUCTS){
+    if(t.dead || right<t.x-t.w/2 || left>t.x+t.w/2 || bottom<t.y-t.h/2 || top>t.y+t.h/2)continue;
+    for(const w of t.walls){
+      if(w.dead)continue;
+      const u=w.x-x,v=w.y-y,hw=w.w/2+r,hh=w.h/2+r;
+      // 边缘相切允许沿墙走，也允许从接触面向外退。
+      if((!dx && Math.abs(u)>=hw-1e-8)||(!dy && Math.abs(v)>=hh-1e-8))continue;
+      const tx=dx?(u-Math.sign(dx)*hw)/dx:-Infinity;
+      const ty=dy?(v-Math.sign(dy)*hh)/dy:-Infinity;
+      const enter=Math.max(tx,ty);
+      if(enter>=first || (r && enter < -1e-8))continue;
+      const exit=Math.min(dx?(u+Math.sign(dx)*hw)/dx:Infinity,dy?(v+Math.sign(dy)*hh)/dy:Infinity);
+      if(exit<=Math.max(0,enter))continue;
+      first=Math.max(0,enter);
+      hit={t,w,f:first,vertical:tx>ty};
+    }
+  }
+  return hit;
+}
+function moveSolid(actor,dx,dy,slide=true,pad=actor.r){
+  if(!dx && !dy)return false;
+  const hit=wallSweep(actor.x,actor.y,dx,dy,actor.r);
+  const fraction=hit?hit.f:1;
+  actor.x=clamp(actor.x+dx*fraction,pad,ARENA.w-pad);
+  actor.y=clamp(actor.y+dy*fraction,pad,ARENA.h-pad);
+  if(hit && slide && dx && dy){
+    const rest=1-fraction;
+    moveSolid(actor,hit.vertical?0:dx*rest,hit.vertical?dy*rest:0,false,pad);
+  }
+  return !!hit;
 }
 // 子弹/爆炸打建筑
 function hurtWall(t, w, dmg, bx, by) {
-  if (!t || !w || w.dead || t.dead) return;
+  if (!t || !w || w.dead || t.dead || t.barrier) return;
   w.hp -= dmg;
   if (bx != null) burstFx(bx, by, 5, t.c, 110);
   if (w.hp > 0) return;
@@ -1920,14 +2068,18 @@ function hurtWall(t, w, dmg, bx, by) {
   // 四面墙全塌才判定整栋毁掉
   if (t.walls.every(x => x.dead)) { t.dead = 1; G.shake = Math.max(G.shake, 4); }
 }
-function hitWallAt(t, bx, by) {
-  for (const w of t.walls) {
-    if (w.dead) continue;
-    if (Math.abs(bx - w.x) < w.w / 2 && Math.abs(by - w.y) < w.h / 2) return w;
+// Each roadside sign stands on one solid footing. Keep the 40-unit gaps
+// between bases open even for bosses, and leave space in front of doors.
+function addRoadBarriers(A){
+  const y=A.h/2-42,w=80,h=10;
+  for(let x=120;x<A.w-60;x+=120){
+    if(STRUCTS.some(t=>!t.barrier && Math.abs(t.x-x)<(t.w+w)/2+18 &&
+        Math.abs(t.y-y)<(t.h+h)/2+18))continue;
+    if(PROPS.some(p=>Math.abs(p.x-x)<w/2+18 && Math.abs(p.y-y)<h/2+18))continue;
+    const base={x,y,w,h};
+    STRUCTS.push({...base,barrier:true,walls:[base]});
   }
-  return null;
 }
-
 function genScenery() {
   const A = ARENA.a;
   PROPS.length = 0; DUST.length = 0; HAZ.length = 0; STRUCTS.length = 0;
@@ -1966,6 +2118,7 @@ function genScenery() {
     // 自由局出生点留一条连续的安全街巷。
     if(!fixedRun() && col===1 && Math.abs(sy-ARENA.h/2)<sh/2+36)
       t.y=ARENA.h/2+(row?1:-1)*(sh/2+36);
+    if(!row && col===1 && !fixedRun())t.y=Math.min(t.y,ARENA.h/2-sh/2-68);
     t.walls = makeWalls(t);
     const it = makeInterior(t);
     t.walls = t.walls.concat(it.walls);
@@ -2006,6 +2159,8 @@ function genScenery() {
         opened:0,prog:0,c:A.c1,ph:dist,local:true});
     }
   }
+  addRoadBarriers(A);
+  if(!fixedRun())placePiles(A);
   for (let i = 0; i < 90; i++)
     DUST.push({ x: rndw(0, ARENA.w), y: rndw(0, ARENA.h), z: rndw(.35, .85), s: RNG.wave() < .8 ? 1 : 2 });
 }
@@ -3495,6 +3650,7 @@ const Sfx = {
 const keys = {};
 let mouse = { x: VW / 2, y: VH / 2, down: false };
 addEventListener('keydown', e => {
+  if(document.getElementById('business').open||G.state==='salvage')return;
   keys[e.code] = true;
   if (e.code === 'Space') e.preventDefault();
   if (e.code === 'KeyP' && G.state === 'play') setPaused(!G.paused);
@@ -4472,7 +4628,7 @@ function townIds(){
   if(Store.getItem(PROF_KEY)||Store.getItem(RUN_KEY)||Store.getItem(SAVES_KEY))ids.push(1);
   return ids.sort((a,b)=>b-a);
 }
-const PROF_DEF = { block: {day:1, jobs:[1,1,1], price:1, stock:0, home:0, shop:0, sign:0, plan:'home', last:''}, scrap: 0, scrapTotal: 0, kills: 0, runs: 0, bestWave: 0, wins: 0, coreKills: 0, seen: {},
+const PROF_DEF = { block: {day:1, opening:0, sites:0, meals:0, jobs:[], price:1, stock:0, home:0, shop:0, sign:0, plan:'home', last:''}, scrap: 0, scrapTotal: 0, kills: 0, runs: 0, bestWave: 0, wins: 0, coreKills: 0, seen: {},
   pet: null, dogPart: null,
   parts: {}, price: {}, fame: 60, fameMax: 60, mkt: null, sold: 0, earned: 0, orders: [], ordDone: 0, kit: {},
   ingot: 0, ingotTotal: 0, base: {}, mods: {}, modsOn: {}, pity: [],
@@ -4487,7 +4643,12 @@ function loadProf(id=townId) {
   // 抓到它是因为一条断言：清空档案之后，没解锁的磁轨枪居然买得下来 ——
   // 上一个用例写进 PROF.unlocked 的东西留在 PROF_DEF 里了。
   const def = JSON.parse(JSON.stringify(PROF_DEF));
-  try { return Object.assign(def, JSON.parse(Store.getItem(townKey(PROF_KEY,id))) || {}); }
+  try {
+    const stored=JSON.parse(Store.getItem(townKey(PROF_KEY,id)));
+    if(!stored){def.fame=def.fameMax=0;}
+    else if(!stored.block)Object.assign(def.block,{opening:null,sites:3,jobs:[1,1,1],meals:21});
+    return Object.assign(def,stored||{});
+  }
   catch (e) { return def; }
 }
 function saveProf() {
@@ -4499,6 +4660,7 @@ const PROF = loadProf();
    这不是打磨，是可及性。系统里说了「减少动态效果」就默认关掉，不用他自己找。 */
 const REDUCE = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const OPT = {
+  yard: PROF.optYard ?? 1,
   shake: PROF.optShake != null ? PROF.optShake : (REDUCE ? 0 : 1),
   bloom: PROF.optBloom != null ? PROF.optBloom : (REDUCE ? 0 : 1),
   vol:   PROF.optVol   != null ? PROF.optVol   : 1,
@@ -4710,7 +4872,7 @@ const PROJECTS = {
   inn: { n:'车站旅店', effect:'接待旅人', costs:[[180,'cap',2],[510,'servo',2],[980,'core',2]] },
   power: { n:'巷口发电站', effect:'发电照明', costs:[[140,'cap',2],[390,'fuse',2],[790,'node',2]] },
   tailor: { n:'旧街服装店', effect:'制衣与零售', costs:[[125,'cap',1],[350,'servo',2],[760,'plate',2]] },
-  sign: { n:'夜市灯牌', effect:'每日客流 +1', costs:[[95,'cap',1],[380,'fuse',3],[800,'node',2]] }
+  sign: { n:'夜市灯牌', effect:'灯具需求 +1', costs:[[95,'cap',1],[380,'fuse',3],[800,'node',2]] }
 };
 const MARKETS = [
   ['下城停电',5,0], ['车队过境',3,1], ['雨巷冷清',2,-1], ['夜市开街',6,1],
@@ -4803,7 +4965,7 @@ function cargoText() {
 }
 const DUTIES = ['维修','装灯','摆摊','种植','掌勺','接待','发电','制衣'];
 const FACILITY = [null,null,null,'farm','cafe','inn','power','tailor'];
-const residents = () => 3 + PROF.block.home + (PROF.block.inn>=2?1:0) + (PROF.block.inn>=3?1:0);
+const residents = () => PROF.block.opening!=null ? PROF.block.people?.length||0 : 3 + PROF.block.home + (PROF.block.inn>=2?1:0) + (PROF.block.inn>=3?1:0);
 const newNeighbor = (job=-1) => ({job,energy:100,mood:70,practice:0,hungry:false});
 function countJobs(b) {
   b.jobs = DUTIES.map((_,j)=>b.people.filter(p=>p.job===j).length);
@@ -4832,10 +4994,16 @@ const TOWN_NAMES = ['拾荒营地','灯火街坊','河畔集市','霓虹小镇']
 const STAGE_BUILDINGS=[[],['farm'],['cafe','sign'],['inn']];
 const TOWN_TARGETS = ['4 位居民，建成温室','5 位居民，建成食堂和灯牌','6 位居民，建成旅店，连续 3 天全员吃饱、亮灯且平均心情 ≥ 70'];
 const TOWN_PERKS = ['','温室每天多收 1 份菜','灯具需求 +1','每位旅客多付 12 废钢'];
-const meanMood = list => Math.round(list.reduce((v,p)=>v+p.mood,0)/list.length);
+const meanMood = list => !list.length?0:Math.round(list.reduce((v,p)=>v+p.mood,0)/list.length);
 const skilled = (p,i) => p.job===PEOPLE[i].job && p.practice>=5 && p.mood>=75;
 let blockTab = 'work';
 function projectGoal(id = PROF.block.plan, inRun = false) {
+  if(PROF.block.opening!=null&&id===PROF.block.plan){
+    const b=PROF.block,i=b.opening,site=FOUNDING[i];
+    const count=i===1?b.supplies.repair+(inRun?P?.cargo?.repair||0:0):(PROF.parts.cap||0)+(inRun?G.loot.cap||0:0);
+    const cash=PROF.scrap+(inRun?safeScrap():0);
+    return {id,name:site.name,label:site.name,steel:site.steel,need:1,count,cash,pk:'cap',mat:site.material,ready:count>=1&&cash>=site.steel};
+  }
   const project = PROJECTS[id], l = project ? PROF.block[id] : hqLv(id);
   const baseLevel = project ? null : hqNext(id);
   const cost = project ? project.costs[l] : baseLevel && [baseLevel.c, ...baseLevel.parts];
@@ -4856,6 +5024,7 @@ function runGoal(){
   return {lamp:true,name:'街灯',mat:'电容组',pk:'cap',need:1,count,ready:count>=1};
 }
 function projectText(g) {
+  if(PROF.block.opening!=null&&g?.ready)return g.name+'建材已备齐';
   if(g?.lamp)return g.ready?'街灯电容已备齐':'街灯还缺 1 组电容';
   if (!g) return '当前设施已满级';
   const missing = [];
@@ -4998,7 +5167,7 @@ function shiftGuide(b,d){
       <small>预计净收入 ${signed(d.net)} 废钢 · 上岗 ${d.workers} 人 · 休息 ${residents()-d.workers} 人</small>`;
   }
   return `<div class="shiftGuide"><div>${lastShift?'排班已保存':'今日排班建议'}</div>${prompt}
-    <small>${blockTab==='people'?'点人名右侧的岗位换工作或休息':'点「居民排班」指定人选，或先按 − 再按 ＋ 调人'}。点「开门营业」才过一天，明天沿用排班。</small></div>`;
+    <small>${blockTab==='people'?'点人名右侧的岗位换工作或休息':'点「居民排班」指定人选，或先按 − 再按 ＋ 调人'}。开门后看街景，打烊时结算。明天沿用排班。</small></div>`;
 }
 function residentRows(b,d) {
   const rows = b.people.map((p,i)=>{
@@ -5041,7 +5210,7 @@ function syncRegions(b){
   map.innerHTML=`<header>出发区域 <b style="color:${ARENAS[i].c1}">${SUPPLIES[z.key][1]}</b></header>
     <div>${ARENAS.map((area,j)=>`<button data-area="${j}" style="--accent:${area.c1};--floor:${DISTRICTS[j].floor}" aria-pressed="${i===j}">${area.n}<small>${SUPPLIES[DISTRICTS[j].key][0]} · 存 ${b.supplies[DISTRICTS[j].key]}</small></button>`).join('')}</div>
     <p>${z.enemy} · ${z.trait}<br>首领 ${z.chief} · ${z.skill}</p>
-    <small>${z.tip} · 小地图空心方框为物资箱，每箱 2–6 包</small>`;
+    <small>${z.tip} · 空心方框是物资箱，停下 1.2 秒开箱。彩色＋是回收点，靠近后${isTouch?'停下':'按住 E'}，先捡废钢，再翻暗格。旧机器可拆出${PART[regionalParts[i]].n.replace(/ /g,'')}。</small>`;
 }
 document.getElementById('territories').onclick=e=>{
   const btn=e.target.closest('[data-area]');
@@ -5097,7 +5266,7 @@ function storyPlan(b,d){
     if(g.ready)return task(title,why+' 需要 '+g.steel+' 废钢和 '+g.need+' 组'+g.mat+'。',verb+g.name,'build:'+id,'[data-door="'+id+'"]');
     if(b.plan!==id)return task(title,why+' '+projectText(g)+'。','追踪'+g.name,'plan:'+id,'[data-town=build]');
     if(g.count<g.need){
-      const area={optic:2,servo:2,core:0}[g.pk]??({cafe:4,inn:2,farm:3}[id]??0);
+      const area=materialArea(g);
       const source={optic:'冷却塔首波就有无人机',servo:'重装机甲从第 5 波开始出现',core:'击败第 5 波首领',cap:'击败拾荒机兵'}[g.pk]||buildSource(g.pk);
       return go(area,g.name+' · '+g.mat+' '+g.count+'/'+g.need,source+'，首个目标必掉建材。');
     }
@@ -5172,10 +5341,74 @@ function renderStory(box,b,d){
   if(q.highlight)document.querySelector('#hqBox '+q.highlight)?.classList.add('lessonMark');
 }
 
+// 仅新档进入开荒。旧档没有 opening，保留原有三处基础设施。
+const FOUNDING=[
+  {name:'维修铺',steel:10,material:'电容组',effect:'修理电器赚废钢'},
+  {name:'装灯棚',steel:20,material:'电器包',effect:'把电容装成应急灯'},
+  {name:'路边摊',steel:15,material:'电容组',effect:'卖出多余的应急灯'}
+];
+function openingPlan(b){
+  const i=b.opening, site=FOUNDING[i],person=PEOPLE[i].name;
+  const task=(step,title,body,label,action)=>({step,title,body,label,action});
+  if(i===0&&b.people.length){
+    if(!b.jobs[0])return task(4,'让阿砾上岗','阿砾擅长维修。每包电器能翻修 1 台，收入 88 废钢。没有电器包也能靠清洁赚 38。','安排阿砾维修','post');
+    return task(5,'开门接第一单','今天只有阿砾当班。窗台菜免费管饭，打烊扣 6 废钢工钱。可以暂停、加速或直接结算。','开门营业','day');
+  }
+  if(b.sites>i)return task([3,7,10][i],'邀请'+person+'加入街区',
+    [ '维修铺有了落脚处。阿砾带着工具来了，邀请他成为第一位居民。','小满擅长装灯。她会优先使用扩建预留之外的电容。','七叔擅长摆摊。邀请他卖灯，接下来就能扩建宿舍和温室。'][i],
+    '邀请'+person+(i?'并安排'+DUTIES[i]:''),'invite');
+  const have=i===1?b.supplies.repair:PROF.parts.cap||0;
+  if(!have||PROF.scrap<site.steel){
+    return task([1,6,8][i],i?'搜刮建造'+site.name+'的材料':'从一片空地开始',
+      (i?'':'你是这里的第一个人。')+'去废钢回收线带回 '+site.material+'和废钢，搭建'+site.name+'。练习 12 秒，移动躲避，自动攻击。波末点两次「收工」。',
+      '出发搜刮','launch');
+  }
+  return task([2,6,9][i],'搭建'+site.name,'消耗 '+site.steel+' 废钢和 1 组'+site.material+'。'+site.effect+'，建好后就可以邀请居民。','确认搭建'+site.name,'found');
+}
+function openingAction(key){
+  const b=PROF.block,i=b.opening;
+  if(openingPlan(b).action!==key)return;
+  const site=FOUNDING[i],name=PEOPLE[i].name;
+  if(key==='found'){
+    PROF.scrap-=site.steel;
+    if(i===1)b.supplies.repair--;else PROF.parts.cap--;
+    b.sites++;
+    b.lessonNote=site.name+'搭好了';
+    centerDoor(AVENUE[i][0]);
+  }else if(key==='invite'){
+    b.people.push(newNeighbor(i||-1));
+    b.lessonNote=name+'加入了街区';
+    if(i===1)b.opening=2;
+    if(i===2){
+      delete b.opening;
+      b.lessonNote='开荒完成，三位街坊已到齐';
+      b.last='三位街坊已经到齐。窗台菜能供 3 人，下一步扩建宿舍、建温室。';
+    }
+  }else if(key==='post'){
+    b.people[0].job=0;
+    b.lessonNote='阿砾已在维修铺上岗';
+  }else return;
+  b.diary.unshift('第 '+b.day+' 天 · '+b.lessonNote);
+  countJobs(b);
+  saveProf();syncHQ();syncProf();Sfx.swap();
+}
+function openingPanel(b){
+  const i=b.opening;
+  const rows=FOUNDING.map((site,j)=>{
+    const built=b.sites>j,p=b.people[j];
+    const state=p?p.job<0?'待排班':PEOPLE[j].name+' · '+DUTIES[p.job]:built?'等待居民':i===j?'待建':'稍后开放';
+    return `<div class="dline"><b>${built?'✓ ':i===j?'◆ ':'○ '}${site.name}</b><span>${state}</span></div><small>${site.effect}</small>`;
+  }).join('');
+  return `<div class="dhead"><strong>${b.sites?'营地建设中':'未开发空地'} · 第 ${b.day} 天</strong><span>${b.people.length} 位居民</span></div>
+    <div class="shiftGuide"><b>开荒物资</b><p>废钢 ${PROF.scrap}　电容组 ${PROF.parts.cap||0}　电器包 ${b.supplies.repair}</p>
+    <small>${b.sites===i?'搭建'+FOUNDING[i].name+'需要 '+FOUNDING[i].steel+' 废钢和 1 组'+FOUNDING[i].material:'按上方任务安排第一批街坊。'}</small></div>
+    ${rows}<p>三处基础设施开张后，解锁自由排班、经营方案和街区扩建。</p>`;
+}
 function lessonOn(){
   return !fixedRun() && !storyActive(PROF.block) && !PROF.block.lessonOff && !PROF.block.firstHarvest;
 }
 function lessonPlan(b,d){
+  if(b.opening!=null)return openingPlan(b);
   const job=b.people.findIndex(p=>p.job===3);
   const task=(step,title,body,label,action,highlight)=>({step,title,body,label,action,highlight});
   if(b.firstHarvest) return task(7,'小镇的第一批菜收好了','教学完成！下一步可以建街角食堂，把 1 份菜做成 3 份热饭。以后点街上的店面就能调人、改价、选原料。','开启小镇主线','finish');
@@ -5190,7 +5423,7 @@ function lessonPlan(b,d){
       }
       return task(n,heading,body+' 今天预计净收入 '+signed(d.net)+' 废钢。','开门营业一天','day','#runBlock');
     };
-    if(!b.home && b.day===1 && !PROF.runs && !g.ready)return open(1,'第一天，先让维修铺开张','目标是盖宿舍，迎接第 4 位居民。已经排好班，点一次营业就过一天。');
+    if(!b.home && b.day===1 && !PROF.runs && !g.ready)return open(1,'第一天，先让维修铺开张','目标是盖宿舍，迎接第 4 位居民。已经排好班，开门后看顾客进店，也可以加速或直接结算。');
     if(b.plan!==id && !g.ready)return task(step,'追踪'+g.name,'在「街区扩建」选中建筑，出战时首个对应敌人必掉所需零件。','追踪'+g.name,'plan:'+id,'[data-town=build]');
     if(g.count<g.need){
       const area=id==='home'?0:3;
@@ -5220,10 +5453,10 @@ function syncLesson(b,d){
     box.classList.add('folded');return;
   }
   box.classList.remove('folded');
-  const q=lessonPlan(b,d);
-  box.innerHTML=`<div class="lessonTop"><b>${b.firstHarvest?'✓ 已完成':'新手任务　'+q.step+' / 7'}</b>
-    <span>${Array.from({length:7},(_,i)=>`<i class="${i<q.step?'lit':''}"></i>`).join('')}</span>
-    <button data-teach="hide">收起教学</button></div>
+  const q=lessonPlan(b,d),opening=b.opening!=null,total=opening?10:7;
+  box.innerHTML=`<div class="lessonTop"><b>${b.firstHarvest?'✓ 已完成':(opening?'开荒任务　':'新手任务　')+q.step+' / '+total}</b>
+    <span>${Array.from({length:total},(_,i)=>`<i class="${i<q.step?'lit':''}"></i>`).join('')}</span>
+    ${opening?'':'<button data-teach="hide">收起教学</button>'}</div>
     <div class="lessonBody"><div><strong>${q.title}</strong><p>${q.body}</p><span class="completed"></span></div>
     <button data-teach="${q.action}">${q.label} ›</button></div>`;
   if(b.lessonNote)box.querySelector('.completed').textContent='✓ '+b.lessonNote;
@@ -5236,6 +5469,13 @@ function lessonClick(e){
   const [key,arg,job]=btn.dataset.teach.split(':');
   const district=el('district');
   const click=sel=>district.querySelector(sel)?.click();
+  if(b.opening!=null){
+    if(key!==openingPlan(b).action)return;
+    if(key==='day')openBusiness();
+    else if(key==='launch')launchSortie(true);
+    else openingAction(key);
+    return;
+  }
   if(key==='finish'||key==='fold'||key==='expand'){
     b.storyStarted=true;b.lessonOff=true;b.storyFold=key==='fold';
     saveProf();syncBlock();return;
@@ -5282,7 +5522,7 @@ function fieldLesson(){
   const text=G.t<3?moving+'走位 · 自动攻击最近的敌人':
     G.practice && G.t<6?dash+'，试着躲开敌人':
     got?(G.practice?'电容已装包 · 倒计时结束就能收工':'电容已装包 · 清完本波就能收工'):waiting?'靠近青色电容拾取 · 波末也会自动回收':
-    G.t<9?dash+'，躲开围攻':'找空心方框 · 靠近箱子'+(isTouch?'停下搜刮':'按住 E 搜刮');
+    G.t<9?dash+'，躲开围攻':'找空心方框 · 靠近箱子停下 1.2 秒';
   if(node.textContent!==text)node.textContent=text;
 }
 
@@ -5325,11 +5565,155 @@ function townProgress(b,d){
     ${rows}<div class="townGoal">${i?'奖励 · '+TOWN_PERKS[i]:'初始设施 · 维修铺、装配间和货摊'}</div>
     ${note?`<div class="stageRow"><span>${note}</span>${i===next?jump('work','查看营业'):''}</div>`:''}</div>`;
 }
+const RATE_NAMES=['惠民','常价','高价'];
+const STRATEGIES=[
+  ['稳健经营','常价卖灯，优先点灯，余饭外卖'],
+  ['利润优先','比较灯价和照明收益，卖余饭和新衣'],
+  ['居民优先','惠民卖灯，优先点灯、穿新衣，留余饭']
+];
+function strategyFor(b,id){
+  const plan={price:id===2?0:1,reserve:true,streetlight:true,garden:true,autoBuy:true,outfit:id!==1,sellFood:id!==2};
+  if(id!==1)return plan;
+  // 同收益时优先保留照明，再优先常价。仅调整经营设置，不改变排班。
+  let best=-Infinity;
+  for(const streetlight of [true,false])for(const price of [1,0,2]){
+    const d=dayPlan({...b,...plan,streetlight,price});
+    if(d.net>best){best=d.net;plan.price=price;plan.streetlight=streetlight;}
+  }
+  return plan;
+}
+function strategyPanel(b,d){
+  const current=b.strategy;
+  const forecasts=[];
+  const cards=STRATEGIES.map(([name,hint],i)=>{
+    const config=strategyFor(b,i), preview=dayPlan({...b,...config});
+    forecasts.push(preview);
+    const active=i===current&&Object.keys(config).every(k=>config[k]===b[k]);
+    return `<button data-strategy="${i}" aria-pressed="${active}"><b>${name}</b>
+      <small>${hint}</small><span>净收入 ${signed(preview.net)} · 心情 ${meanMood(preview.people)} · ${preview.light?'亮灯':'无灯'}${b.streak&&!preview.streak&&b.stage===2?' · 将中断连续达标':''}</span>
+      <em>${active?'✓ 已应用':'应用 ›'}</em></button>`;
+  }).join('');
+  return `<div class="strategyPanel"><div class="dline"><b>一键经营</b><span>${current==null?'自定义':'上次应用 · '+STRATEGIES[current][0]}</span></div>
+    <small>按今天的排班试算。三种方案都预留建材，缺餐先用窗台菜再补干粮。</small>
+    ${cards}<small>${forecasts.every(p=>p.net===forecasts[0].net)&&!d.made&&!b.stock?'今天没有灯可卖，三种方案净收入相同。':''}设置持续有效，换方案不会开门。可随时重选或微调。</small>
+    <div class="strategyNow">当前 · ${RATE_NAMES[b.price]}　净收入 ${signed(d.net)}　心情 ${meanMood(d.people)}　${d.missing?'缺餐 '+d.missing:'吃饱'}</div></div>`;
+}
+function rateCards(b,field){
+  return PRICES.map((price,i)=>{
+    const d=dayPlan({...b,price:i});
+    return `<button data-${field}="${i}" aria-pressed="${i===b.price}"><b>${RATE_NAMES[i]} ${price}</b>
+      <small>卖 ${d.sold} 盏</small><small>灯款 ${price*d.sold}</small><small>净收 ${signed(d.net)}</small><small>名声 ${signed(d.rep)}</small></button>`;
+  }).join('');
+}
+function policyInfo(b,d,key){
+  const goal=projectGoal();
+  const other=dayPlan({...b,[key]:!b[key]});
+  const on=b[key]?d:other;
+  const items={
+    streetlight:['先点街灯','每盏照亮 3 晚，有光能改善心情、吸引旅客。',on.install?'用 1 盏灯照亮 3 晚':on.light?'已有照明，无需用灯':'暂无可用的灯'],
+    garden:['窗台菜应急','饭菜不够时免费供最多 3 人，不会存入仓库。','免费补足 '+on.garden+' 人的餐食'],
+    autoBuy:['缺餐补干粮','用现有废钢补餐，每份 4 废钢。','买 '+on.bought+' 份，花 '+on.bought*4+' 废钢'+(on.missing?'，还缺 '+on.missing+' 份':'')],
+    outfit:['新衣先给居民','每件穿 5 天，每天心情 +3，余下每件卖 52。','自用 '+(on.clothes-on.spare)+' 件，卖出 '+on.spare+' 件'],
+    sellFood:['出售余饭','居民和旅客先吃，剩下的每份卖 16 废钢。','卖 '+on.lunches+' 份，收入 '+on.lunches*16+'，留 '+on.meals+' 份'],
+    reserve:['扩建预留电容','给'+goal?.name+'留 '+goal?.need+' 组电容，剩下的才用来装灯。','预留 '+Math.min(goal?.need||0,PROF.parts.cap||0)+' 组，预计装 '+on.made+' 盏灯']
+  };
+  const [title,rule,result]=items[key];
+  const diffs=[['净收入',d.net,other.net],['心情',meanMood(d.people),meanMood(other.people)],['缺餐',d.missing,other.missing],
+    ['卖灯',d.sold,other.sold],['余饭',d.meals,other.meals],['装灯',d.made,other.made],['入住',d.visitors,other.visitors],
+    ['名声变化',d.rep,other.rep],['照明晚数',d.light,other.light],['干粮',d.bought,other.bought],['连续达标',d.streak,other.streak]]
+    .filter(([,v,w])=>v!==w).map(([name,v,w])=>name+' '+v+' → '+w);
+  const offResult={
+    streetlight:d.light?'已有照明，剩 '+d.light+' 晚':'未点灯，今晚没有照明',
+    garden:'没有用窗台菜，缺餐 '+d.missing+' 人',
+    autoBuy:'不买干粮，缺餐 '+d.missing+' 人',
+    outfit:'自用 0 件，卖出 '+d.spare+' 件',
+    sellFood:'保留 '+d.meals+' 份余饭',
+    reserve:'不预留，预计装 '+d.made+' 盏灯'
+  };
+  const effect=(b[key]?'关闭':'开启')+'后'+(diffs.length?' · '+diffs.join('，'):'，今天的收支和产出不变');
+  return {title,rule,result:'今日 · '+(b[key]?result:offResult[key]),effect:b[key]?effect:'若开启，'+result+'。'+effect};
+}
+function managementPanel(b,d,g){
+  const check=key=>{
+    const {title,rule,result,effect}=policyInfo(b,d,key);
+    return `<label class="reserve policyRow"><input type="checkbox" ${key==='reserve'?'data-reserve':'data-policy="'+key+'"'} ${b[key]?'checked':''}>
+      <span><b>${title}</b><small>${rule}</small><strong>${result}</strong><small>${effect}</small></span></label>`;
+  };
+  const available=b.stock+d.made-d.install;
+  return `<div class="businessOptions">
+    <h4>商品定价 · 应急灯</h4>
+    <small>库存 ${b.stock} 盏 ＋ 今日装灯 ${d.made} − 点灯 ${d.install} ＝ 可卖 ${available} 盏</small>
+    <div class="doptions rates">${rateCards(b,'price')}</div>
+    <small>每盏售价以废钢计。净收和名声为全街今日预估。${!available?'没有余灯，今天改价不会增加灯款。':!b.jobs[2]?'无人摆摊，先安排摊主。':'价格越高，愿意买的人可能越少。'}</small>
+    <h4>居民生活 · ${d.missing?'缺 '+d.missing+' 份饭':'全员吃饱'} · ${d.light?'有照明':'未亮灯'}</h4>
+    ${check('streetlight')}${check('garden')}${check('autoBuy')}${b.tailor?check('outfit'):''}
+    <h4>生产策略</h4>
+    ${g?.pk==='cap'?check('reserve'):'<small>追踪需要电容的建筑后，可预留建材。</small>'}
+    ${b.cafe?check('sellFood'):'<small>建成食堂后可出售余饭。</small>'}
+    </div>`;
+}
+let lastBuild=null;
+function projectBenefit(id,b){
+  if(!PROJECTS[id])return hqNext(id)?.t||'已升满';
+  const l=b[id];
+  if(l>=3)return PROJECTS[id].effect;
+  return {
+    home:'新增 1 位居民，人口 '+residents()+' → '+(residents()+1)+' 人。',
+    shop:'每名装灯工每天最多装 '+(2+l)+' → '+(3+l)+' 盏灯。每盏用 1 组电容。',
+    sign:'每日灯具需求 +1。需要有人摆摊、有灯可卖。',
+    farm:l?'每人每天基础收菜 '+(4+l)+' → '+(5+l)+' 份。':'解锁种植。安排 1 人，每天基础收菜 5 份。',
+    cafe:l?'每人每天可做 '+(1+l)+' → '+(2+l)+' 锅饭。':'解锁掌勺和外卖。每份菜做 3 份饭，居民先吃。',
+    inn:l?'新增 1 位居民，每人每天接待上限 '+(1+l)+' → '+(2+l)+' 人。':'解锁接待。每位旅客吃 1 份余饭，支付 48 废钢。',
+    power:'每人每天可用 '+(l+1)+' 包燃料发电，每包照亮 3 晚。',
+    tailor:'每人每天可做 '+(l+1)+' 件新衣，每件用 1 包布料，可自用或出售。'
+  }[id];
+}
+function materialArea(g){
+  return {optic:2,spore:3,servo:2,core:0}[g.pk]??({cafe:4,inn:2,farm:3,power:1,tailor:5}[g.id]??0);
+}
+function projectVerb(b,id){
+  return (PROJECTS[id]?b[id]:hqLv(id))?'升级':'建造';
+}
+function constructionPanel(b,g,busy){
+  const cards=Object.entries(PROJECTS).map(([id,p])=>{
+    const goal=projectGoal(id),level=b[id];
+    const state=!goal?'已满级':goal.ready?'可'+projectVerb(b,id):
+      goal.count<goal.need?'缺 '+(goal.need-goal.count)+' '+goal.mat:'缺 '+(goal.steel-goal.cash)+' 废钢';
+    return `<button data-plan="${id}" aria-pressed="${b.plan===id}" ${!goal?'disabled':''}>
+      <span>${p.n}<small>${level?'Lv.'+level:'未建'}</small></span>
+      <small>${p.effect}</small><em class="${goal?.ready?'ready':''}">${b.plan===id&&goal?'追踪中 · ':''}${state}</em></button>`;
+  }).join('');
+  const grid=`<div class="dline"><b>街区建筑</b><span>已建 ${Object.keys(PROJECTS).filter(id=>b[id]).length} / 8</span></div>
+    <small>点选建筑追踪建材。只有确认建造或升级才会扣费。</small>
+    <button data-base-list>精炼炉、装配台等 · 查看基地设施 ›</button>
+    <div class="doptions projects">${cards}</div>`;
+  if(!g)return grid+'<div class="project">全部工程已完成</div>';
+  const row=(name,have,need)=>`<div class="costRow"><span>${name}</span><b>${have} / ${need}</b>
+    <em class="${have>=need?'ready':''}">${have>=need?'✓ 已备齐':'还差 '+(need-have)}</em></div>`;
+  const area=materialArea(g),missing=g.count<g.need;
+  const verb=projectVerb(b,g.id);
+  const wave={fuse:6,servo:5,core:5,plate:4,node:9,winch:13}[g.pk];
+  return grid+`<div class="project" tabindex="-1">
+    <small>正在追踪 · ${PROJECTS[g.id]?'街区建筑':'基地设施'}</small>
+    <strong>${verb}${g.label}</strong><p>${projectBenefit(g.id,b)}</p>
+    ${row('废钢',g.cash,g.steel)}${row(g.mat,g.count,g.need)}
+    ${missing?`<p>搜刮目标 · ${buildSource(g.pk)}${wave?'（第 '+wave+' 波起）':''}。自由局首次击败对应敌人必掉建材。</p>
+      <button data-find-part="${area}">${fixedRun()?'切回自由局并':''}选区 · ${ARENAS[area].n} ›</button>`:''}
+    ${g.cash<g.steel?'<button data-earn>去安排营业赚废钢 ›</button>':''}
+    <button data-build="${g.id}" ${!g.ready||busy?'disabled':''}>${busy?'先处理货摊议价':g.ready?'确认'+verb+g.name:'备齐后可'+verb}</button>
+    </div>`;
+}
 function syncBlock() {
   const b = PROF.block, g = projectGoal(), d = dayPlan();
   const busy = DAY && !DAY.done;
   const box = el('district');
+  el('hqBox').classList.toggle('founding',b.opening!=null);
   syncAvenue(b,d);
+  if(b.opening!=null){
+    box.innerHTML=openingPanel(b);
+    syncLesson(b,d);
+    return;
+  }
   syncRegions(b);
   const diary = el('townDiary');
   diary.querySelector('summary').textContent = '街坊手记 · 街景收藏 '+b.people.filter(p=>p.wishesMet===3).length+'/8';
@@ -5344,7 +5728,7 @@ function syncBlock() {
   const jobs = ['修 1 台电器','装 '+(2+b.shop)+' 盏灯','卖 3 盏灯','收 '+(4+b.farm)+' 份菜','做 '+(1+b.cafe)+' 锅饭','接待 '+(1+b.inn)+' 人','发电 '+b.power+' 包','缝 '+b.tailor+' 件'];
   const idle = b.people.filter(p=>p.job<0).length;
   const tired = b.people.filter(p=>p.energy<12&&p.job>=0).length;
-  const check = (key,label)=>`<label class="reserve"><input type="checkbox" data-policy="${key}" ${b[key]?'checked':''}> ${label}</label>`;
+
   const warning = d.missing ? '缺 '+d.missing+' 份餐食，安排种植或补购干粮。'
     : tired ? tired+' 人今天需要休息，可在居民页换班。'
     : d.bought ? '将补购 '+d.bought+' 份干粮，温室可以减少开支。'
@@ -5361,20 +5745,15 @@ function syncBlock() {
     <div class="doptions townTabs">${[['work','今日营业'],['people','居民排班'],['build','街区扩建'],['supply','原料仓']].map(([key,label])=>`<button data-town="${key}" aria-pressed="${blockTab===key}">${label}</button>`).join('')}</div>
     ${['work','people'].includes(blockTab)?shiftGuide(b,d):''}
     <div class="townStock">${stockStrip(b)}</div>
-    ${g && blockTab!=='build' && blockTab!=='people' ? `<button class="buildTarget" data-project-link><span>${projectText(g)}${g.count<g.need?'<small>搜刮目标 · '+source+'</small>':''}</span>扩建 ›</button>` : ''}
+    ${g && blockTab!=='build' && blockTab!=='people' ? `<button class="buildTarget" data-project-link><span>${projectText(g)}${g.count<g.need?'<small>搜刮目标 · '+source+'</small>':''}</span>查看工程 ›</button>` : ''}
     <section ${blockTab==='work'?'':'hidden'}><div class="dcolumns"><section>
+    ${strategyPanel(b,d)}
     <div class="dline"><b>今日分工</b><span>待命 ${idle}</span></div>
     ${jobs.map((desc,i)=>FACILITY[i]&&!b[FACILITY[i]]?'':`<div class="dline shift"><span><canvas class="${b.jobs[i]?'':'idle'}" data-face="${b.jobs[i]?b.people.findIndex(p=>p.job===i):i}" width="20" height="20" aria-hidden="true"></canvas>${DUTIES[i]}<small>${b.jobs[i]?jobReport(b,d,i):"每人"+desc}</small></span>
       <span><button data-job="${i}" data-by="-1" aria-label="减少${DUTIES[i]}" ${!b.jobs[i]?'disabled':''}>−</button>
       <b>${b.jobs[i]}</b><button data-job="${i}" data-by="1" aria-label="增加${DUTIES[i]}" ${!idle?'disabled':''}>＋</button></span></div>`).join('')}
     <small>翻修每台用 1 包电器赚 88，缺货改做清洁赚 38。装灯每盏消耗 1 组战斗带回的电容。</small>
-    <div class="doptions">${PRICES.map((v,i)=>`<button data-price="${i}" aria-pressed="${b.price===i}">${['惠民','常价','高价'][i]} ${v}</button>`).join('')}</div>
-    ${g?.pk==='cap'?`<label class="reserve"><input type="checkbox" data-reserve ${b.reserve?'checked':''}> 预留 ${g.need} 组电容用于扩建</label>`:''}
-    ${check('streetlight','先点街灯 · 每盏照亮 3 晚')}
-    ${check('garden','窗台菜应急 · 每天最多供 3 人')}
-    ${b.tailor?check('outfit','优先给居民穿新衣 · 心情每天 +3'):''}
-    ${check('autoBuy','缺餐补干粮 · 每份 4 废钢')}
-    ${b.cafe?check('sellFood','卖余饭 · 每份 16 废钢'):''}
+    ${managementPanel(b,d,g)}
     </section><section class="ticket">
     <div class="dline"><b>预计净收入</b><span class="profit ${d.net<0?'loss':''}">${signed(d.net)} 废钢</span></div>
     <small>收入 ${d.income} − 工钱 ${d.expenses} − 干粮 ${d.bought*4}</small>
@@ -5401,16 +5780,13 @@ function syncBlock() {
     </section>
     <section ${blockTab==='people'?'':'hidden'}>${blockTab==='people'?residentRows(b,d):''}</section>
     <section ${blockTab==='build'?'':'hidden'}>
-    <div class="doptions">${Object.entries(PROJECTS).map(([key,p])=>`<button data-plan="${key}" aria-pressed="${b.plan===key}">${p.n} ${b[key]}/3<small>${p.effect}</small></button>`).join('')}</div>
-    ${g && !PROJECTS[g.id] ? '<div class="townNote">正在追踪基地 · '+g.label+'</div>' : ''}
-    ${g?`<div class="dline project"><span>${g.mat} ${g.count}/${g.need} · 废钢 ${g.cash}/${g.steel}<small>战斗掉落 · ${source}</small></span>
-    <button data-build="${g.id}" ${!g.ready||busy?'disabled':''}>扩建${g.name}</button></div>`:'<small>这处已建满，选择其他设施查看需求。</small>'}
-    <p>温室产菜，食堂每锅用一份菜做三份热饭。旅店每升到二级、三级，各有一位新居民搬来。选中设施再出发，自由局首个对应敌人必掉建材。</p>
+    ${lastBuild?`<div class="builtNotice" role="status">✓ ${lastBuild.text}<button data-visit="${lastBuild.id}">去街上查看${PROJECTS[lastBuild.id].n} ›</button></div>`:''}
+    ${constructionPanel(b,g,busy)}
     </section>
     <div class="ledger"></div>
     <div class="townActions">
     <button data-out>去搜刮 ›</button>
-    <button id="runBlock" data-day ${busy?'disabled':''}>${busy?'先处理货摊议价':'开门营业 · 预计 '+signed(d.net)+' 废钢'}</button></div>`;
+    <button id="runBlock" data-day ${busy?'disabled':''}>${busy?'先处理货摊议价':'开门营业 60s · 预计 '+signed(d.net)+' 废钢'}</button></div>`;
   box.querySelector('.ledger').textContent = b.last || '街坊送了七天的热饭。先接维修单，再出发打拾荒机兵，带电容组回来盖宿舍。';
   syncLesson(b,d);
   if (SPR) for (const canvas of box.querySelectorAll('[data-face]')) {
@@ -5418,7 +5794,180 @@ function syncBlock() {
     canvas.getContext('2d').drawImage(sprite,Math.floor((20-sprite.width)/2),20-sprite.height);
   }
 }
+// 每笔交易的金额来自开门时的营业计划，播放与跳过共用一次日结。
+let trading=null;
+const SHIFT_SECONDS=60;
+function tradeEvents(d){
+  const events=[];
+  function add(job,label,count,amount=0){
+    for(let i=0;i<count;i++)events.push({job,label,amount,plot:AVENUE.findIndex(a=>a[1]===job)});
+  }
+  add(0,'翻修电器',d.restored,88);
+  add(0,'清洁电器',d.repairs-d.restored,38);
+  add(3,'收获鲜菜',d.harvest?1:0);
+  add(1,'装好应急灯',d.made?1:0);
+  add(4,'热饭出锅',d.cooked?1:0);
+  add(7,'新衣制成',d.clothes?1:0);
+  add(2,'售出应急灯',d.sold,d.price);
+  add(4,'售出盒饭',d.lunches,16);
+  add(5,'旅客入住',d.visitors,d.roomPrice);
+  add(7,'售出新衣',d.spare,52);
+  add(6,'发电供街区照明',d.generated?1:0);
+  events.forEach((e,i)=>e.at=10+i*44/Math.max(1,events.length-1));
+  return events;
+}
+function openBusiness(){
+  if(trading||el('business').open)return;
+  const b=PROF.block,d=dayPlan(),saved=b.business;
+  const s=trading={d,events:tradeEvents(d),day:b.day,time:saved?.time||0,speed:saved?.speed||1,
+    paused:!!saved,tip:saved?.tip||0,follow:true,x:0,last:performance.now(),lastFrame:-1};
+  s.roster=b.people.flatMap((p,i)=>canWork(p)&&p.job>=0?
+    [PEOPLE[i].name+' · '+DUTIES[p.job]+'　'+jobReport(b,d,p.job)]:[]);
+  s.working=[d.repairs,d.made,d.sold,d.harvest,d.cooked,d.visitors,d.generated,d.clothes];
+  if(!saved){
+    walkers.length=0;
+    walkers.last=0;
+  }
+  el('shiftLive').hidden=false;
+  el('shiftReport').hidden=true;
+  el('business').showModal();
+  el('business').scrollTop=0;
+  el('shiftPause').focus({preventScroll:true});
+  saveBusiness();
+  renderBusiness(s);
+}
+function saveBusiness(){
+  const {time,speed,tip}=trading;
+  PROF.block.business={time,speed,tip};
+  saveProf();
+}
+function tickBusiness(){
+  const s=trading;
+  if(!s)return;
+  const now=performance.now(),dt=(now-s.last)/1000;
+  s.last=now;
+  if(s.paused||document.hidden)return;
+  const before=s.time;
+  s.time=Math.min(SHIFT_SECONDS,s.time+dt*s.speed);
+  if(s.time>=SHIFT_SECONDS){finishBusiness();return;}
+  if(Math.floor(before/2)!==Math.floor(s.time/2))saveBusiness();
+  if(now-s.lastFrame>=33)renderBusiness(s);
+}
+function renderBusiness(s){
+  s.lastFrame=performance.now();
+  const t=s.time,done=s.events.filter(e=>e.at<=t),recent=done.at(-1),upcoming=s.events[done.length];
+  const focus=recent&&t-recent.at<2.5?recent:upcoming||recent;
+  const b=PROF.block;
+  const plot=focus?.plot??0;
+  if(s.follow){
+    const target=clamp(avenueX(plot)-120,0,372);
+    s.x=REDUCE||s.lastPaint==null?target:s.x+clamp(target-s.x,-12,12);
+  }
+  drawTradingStreet(s);
+  // 街景逐帧播放，文字只在时间、事件或控制状态变化时刷新。
+  const key=[Math.floor(t*12),done.length,s.paused,s.speed,s.tip,s.follow].join('/');
+  if(s.lastPaint===key)return;
+  s.lastPaint=key;
+  const clock=Math.min(1200,480+Math.floor(t*12));
+  el('shiftTitle').textContent='第 '+s.day+' 天 · '+(s.paused?'暂停中':t<5?'开门迎客':t<46?'营业中':t<56?'晚市':'准备打烊');
+  el('shiftTime').textContent=String(Math.floor(clock/60)).padStart(2,'0')+':'+String(clock%60).padStart(2,'0')+' · '+Math.ceil(60-t)+'s';
+  el('shiftFill').style.transform='scaleX('+t/60+')';
+  el('shiftCash').textContent=signed(done.reduce((sum,e)=>sum+e.amount,s.tip));
+  el('shiftCount').textContent=done.filter(e=>e.amount).length+' 单';
+  el('shiftNet').textContent=signed(s.d.net+s.tip);
+  const transaction=e=>doorName(AVENUE[e.plot][0],b)+' · '+e.label+(e.amount?' +'+e.amount+' 废钢':'');
+  let activity=s.roster.length?s.roster[Math.floor(t/4)%s.roster.length]:'今天全员休息，打烊后可调整排班';
+  if(upcoming&&upcoming.amount&&upcoming.at-t<5){
+    const queue=s.events.filter(e=>e.plot===upcoming.plot&&e.amount&&e.at>t&&e.at-t<9).length;
+    activity=doorName(AVENUE[upcoming.plot][0],b)+' · '+(upcoming.at-t<2?'顾客已进店':queue>1?queue+' 位顾客等候':'顾客正在进店');
+  }
+  if(t>=56)activity='居民下班，正在清点今日收支';
+  el('shiftLog').innerHTML=(recent?'✓ '+transaction(recent):'第 '+s.day+' 天 · '+s.d.event+'，'+s.d.workers+' 人上岗')+
+    '<small>'+activity+'</small>';
+  el('shiftOffer').hidden=!!s.tip||t<20||t>=42;
+  el('shiftOffer').disabled=s.paused;
+  el('shiftPause').textContent=s.paused?'继续':'暂停';
+  el('shiftFollow').setAttribute('aria-pressed',String(s.follow));
+  for(const btn of el('business').querySelectorAll('[data-speed]'))btn.setAttribute('aria-pressed',String(+btn.dataset.speed===s.speed));
+}
+function finishBusiness(){
+  const s=trading;
+  if(!s)return;
+  const b=PROF.block,d=s.d,prior=b.stage;
+  s.time=60;
+  renderBusiness(s);
+  trading=null;
+  delete b.business;
+  d.net+=s.tip;
+  settleBusiness(b,d);
+  saveProf();
+  syncHQ();syncProf();syncStore();syncOrd();syncKit();
+  el('shiftTitle').textContent='第 '+s.day+' 天 · 打烊报表';
+  el('shiftTime').textContent='20:00';
+  el('shiftLive').hidden=true;
+  el('shiftReport').hidden=false;
+  const line=(k,v)=>'<div class="bookRow"><span>'+k+'</span><b>'+v+'</b></div>';
+  el('shiftBook').innerHTML=line('今日收入 · '+s.events.filter(e=>e.amount).length+' 笔交易',signed(d.income+s.tip))+
+    '<small>维修 '+d.repairIncome+' · 卖灯 '+d.sold*d.price+' · 餐饮 '+d.lunches*16+' · 住宿 '+d.roomPrice*d.visitors+' · 制衣 '+d.spare*52+(s.tip?' · 小费 '+s.tip:'')+'</small>'+
+    line('工资 '+d.expenses+' · 干粮 '+d.bought*4,signed(-d.expenses-d.bought*4))+
+    line('净收入 '+signed(d.net)+' 废钢','余额 '+PROF.scrap)+
+    '<p>'+(b.stage>prior?'晋级「'+TOWN_NAMES[b.stage]+'」！ ':'')+(d.missing?d.missing+' 人缺餐':'全员吃饱')+' · '+(d.light?'街灯亮起':'街道未亮灯')+' · 心情 '+meanMood(b.people)+'</p>'+
+    '<small>收菜 '+d.harvest+' · 做饭 '+d.cooked+' · 装灯 '+d.made+' · 入住 '+d.visitors+' 人</small>';
+  el('business').scrollTop=0;
+  el('shiftClose').focus({preventScroll:true});
+}
+document.getElementById('business').oncancel=e=>{
+  e.preventDefault();
+  if(trading){trading.paused=true;renderBusiness(trading);}
+  else el('business').close();
+};
+document.getElementById('business').onclick=e=>{
+  const btn=e.target.closest('button');
+  if(!btn)return;
+  const s=trading;
+  if(!s){if(btn.id==='shiftClose')el('business').close();return;}
+  if(btn.id==='shiftFinish'){finishBusiness();return;}
+  if(btn.id==='shiftPause')s.paused=!s.paused;
+  if(btn.dataset.speed)s.speed=+btn.dataset.speed;
+  if(btn.id==='shiftOffer'&&!btn.hidden&&!s.paused)s.tip=8;
+  if(btn.id==='shiftFollow')s.follow=true;
+  if(btn.dataset.pan){s.follow=false;s.x=clamp(s.x+Number(btn.dataset.pan)*136,0,372);}
+  s.last=performance.now();
+  saveBusiness();
+  renderBusiness(s);
+};
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden&&trading){
+    trading.paused=true;saveBusiness();renderBusiness(trading);Store.flush();
+  }
+});
+
+function settleBusiness(b,d){
+    lastShift=null;
+    lastBuild=null;
+    if (d.made) PROF.parts.cap -= d.made;
+    PROF.scrap += d.net; PROF.earned += Math.max(0,d.net);
+    dayFame(d.rep);
+    const promotion = b.stage!==d.stage;
+    Object.assign(b, {bedding:d.bedding,supplies:d.supplies,stock:d.stock,people:d.people,meals:d.meals,veg:d.veg,light:Math.max(0,d.light-1),stage:d.stage,streak:d.streak});
+    b.last = (promotion?'街区升级 · '+TOWN_NAMES[b.stage]+'！':'')+'第 '+b.day+' 天 · 维修 '+d.repairs+' 台（翻修 '+d.restored+'），供电 +'+d.generated+' 晚，制衣 '+d.clothes+' 件，卖灯 '+d.sold+' 盏，'+
+      (d.visitors?'接待 '+d.visitors+' 人，':'')+(d.lunches?'外卖 '+d.lunches+' 份，':'')+
+      (d.missing?d.missing+' 人没吃饱，':'全员吃饱，')+'收支 '+signed(d.net)+' 废钢。';
+    if (d.memories.length) b.last += ' '+d.memories.join('，')+'。';
+    if (promotion || d.memories.length) b.diary.unshift('第 '+b.day+' 天 · '+[promotion?'建成'+TOWN_NAMES[b.stage]:'',...d.memories].filter(Boolean).join('，'));
+    b.lessonNote='第 '+b.day+' 天净收入 '+signed(d.net)+' 废钢'+(d.harvest?' · 收获鲜菜 '+d.harvest+' 份':'');
+    if(b.home && b.farm && d.harvest>0)b.firstHarvest=true;
+    if(d.cooked>0&&!b.firstSupper){
+      b.firstSupper=true;
+      b.diary.unshift('第 '+b.day+' 天 · 街角食堂第一次开火，一共煮出 '+d.cooked+' 份热饭。');
+    }
+    if(promotion)b.lessonNote='建成'+TOWN_NAMES[b.stage]+' · '+TOWN_PERKS[b.stage];
+    if(b.opening===0)b.opening=1;
+    b.day++;
+    Sfx.swap();
+}
 function manageBlock(btn) {
+  if(trading)return;
   const b = PROF.block, k = btn.dataset, busy = DAY && !DAY.done;
   if (btn.disabled) return;
   if ('stage' in k) {
@@ -5437,6 +5986,28 @@ function manageBlock(btn) {
     const dest=el('district').querySelector(id==='lighting'?'[data-policy="streetlight"]':project?'[data-plan="'+id+'"]':'[data-town="'+id+'"]');
     dest.focus({preventScroll:true});
     dest.scrollIntoView({block:'center'});
+    return;
+  }
+  if ('baseList' in k){
+    selectHQ(HQ_IDS.includes(b.plan)?b.plan:'smelt');
+    el('hqBuild').scrollIntoView({block:'start'});
+    return;
+  }
+  if ('findPart' in k){
+    if(fixedRun())setMode('free');
+    el('territories').querySelector('[data-area="'+k.findPart+'"]').click();
+    el('goPrep').click();
+    return;
+  }
+  if ('earn' in k){
+    blockTab='work';syncBlock();
+    el('district').querySelector('.shiftGuide').scrollIntoView({block:'center'});
+    return;
+  }
+  if(k.visit){
+    frontDoor=k.visit;
+    syncAvenue(b,dayPlan());centerDoor(frontDoor);
+    el('doorPanel').scrollIntoView({block:'center'});
     return;
   }
   if ('out' in k) { el('goPrep').click(); return; }
@@ -5461,7 +6032,10 @@ function manageBlock(btn) {
     el('district').querySelector('.shiftGuide')?.scrollIntoView({block:'nearest'});
     return;
   }
-  if ('person' in k) {
+  if ('strategy' in k) {
+    b.strategy=+k.strategy;
+    Object.assign(b,strategyFor(b,b.strategy));
+  } else if ('person' in k) {
     const job = +btn.value;
     if (FACILITY[job] && !b[FACILITY[job]]) return;
     lastShift=btn.undo?null:{i:+k.person,from:b.people[+k.person].job};
@@ -5480,7 +6054,7 @@ function manageBlock(btn) {
   else if ('reserve' in k) b.reserve = btn.checked;
   else if ('price' in k) b.price = +k.price;
   else if (k.focus) b.focus = k.focus;
-  else if (k.plan) b.plan = k.plan;
+  else if (k.plan) {b.plan=k.plan;lastBuild=null;}
   else if (k.build && !busy) {
     const g = projectGoal();
     if (!g?.ready || g.id!==k.build) return;
@@ -5492,33 +6066,16 @@ function manageBlock(btn) {
     centerDoor(g.id);
     settleTown(b);
     b.last = g.label+' 已建成 · '+PROJECTS[g.id].effect+(residents()>was?'。'+PEOPLE[was].name+' 搬来了，请安排岗位。':'');
+    lastBuild={id:g.id,text:b.last+'　消耗 '+g.steel+' 废钢、'+g.mat+' ×'+g.need};
     b.lessonNote=g.name+'已建成'+(residents()>was?' · '+PEOPLE[was].name+'搬来了':'');
     if (residents()>was) b.diary.unshift('第 '+b.day+' 天 · '+PEOPLE[was].name+' 搬到了街上，擅长'+DUTIES[PEOPLE[was].job]+'。');
     if (!projectGoal()) nextProject();
     Sfx.buff();
   } else if ('day' in k && !busy) {
-    lastShift=null;
-    const d = dayPlan();
-    if (d.made) PROF.parts.cap -= d.made;
-    PROF.scrap += d.net; PROF.earned += Math.max(0,d.net);
-    dayFame(d.rep);
-    const promotion = b.stage!==d.stage;
-    Object.assign(b, {bedding:d.bedding,supplies:d.supplies,stock:d.stock,people:d.people,meals:d.meals,veg:d.veg,light:Math.max(0,d.light-1),stage:d.stage,streak:d.streak});
-    b.last = (promotion?'街区升级 · '+TOWN_NAMES[b.stage]+'！':'')+'第 '+b.day+' 天 · 维修 '+d.repairs+' 台（翻修 '+d.restored+'），供电 +'+d.generated+' 晚，制衣 '+d.clothes+' 件，卖灯 '+d.sold+' 盏，'+
-      (d.visitors?'接待 '+d.visitors+' 人，':'')+(d.lunches?'外卖 '+d.lunches+' 份，':'')+
-      (d.missing?d.missing+' 人没吃饱，':'全员吃饱，')+'收支 '+signed(d.net)+' 废钢。';
-    if (d.memories.length) b.last += ' '+d.memories.join('，')+'。';
-    if (promotion || d.memories.length) b.diary.unshift('第 '+b.day+' 天 · '+[promotion?'建成'+TOWN_NAMES[b.stage]:'',...d.memories].filter(Boolean).join('，'));
-    b.lessonNote='第 '+b.day+' 天净收入 '+signed(d.net)+' 废钢'+(d.harvest?' · 收获鲜菜 '+d.harvest+' 份':'');
-    if(b.home && b.farm && d.harvest>0)b.firstHarvest=true;
-    if(d.cooked>0&&!b.firstSupper){
-      b.firstSupper=true;
-      b.diary.unshift('第 '+b.day+' 天 · 街角食堂第一次开火，一共煮出 '+d.cooked+' 份热饭。');
-    }
-    if(promotion)b.lessonNote='建成'+TOWN_NAMES[b.stage]+' · '+TOWN_PERKS[b.stage];
-    b.day++;
-    Sfx.swap();
+    openBusiness();
+    return;
   } else return;
+  if(k.policy||'reserve' in k||'price' in k)delete b.strategy;
   const focused = btn === document.activeElement;
   saveProf(); syncHQ(); syncProf(); syncStore(); syncOrd(); syncKit();
   if (focused) {
@@ -5538,7 +6095,7 @@ function syncGoalHud() {
   node.hidden = !g;
   if (!g) return;
   node.classList.toggle('ready',g.ready);
-  node.textContent = g.ready ? (g.lamp?projectText(g):g.name+'可扩建') : g.count<g.need ? g.mat+' '+g.count+'/'+g.need : '还差 '+(g.steel-g.cash)+' 废钢';
+  node.textContent = g.ready ? (g.lamp||PROF.block.opening!=null?projectText(g):g.name+'可扩建') : g.count<g.need ? g.mat+' '+g.count+'/'+g.need : '还差 '+(g.steel-g.cash)+' 废钢';
 }
 
 // 反查：这种怪掉哪个零件
@@ -6116,6 +6673,9 @@ function syncProf() {
   h += `<div class="pfold${PROF_FOLD.opt ? '' : ' shut'}"><div class="prow"><span class="plbl">震屏</span>`;
   for (const [v, n] of [[0, '关'], [.5, '弱'], [1, '标准']])
     h += chip(n, OPT.shake === v, false, 'opt:shake:' + v, '晕动敏感就关掉');
+  h += '<span class="plbl">战斗画面</span>';
+  for(const [v,n] of [[0,'像素'],[1,'3D']])
+    h += chip(n, OPT.yard === v, false, 'opt:yard:' + v, '不支持 WebGL 时自动使用像素画面');
   h += '<span class="plbl">辉光</span>';
   for (const [v, n] of [[0, '关'], [1, '开']])
     h += chip(n, OPT.bloom === v, false, 'opt:bloom:' + v, '关掉像素更清楚');
@@ -6823,7 +7383,7 @@ function nextWave() {
     if(G.practice)banner('练习 · 12 秒','活到倒计时结束，自动收回地上的电容');
     else if(!fixedRun()) {
       const zone=DISTRICTS[ARENA_I];
-      banner(ARENA.a.n,SUPPLIES[zone.key][1]+' · '+(isTouch?'靠近箱子停下搜刮':'靠近箱子按住 E'));
+      banner(ARENA.a.n,SUPPLIES[zone.key][1]+' · 箱边停下 1.2 秒开箱');
     }
   }
   G.openingDelay = !fixedRun() && (G.wave === 2 || G.wave === 3) ? 4 : 0;
@@ -7094,9 +7654,9 @@ function syncShop() {
   const goal = !fixedRun() && runGoal();
   const cargo = cargoText();
   el('shopGo').textContent=!fixedRun() && needRoute()?'选择下一区域':'下 一 波';
-  el('shopGoal').textContent = [goal && projectText(goal),cargo && '原料 '+cargo].filter(Boolean).join(' · ');
+  el('shopGoal').textContent = [goal && projectText(goal),cargo && '原料 '+cargo,pileSummary()].filter(Boolean).join(' · ');
   const back = el('goalReturn');
-  back.hidden = (!G.practice && !cargo && (!goal || goal.count < goal.need)) || checkpoint();
+  back.hidden = (!G.practice && !cargo && !pileSummary() && (!goal || goal.count < goal.need)) || checkpoint();
   back.textContent = '收工带回 ' + safeScrap() + ' 废钢 · 回据点经营' + (PAD.on ? ' [R3]' : '');
   back.dataset.armed = '';
   const help=el('lessonShop');
@@ -7450,8 +8010,7 @@ function meleeSweep(a, mul, wep) {
 }
 function fireMelee(a) {
   if (P.bladeKick) {                                   // 反冲刃：把自己往反方向弹开，当位移用
-    P.x = clamp(P.x - Math.cos(a) * 26, P.r, ARENA.w - P.r);
-    P.y = clamp(P.y - Math.sin(a) * 26, P.r, ARENA.h - P.r);
+    moveSolid(P,-Math.cos(a)*26,-Math.sin(a)*26,false);
   }
   P.swingDir = -(P.swingDir || 1);                       // 一刀左一刀右，别每下都一样
   let n = meleeSweep(a, 1, 'blade');
@@ -7479,8 +8038,7 @@ function fireLunge(a) {
     return fireLungeBack(a);                           // 再弹回来
   }
   const sx = P.x, sy = P.y;
-  P.x = clamp(P.x + Math.cos(a) * d, P.r, ARENA.w - P.r);
-  P.y = clamp(P.y + Math.sin(a) * d, P.r, ARENA.h - P.r);
+  moveSolid(P,Math.cos(a)*d,Math.sin(a)*d,false);
   P.inv = Math.max(P.inv, P.iframe);                    // 冲的那一下打不到你
   // 判定要沿【整条冲刺路径】算，不能在终点判身前扇形 ——
   // 被撞的人这时候已经在你身后了。第一版就是这么写的，实测伤害 0。
@@ -7492,7 +8050,7 @@ function fireLunge(a) {
     const t = clamp(((m.x - sx) * ex + (m.y - sy) * ey) / seg, 0, 1);
     const px = sx + ex * t, py = sy + ey * t;
     const dd = len(m.x - px, m.y - py);
-    if (dd > P.reach + m.r) continue;
+    if (dd > P.reach + m.r || wallSweep(sx,sy,m.x-sx,m.y-sy)) continue;
     const crit = RNG.fx() < P.crit;
     const nx = ex / Math.sqrt(seg), ny = ey / Math.sqrt(seg);
     NUMCRIT = crit; hurtMob(m, P.dmg * (crit ? 3 : 1), nx * 9, ny * 9, sx, sy); NUMCRIT = false;
@@ -7501,8 +8059,8 @@ function fireLunge(a) {
     n++;
   }
   // 冲刺轨迹画成一道拉长的残影，让"我刚才从哪冲过来的"看得见
-  G.slashes.push({ x: P.x - Math.cos(a) * d * .5, y: P.y - Math.sin(a) * d * .5,
-    a, half: .22, reach: d * .62, dir: 1, t: .2, col: P.wcol });
+  G.slashes.push({ x: sx+ex*.5, y: sy+ey*.5,
+    a, half: .22, reach: len(ex,ey) * .62, dir: 1, t: .2, col: P.wcol });
   G.shake = Math.max(G.shake, n ? 4 : 2);
   Sfx.swing(n);
 }
@@ -7511,21 +8069,20 @@ function fireLungeBack(a) {
   const back = a + Math.PI;
   const d = P.dash * .55;
   const sx = P.x, sy = P.y;
-  P.x = clamp(P.x + Math.cos(back) * d, P.r, ARENA.w - P.r);
-  P.y = clamp(P.y + Math.sin(back) * d, P.r, ARENA.h - P.r);
+  moveSolid(P,Math.cos(back)*d,Math.sin(back)*d,false);
   P.inv = Math.max(P.inv, P.iframe);
   const ex = P.x - sx, ey = P.y - sy, seg = Math.max(1, ex * ex + ey * ey);
   for (const m of G.mobs) {
     if (m.dead) continue;
     const t = clamp(((m.x - sx) * ex + (m.y - sy) * ey) / seg, 0, 1);
     const dd = len(m.x - (sx + ex * t), m.y - (sy + ey * t));
-    if (dd > P.reach + m.r) continue;
+    if (dd > P.reach + m.r || wallSweep(sx,sy,m.x-sx,m.y-sy)) continue;
     hurtMob(m, P.dmg * .5, 0, 0, sx, sy);
     G.wepDmg.lance = (G.wepDmg.lance || 0) + P.dmg * .5;
     burstFx(m.x, m.y, 5, '#ffd0a0', 150);
   }
-  G.slashes.push({ x: P.x - Math.cos(back) * d * .5, y: P.y - Math.sin(back) * d * .5,
-    a: back, half: .22, reach: d * .62, dir: -1, t: .2, col: P.wcol });
+  G.slashes.push({ x: sx+ex*.5, y: sy+ey*.5,
+    a: back, half: .22, reach: len(ex,ey) * .62, dir: -1, t: .2, col: P.wcol });
 }
 
 /* 炼金：扔一颗东西出去，落地变成一块【区域】。
@@ -7599,8 +8156,7 @@ function updateZones(dt) {
       if (z.slow) m.slowT = Math.max(m.slowT, .3);      // 站在熔金里就慢
       if (z.pull && d > 4) {                            // 引力核：往中心拽
         const s2 = z.pull * dt;
-        m.x -= dx / d * Math.min(s2, d - 4);
-        m.y -= dy / d * Math.min(s2, d - 4);
+        moveSolid(m,-dx/d*Math.min(s2,d-4),-dy/d*Math.min(s2,d-4));
       }
       // 站在区域里就算身上带着这块地的属性 —— 反应要认它
       if (z.pull) { m.gravT = GRAV_HOLD; react(m, 'grav'); }
@@ -7666,8 +8222,7 @@ function fireBurst(a) {
   }
   // 反冲环：推得更远，代价是自己也被震退一段（改装件的那句「但」要真的发生）
   if (P.selfPush) {
-    P.x = clamp(P.x - Math.cos(a) * 34, P.r, ARENA.w - P.r);
-    P.y = clamp(P.y - Math.sin(a) * 34, P.r, ARENA.h - P.r);
+    moveSolid(P,-Math.cos(a)*34,-Math.sin(a)*34,false);
   }
   G.parts.push({ x: P.x, y: P.y, vx: 0, vy: 0, life: .45, max: .45, s: P.splash * 2.4, c: '#c8a0ff', ring: true });
   G.shake = Math.max(G.shake, 5);
@@ -8165,7 +8720,7 @@ function hurtMob(m, dmg, kx, ky, sx, sy) {
   dmgNum(m, dmg, NUMCRIT ? 'crit' : '');
   // 冷凝弹头归并成【霜】属性：减速照旧，外加叠层，叠满冻住。
   if (P.slow) { m.slowT = Math.max(m.slowT, .8); addFrost(m, 1); }
-  m.x += kx; m.y += ky;
+  moveSolid(m,kx,ky);
   if (m.hp <= 0) killMob(m);
 }
 // 爆囊引爆：不算玩家的击杀功劳来源，但连锁能打到一片
@@ -8329,7 +8884,7 @@ function updateSurvival(dt) {
   }
 }
 /* ---- 搜刮（P3）----
-   桌面按住 E、触屏站着别动，1.2 秒搜完一个容器。搜的时候会出声，招两只怪过来。 */
+   站定或按住 E，1.2 秒搜完一个容器。搜的时候会出声，招两只怪过来。 */
 const CACHE_T = 1.2;
 // 厨房台面上的可拿取吃喝：走过去直接食用/饮用，和箱子是两套东西
 const PICKUPS = {
@@ -8340,22 +8895,196 @@ const PICKUPS = {
   electro: { stat: 'thirst', v: 50, c: '#7cff4f', n: '电解质水' },
   pure:    { stat: 'thirst', v: 65, c: '#eaf6ff', n: '纯净水' },
 };
-function updateSearch(dt) {
-  if (!P || G.paused) return;
-  // 搜刮在波内也能做（危险），波间休息更安全；身份上是「站着别动 1.2 秒」
-  if (G.phase !== 'wave' && G.phase !== 'break') return;
+// 每个区域三种回收点。位置按路口寻找，物品单独播种，不改变战斗随机序列。
+const PILES=[
+  ['废料堆','#ffd079','废钢较多'],
+  ['旧机器','#64f4ff','藏有建材'],
+  ['废弃货车','#ef91ff','当地原料较多']
+];
+const regionalParts=['cap','fuse','optic','spore','plate','servo'];
+function placePiles(A){
+  for(let type=0;type<3;type++){
+    const dir=type===1?-1:1;
+    for(let j=0;j<450;j++){
+      // 首选出生点附近，其次沿街区外围找空地，避开房间和危险地块。
+      const x=j<90?A.w/2+dir*([44,164,332][type]+(j%9-4)*12):60+(j%20)*(A.w-120)/19;
+      const y=j<90?A.h/2+Math.floor(j/9)*32*(j%2?1:-1):60+Math.floor((j-90)/20)*(A.h-120)/17;
+      if(len(x-A.w/2,y-A.h/2)<42||probeWall(x,y,0,0,23))continue;
+      if(PROPS.some(p=>len(x-p.x,y-p.y)<52))continue;
+      if(STRUCTS.some(p=>Math.abs(x-p.x)<p.w/2+18&&Math.abs(y-p.y)<p.h/2+18))continue;
+      if(HAZ.some(p=>Math.abs(x-p.x)<(p.r||p.w/2)+20&&Math.abs(y-p.y)<(p.r||p.h/2)+20))continue;
+      PROPS.push({k:'pile',type,x,y,w:26,h:18,prog:0,id:ARENA_I*3+type});
+      break;
+    }
+  }
+}
+function pileLoot(p){
+  const rand=mkRng(strSeed('pile-'+RUN_SEED+'-'+p.id));
+  const key=DISTRICTS[ARENA_I].key;
+  const local=SUPPLIES[key][0]+'包';
+  const part=regionalParts[ARENA_I];
+  const steel=(v)=>['废钢',v,'沉甸甸','scrap','#ffcc78'];
+  const goods=(v)=>[local,v,'封好包裹','cargo','#70f2cc'];
+  const component=k=>[PART[k].n.replace(/ /g,''),1,'金属零件',k,PART[k].c];
+  const items=[steel(8),goods(1),['净水',1,'晃动有声','water','#87d5ff'],['口粮',1,'纸袋包装','food','#ffe287'],
+    ...[[steel(24),goods(2)],[component('cap'),component(part)],[goods(4),steel(14)]][p.type]];
+  for(let i=items.length-1;i;i--){
+    const j=Math.floor(rand()*(i+1));
+    [items[i],items[j]]=[items[j],items[i]];
+  }
+  return items;
+}
+let rummage=null;
+function pileState(p){return P.pileRecords?.[p.id];}
+function pileSummary(){
+  const piles=Object.values(P.pileRecords||{});
+  return piles.length?'拾荒 '+piles.length+' 处 · 装包 '+piles.filter(v=>v.packed).length*2+' 件'+(P.setBonus?' · 集齐三类奖励已领':''):'';
+}
+function searchPile(p,dt){
+  p.prog+=dt/1.65;
+  if(p.prog<.25)return;
+  const state=(P.pileRecords??={})[p.id]??={};
+  if(!state.quick){
+    state.quick=true;
+    G.scrap+=5;G.scrapGot+=5;
+    G.nums.push({x:p.x,y:p.y-18,t:0,label:'废钢 +5',c:'#ffd079'});
+    Sfx.xp();
+  }
+  if(p.prog<1)return;
+  p.prog=0;
+  rummage={p,state,items:pileLoot(p),picked:[],scanning:false};
+  G.state='salvage';
+  keys.KeyE=false;
+  el('pileName').textContent=PILES[p.type][0]+' · '+PILES[p.type][2];
+  const goal=runGoal(),k=DISTRICTS[ARENA_I].key;
+  el('pileHint').textContent=(goal?projectText(goal):'建筑已满级')+' · '+SUPPLIES[k][0]+'库存 '+PROF.block.supplies[k]+' 包';
+  syncPile();
+  el('salvageBox').showModal();
+}
+function syncPile(){
+  const {items,picked,state,scanning}=rummage;
+  el('pileSlots').innerHTML=items.map(([name,n,clue,k,color],i)=>{
+    const known=i%3===state.column,taken=picked.includes(i);
+    return `<button data-pick="${i}" aria-pressed="${taken}" style="--tint:${known?color:'#a8c8eb'}"><b>${taken?'✓':known?'×'+n:'?'}</b>${known?name:clue}<small>${scanning?'扫描此列':taken?'取消选择':'格 '+(i+1)}</small></button>`;
+  }).join('');
+  el('pileScan').disabled=state.column!=null;
+  el('pileScan').textContent=scanning?'取消扫描':state.column!=null?'已扫描':'扫描一列';
+  el('pilePack').disabled=scanning||picked.length!==2;
+  el('pilePack').textContent='装包 '+picked.length+'/2';
+  const types=new Set(Object.keys(P.pileRecords).filter(id=>P.pileRecords[id].packed).map(id=>id%3));
+  el('pileStatus').textContent=scanning?'点任意一格，查看整列内容。':P.setBonus?'三类回收奖励已领取。':'本趟回收 '+types.size+'/3 类 · 集齐额外带回 3 包当前区原料。';
+}
+function closePile(pack){
+  if(!rummage)return;
+  const {p,state,items,picked}=rummage;
+  if(pack){
+    if(state.packed||picked.length!==2)return;
+    state.packed=true;
+    const received=picked.map(i=>{
+      const [name,n,,key]=items[i];
+      if(key==='cargo')packLocal(n,p.x,p.y);
+      else if(key==='scrap'){G.scrap+=n;G.scrapGot+=n;}
+      else if(PART[key])G.loot[key]=(G.loot[key]||0)+n;
+      else G.inv[key]+=n;
+      return name+' ×'+n;
+    });
+    if(!P.setBonus&&[0,1,2].every(type=>Object.keys(P.pileRecords).some(id=>id%3===type&&P.pileRecords[id].packed))){
+      packLocal(3,p.x,p.y);
+      P.setBonus=true;
+      received.push('三类集齐 · 原料 +3');
+    }
+    banner('回收完成',received.join(' · '));
+    Sfx.buff();
+  }else p.waitExit=true;
+  rummage=null;
+  el('salvageBox').close();
+  G.state='play';
+}
+const pileBox=document.getElementById('salvageBox');
+pileBox.oncancel=e=>{e.preventDefault();closePile(false);};
+pileBox.onclick=e=>{
+  if(!rummage)return;
+  const btn=e.target.closest('button');
+  if(!btn)return;
+  const r=rummage;
+  if(btn.id==='pileLeave'||btn.id==='pilePack'){closePile(btn.id==='pilePack');return;}
+  if(btn.id==='pileScan')r.scanning=!r.scanning;
+  if('pick' in btn.dataset){
+    const i=+btn.dataset.pick;
+    if(r.scanning){r.state.column=i%3;r.scanning=false;}
+    else if(r.picked.includes(i))r.picked=r.picked.filter(v=>v!==i);
+    else if(r.picked.length<2)r.picked.push(i);
+    else{el('pileStatus').textContent='已选两件，先点亮起的格子取消一件。';return;}
+  }
+  syncPile();
+  if('pick' in btn.dataset)el('pileSlots').children[+btn.dataset.pick].focus({preventScroll:true});
+};
+function drawPile(p,x,y,yard=false){
+  if(G.practice||!P)return;
+  const used=pileState(p)?.packed;
+  const [name,tint]=PILES[p.type],near=len(P.x-p.x,P.y-p.y)<28;
+  ctx.save();ctx.translate(x,y);
+  const r=(a,b,w,h,c)=>{ctx.fillStyle=c;ctx.fillRect(a,b,w,h);};
+  const iron='#506880',dark='#080e1e',silver='#9baabd';
+  if(!yard){
+  r(-15,5,31,5,'#01061899');
+  if(used)ctx.globalAlpha=.45;
+  else orb(0,0,23,tint+'35',.75);
+  if(p.type===0){
+    for(let i=0;i<6;i++){
+      const u=i*4-12,v=i%3*2-5;
+      r(u,v,6,9,iron);r(u,v,5,2,silver);r(u+1,v+3,3,2,dark);
+    }
+    r(-14,0,28,9,dark);r(-13,1,26,6,'#655241');r(-14,0,28,2,tint);
+    for(let i=-10;i<12;i+=6)r(i,3,3,4,iron);
+  }else if(p.type===1){
+    r(-10,-13,20,22,dark);r(-9,-12,18,19,iron);r(-8,-11,16,10,dark);
+    r(-6,-9,12,5,used?iron:tint);r(-5,-8,8,1,'#ddffff');
+    for(let i=1;i<6;i+=2)r(-6,i,8,1,dark);
+    r(5,2,2,3,tint);r(10,-4,3,10,'#e47e44');
+  }else{
+    r(-17,-10,22,16,dark);r(-16,-9,20,12,'#573957');r(-17,-10,22,2,tint);
+    for(let i=-14;i<4;i+=4)r(i,-7,1,9,'#99618d');
+    r(5,-6,9,12,iron);r(7,-4,7,5,'#8ce1f0');r(13,1,4,5,tint);
+    r(-17,4,34,3,dark);
+    for(const u of [-11,9]){r(u-3,3,7,7,dark);r(u-1,5,3,3,silver);}
+  }
+  }
+  if(!used){
+    const text=near?(p.waitExit?'离开再搜':p.prog>0?'翻找 '+Math.floor(p.prog*100)+'%':(isTouch?'停下翻找':'按住 E 翻找')):name;
+    ctx.font='bold 8px system-ui';ctx.textAlign='center';
+    const half=Math.ceil(ctx.measureText(text).width/2)+3;
+    r(-half,-28,2*half,12,dark);ctx.fillStyle=tint;ctx.fillText(text,0,-19);
+    r(-half,-16,Math.round(2*half*(p.prog||1)),1,tint);
+  }
+  ctx.restore();
+}
+function searchTarget(){
   let best = null, bd = 28;
   for (const p of PROPS) {
-    if ((p.k !== 'cache' && !PICKUPS[p.k]) || p.opened) continue;
+    if(p.k==='pile'){
+      if(fixedRun()||G.practice||pileState(p)?.packed)continue;
+      if(!isTouch && !keys.KeyE)continue;
+      if(p.waitExit)continue;
+    }else if ((p.k !== 'cache' && !PICKUPS[p.k]) || p.opened) continue;
     const d = len(P.x - p.x, P.y - p.y);
     if (d < bd) { best = p; bd = d; }
   }
-  for (const p of PROPS) if ((p.k === 'cache' || PICKUPS[p.k]) && !p.opened && p !== best) p.prog = 0;
+  return best;
+}
+function updateSearch(dt) {
+  if (!P || G.paused || G.state!=='play') return;
+  if (G.phase !== 'wave' && G.phase !== 'break') return;
+  for(const p of PROPS)if(p.k==='pile' && p.waitExit && len(P.x-p.x,P.y-p.y)>=28)p.waitExit=false;
+  const best=searchTarget();
+  for (const p of PROPS) if ((p.k === 'cache' || p.k==='pile' || PICKUPS[p.k]) && !p.opened && p !== best) p.prog = 0;
   if (!best) return;
   // 厨房吃喝：走过去就吃喝，不用按键；箱子仍需按住 E / 站着不动搜刮
   const isEat = !!PICKUPS[best.k];
-  const held = isEat || (isTouch ? (Math.abs(P.vx) + Math.abs(P.vy) < 24) : !!keys.KeyE);
+  const stopped = Math.abs(P.vx) + Math.abs(P.vy) < 24;
+  const held = isEat || keys.KeyE || (stopped && (best.k==='cache' || isTouch));
   if (!held) { best.prog = Math.max(0, best.prog - dt); return; }
+  if(best.k==='pile'){searchPile(best,dt);return;}
   const need = PICKUPS[best.k] ? .18 : CACHE_T;
   best.prog += dt / need;
   if (best.prog >= 1) { best.opened = 1; best.prog = 0; lootCache(best); }
@@ -8443,12 +9172,14 @@ function syncSurvivalHud() {
   const mEl = el('svMed'); if (mEl) mEl.title = '医疗包 ×' + (v.med | 0) + '（点一下回 40 血）';
 }
 function update(dt) {
+  if(G.state==='salvage')return;
   if (G.phase === 'shop' || G.phase === 'route' || G.benchOpen) { pollPad(); return; }
   G.t += dt;
   updateSurvival(dt);
   if (G.state !== 'play') return;
   tickPath(dt);
   updateSearch(dt);
+  if(G.state==='salvage')return;
   if (G.phase === 'wave' && G.openingDelay > 0) {
     G.openingDelay -= dt;
     if (G.openingDelay <= 0) openingDrop();
@@ -8544,16 +9275,9 @@ function update(dt) {
   if (P.dashT > 0) { P.vx = P.dvx; P.vy = P.dvy; }
   else { P.vx = ix * P.speed; P.vy = iy * P.speed; }
 
-  // 建筑实体：玩家不能穿墙。冲刺时一帧位移大，分子步检测，否则会穿过薄墙。
-  const steps = P.dashT > 0 ? 4 : 1;
-  const sx = P.vx * dt / steps, sy = P.vy * dt / steps;
-  for (let si = 0; si < steps; si++) {
-    P.x = clamp(P.x + sx, 10, ARENA.w - 10);
-    P.y = clamp(P.y + sy, 10, ARENA.h - 10);
-    if (pushOutStruct(P, P.r)) {
-      G.shake = Math.max(G.shake, 1.2);
-      if (RNG.fx() < .25) burstFx(P.x, P.y, 1, '#8fa4c6', 50);
-    }
+  if(moveSolid(P,P.vx*dt,P.vy*dt,true,10)){
+    G.shake=Math.max(G.shake,1.2);
+    if(RNG.fx()<.25)burstFx(P.x,P.y,1,'#8fa4c6',50);
   }
   if (il > 0 || P.dashT > 0) P.walk += dt * 11;
 
@@ -8758,8 +9482,7 @@ function update(dt) {
           // 写成固定 108 的话正好和基础移速 82 差不多，等于直接拖走。
           // 挂在 P.speed 上还有个好处：义体伺服（移速词条）顺带成了「抗拽」。
           const pull = P.speed * .55;
-          P.x = clamp(P.x - dx / d * pull * dt, P.r, ARENA.w - P.r);
-          P.y = clamp(P.y - dy / d * pull * dt, P.r, ARENA.h - P.r);
+          moveSolid(P,-dx/d*pull*dt,-dy/d*pull*dt);
         }
         if (m.hook <= 0) m.cd = rnd(2.6, 3.8);
       } else if (m.cd <= 0 && d < 240 && G.hookCd <= 0) {
@@ -8884,14 +9607,8 @@ function update(dt) {
     }
 
     steerAround(m, dt);                                // 被墙挡住时沿墙绕行
-    m.x = clamp(m.x + m.vx * dt, m.r, ARENA.w - m.r);
-    m.y = clamp(m.y + m.vy * dt, m.r, ARENA.h - m.r);
-    // 建筑也挡敌人；卡太久就短暂穿墙，免得波次收不掉
-    if (m.ghostT > 0) m.ghostT -= dt;
-    if (pushOutStruct(m, m.r, m.ghostT > 0)) m.stuckT = (m.stuckT || 0) + dt;
-    else m.stuckT = Math.max(0, (m.stuckT || 0) - dt * 2);
-    if (m.stuckT > .6) { m.ghostT = 1; m.stuckT = 0; }
-
+    moveSolid(m,m.vx*dt,m.vy*dt);
+    pushOutStruct(m,m.r);
     if (d < m.r + 7) hurtPlayer(m.dmg, m.type);
   }
 
@@ -8901,7 +9618,7 @@ function update(dt) {
     const dx = b.x - a.x, dy = b.y - a.y, mr = a.r + b.r, d2 = dx * dx + dy * dy;
     if (d2 > 0 && d2 < mr * mr) {
       const d = Math.sqrt(d2), o = (mr - d) / d * .3;
-      a.x -= dx * o; a.y -= dy * o; b.x += dx * o; b.y += dy * o;
+      moveSolid(a,-dx*o,-dy*o); moveSolid(b,dx*o,dy*o);
     }
   }
 
@@ -8930,14 +9647,12 @@ function update(dt) {
       }
     }
     // 建筑挡子弹并可被打破；榴弹撞上去直接炸
-    for (const t of STRUCTS) {
-      if (t.dead || b.life <= 0) continue;
-      const hw = hitWallAt(t, b.x, b.y);
-      if (hw) {
-        if (b.nade) explode(b.x, b.y, b.splash, b.dmg);
-        else hurtWall(t, hw, b.dmg, b.x, b.y);
-        b.life = 0; break;
-      }
+    const wall=wallSweep(b.px,b.py,b.x-b.px,b.y-b.py);
+    if(wall && b.life>0){
+      b.x=b.px+(b.x-b.px)*wall.f; b.y=b.py+(b.y-b.py)*wall.f;
+      if(b.nade)explode(b.x,b.y,b.splash,b.dmg);
+      else hurtWall(wall.t,wall.w,b.dmg,b.x,b.y);
+      b.life=0;continue;
     }
     for (const m of G.mobs) {
       if (m.dead || b.life <= 0 || b.hits.indexOf(m) >= 0) continue;
@@ -8987,14 +9702,12 @@ function update(dt) {
       }else if (h.k === 'belt') {
         const bx = Math.cos(h.ang) * h.spd * dt, by = Math.sin(h.ang) * h.spd * dt;
         if (inBelt(h, P.x, P.y)) {
-          P.x = clamp(P.x + bx, P.r, ARENA.w - P.r);
-          P.y = clamp(P.y + by, P.r, ARENA.h - P.r);
+          moveSolid(P,bx,by);
         }
         for (const m of G.mobs) {
           if (m.dead || isBoss(m)) continue;           // BOSS 太重，推不动
           if (!inBelt(h, m.x, m.y)) continue;
-          m.x = clamp(m.x + bx, m.r, ARENA.w - m.r);
-          m.y = clamp(m.y + by, m.r, ARENA.h - m.r);
+          moveSolid(m,bx,by);
         }
       } else if (h.k === 'slag') {
         h.t = (h.t || 0) + dt;
@@ -9102,12 +9815,13 @@ function update(dt) {
 
   // 敌人子弹
   for (const b of G.ebullets) {
+    const px=b.x,py=b.y;
     b.x += b.vx * dt; b.y += b.vy * dt; b.life -= dt;
     if (b.x < 0 || b.y < 0 || b.x > ARENA.w || b.y > ARENA.h) b.life = 0;
-    if (b.life > 0) for (const t of STRUCTS) {
-      if (t.dead) continue;
-      const hw = hitWallAt(t, b.x, b.y);
-      if (hw) { hurtWall(t, hw, b.dmg * .5, b.x, b.y); b.life = 0; break; }
+    const wall=wallSweep(px,py,b.x-px,b.y-py);
+    if(wall && b.life>0){
+      hurtWall(wall.t,wall.w,b.dmg*.5,px+(b.x-px)*wall.f,py+(b.y-py)*wall.f);
+      b.life=0;
     }
     // 力场盾：正面扇形里飞来的子弹直接弹开。判的是【子弹在你哪一边】，
     // 不是它往哪飞 —— 后者会让贴着你擦过去的子弹也算挡住，那就成了无敌。
@@ -9322,8 +10036,9 @@ function roadPaint(cx,cy,xs,ys){
   }
 }
 
-function drawGrid() {
+function drawGrid(yard) {
   const cx = G.cam.x, cy = G.cam.y;
+  if(!yard){
   const step = 40;
   drawPaving(cx,cy);
   // 远景霓虹雾
@@ -9388,6 +10103,13 @@ function drawGrid() {
   for (const t of STRUCTS) {
     const x = (t.x - cx - t.w / 2) | 0, y = (t.y - cy - t.h / 2) | 0;
     if (x < -160 || y < -160 || x > VW + 160 || y > VH + 160) continue;
+    if(t.barrier){
+      ctx.fillStyle='#090d18';ctx.fillRect(x,y,t.w,t.h);
+      ctx.fillStyle=ARENA.a.c1;ctx.fillRect(x,y+1,t.w,2);
+      ctx.fillStyle='#ffbc45';
+      for(let j=3;j<t.w-3;j+=8)ctx.fillRect(x+j,y+5,4,3);
+      continue;
+    }
     if (t.dead) {
       ctx.strokeStyle = 'rgba(110,80,70,.35)'; ctx.lineWidth = 1;
       ctx.strokeRect(x + .5, y + .5, t.w - 1, t.h - 1);
@@ -9562,8 +10284,10 @@ function drawGrid() {
     ctx.moveTo(x + t.w - 12, y + 7); ctx.lineTo(x + t.w - 12, y + 14); ctx.stroke();
   }
 
-  // 地面道具：废墟建筑 / 障碍箱 / 补给箱 / 霓虹设施 —— 只重画外观
+  }
+  // 地面道具
   for (const p of PROPS) {
+    if(yard && underRoof(p)) continue;
     const x = (p.x - cx) | 0, y = (p.y - cy) | 0;
     if (x < -70 || y < -70 || x > VW + 70 || y > VH + 70) continue;
     const w = p.v ? p.h : p.w, h = p.v ? p.w : p.h;
@@ -9584,6 +10308,8 @@ function drawGrid() {
       ctx.restore();
       ctx.fillStyle = 'rgba(200,220,250,.8)';
       ctx.fillRect(x + 1, y + 1, 2, 2); ctx.fillRect(x + bw - 3, y + 1, 2, 2);
+    } else if(p.k==='pile'){
+      if(!yard)drawPile(p,x,y);
     } else if (p.k === 'cache') {
       // 补给箱：颜色代表稀有度，越稀有光晕越强、标记越明显
       const bw = 22, bh = 18, lx = x - bw / 2, ly = y - bh / 2;
@@ -9598,6 +10324,7 @@ function drawGrid() {
         ctx.beginPath(); ctx.arc(x, y, 22 + Math.sin(G.t * 2 + p.ph) * 1.5, 0, TAU); ctx.stroke();
         ctx.setLineDash([]);
       }
+      if(!yard){
       ctx.fillStyle = 'rgba(0,0,0,.4)'; ctx.fillRect(lx + 2, ly + 2, bw, bh);
       ctx.fillStyle = p.opened ? '#0d1320' : tier === 'legend' ? '#2a1a08' : tier === 'epic' ? '#2a0e1e'
         : tier === 'rare' ? '#0e2430' : tier === 'kitchen' ? '#2a2010' : '#17331f';
@@ -9607,6 +10334,7 @@ function drawGrid() {
       ctx.strokeRect(lx + .5, ly + .5, bw - 1, bh - 1);
       ctx.fillStyle = p.opened ? 'rgba(91,109,158,.35)' : col;
       ctx.fillRect(lx + 2, ly + 5, bw - 4, 2);
+      }
       if (!p.opened) {
         const blink = .5 + .5 * Math.sin(G.t * 3 + p.ph);
         ctx.fillStyle = col; ctx.globalAlpha = .4 + .6 * blink;
@@ -9630,6 +10358,7 @@ function drawGrid() {
       const near = P && len(P.x - p.x, P.y - p.y) < 28;
       const pulse = .6 + .4 * Math.sin(G.t * 3 + p.ph);
       ctx.globalAlpha = near ? 1 : pulse;
+      if(yard)continue;
       if (k === 'food') {
         ctx.fillStyle = '#3a2a18'; ctx.fillRect(x - 7, y - 5, 14, 10);
         ctx.fillStyle = '#ffb347'; ctx.fillRect(x - 6, y - 4, 12, 8);
@@ -9711,9 +10440,32 @@ function drawGrid() {
 }
 
 /* 屏幕外敌人指示 + 小地图 */
-function drawOffscreenMarkers() {
+function drawCachePrompt(lens,ox,oy){
+  if(G.state!=='play'||G.paused||!['wave','break'].includes(G.phase))return;
+  const target=searchTarget();
+  const p=target || PROPS.find(o=>o.k==='cache' && o.opened && len(P.x-o.x,P.y-o.y)<28);
+  if(p?.k!=='cache')return;
+  const dx=p.x-G.cam.x+ox-VW/2,dy=p.y-G.cam.y+oy-VH/2;
+  const scale=lens?lens.zoom/(1-lens.k*dy):1;
+  const x=VW/2+(dx+(lens?.slant||0)*dy)*scale;
+  const y=VH/2+dy*scale;
+  const label=p.opened?'已开箱':p.prog>0?'开箱 '+Math.floor(p.prog*100)+'%':
+    (isTouch?'停下 1.2 秒开箱':'停下 1.2 秒或按住 E');
+  ctx.save();
+  ctx.font='bold 8px system-ui';ctx.textAlign='center';
+  const w=Math.ceil(ctx.measureText(label).width)+10;
+  const left=clamp(Math.round(x-w/2),2,VW-w-2);
+  const top=Math.round(y+32<VH?y+14:y-38);
+  ctx.fillStyle='#040c1df0';ctx.fillRect(left,top,w,13);
+  ctx.fillStyle=p.opened?'#9babbb':'#b6ffff';
+  ctx.fillText(label,left+w/2,top+9);
+  if(!p.opened)ctx.fillRect(left,top+12,Math.round(w*p.prog),1);
+  ctx.restore();
+}
+function drawOffscreenMarkers(lens) {
   for (const m of G.mobs) {
-    const x = m.x - G.cam.x, y = m.y - G.cam.y;
+    const scale = lens ? lens.zoom/(1-lens.k*(m.y-G.cam.y-VH/2)) : 1;
+    const x=VW/2+(m.x-G.cam.x-VW/2+(lens?.slant||0)*(m.y-G.cam.y-VH/2))*scale, y=VH/2+(m.y-G.cam.y-VH/2)*scale;
     if (x >= -8 && y >= -8 && x <= VW + 8 && y <= VH + 8) continue;
     const cx = clamp(x, 6, VW - 6), cy = clamp(y, 6, VH - 6);
     const a = Math.atan2(y - VH / 2, x - VW / 2);
@@ -9736,6 +10488,11 @@ function drawMinimap() {
   ctx.strokeRect(ox + .5, oy + .5, mw - 1, mh - 1);
   const sx = mw / ARENA.w, sy = mh / ARENA.h;
   if(!fixedRun())for(const p of PROPS){
+    if(p.k==='pile'&&!G.practice&&!pileState(p)?.packed){
+      const x=Math.round(ox+p.x*sx),y=Math.round(oy+p.y*sy);
+      ctx.fillStyle=PILES[p.type][1];
+      ctx.fillRect(x-2,y,5,1);ctx.fillRect(x,y-2,1,5);
+    }
     if(p.k!=='cache'||p.opened)continue;
     ctx.strokeStyle=p.local?ARENA.a.c1:'#a9bfd8';
     ctx.strokeRect(Math.round(ox+p.x*sx)-.5,Math.round(oy+p.y*sy)-.5,2,2);
@@ -9968,15 +10725,17 @@ function bossAssembly(m,phase){
   }
 }
 
-function drawBoss(m) {
+function drawBoss(m,yard) {
   const x = m.x - G.cam.x, y = m.y - G.cam.y;
   const p2 = !!m.p2, d = MOB[m.type];
   // 本体走精灵，和四种杂兵同一套画风（原来是程序化画的圆环，画风是断的）
+  const phase=d.dir?m.ang:m.spin*(p2 ? .9 : .35);
+  if(!yard){
   const spr = SPR[p2 ? d.spr2 : d.spr][0];
   ctx.save();
   ctx.translate(x | 0, y | 0);
   // 拆解臂是朝向型的（本体+两根臂），转起来就散架了 —— 它按朝向摆，径向的才自转
-  const phase=d.dir?m.ang:m.spin*(p2 ? .9 : .35);
+
   ctx.rotate(phase);
   blit(spr,0,0);
   bossAssembly(m,phase);
@@ -9996,6 +10755,7 @@ function drawBoss(m) {
     blit(spr,0,0);
   }
   ctx.restore();
+  }
   // 光环。原来这两圈是写死的红色六边形，三种 BOSS 摆在一起全是「红色六边形」，
   // 新精灵的区别被它盖掉了 —— 光环必须用这个 BOSS 自己的颜色。
   const rgb = d.col.replace('#', '').match(/../g).map(h => parseInt(h, 16)).join(',');
@@ -10119,23 +10879,58 @@ function drawStrikes() {
     }
   }
 }
+const yardRoofs = [];
+function underRoof(p){
+  return yardRoofs.some(t=>Math.abs(p.x-t.x)<t.w/2 && Math.abs(p.y-t.y)<t.h/2);
+}
+const yardView = document.getElementById('yardView');
+let yardFrame, yardFailed = false;
+const yardLens = {};
+function drawYard(ox,oy){
+  let visible = false;
+  if (OPT.yard && !yardFailed && P && G.state !== 'menu' && window.THREE && window.makeScrapYard) {
+    try {
+      yardFrame ??= window.makeScrapYard(window.THREE,yardView);
+      yardRoofs.length=0;
+      for(const t of STRUCTS){
+        const near = p => Math.abs(p.x-t.x)<t.w/2+14 && p.y>t.y-t.h/2-46 && p.y<t.y+t.h/2+15;
+        if(!t.barrier && !t.dead && !t.ghost && !near(P) && !t.walls.some(w=>w.dead)
+          && !G.mobs.some(near) && !(G.core && near(G.core)) && !(G.phase==='evac' && G.evac && near(G.evac))) yardRoofs.push(t);
+      }
+      // Ease back to a parallel view at map edges to keep the player in frame.
+      const edge=Math.max(Math.abs(P.x-G.cam.x-VW/2)/VW,Math.abs(P.y-G.cam.y-VH/2)/VH);
+      const depth=clamp(1-edge*2.5,0,1);
+      yardLens.zoom=1+.28*depth;
+      yardLens.k=.36*depth/VH;
+      yardLens.slant=Math.min(.20,.095*VW/VH)*depth;
+      visible = yardFrame({lens:yardLens,REDUCE,G,P,VW,VH,ARENA,PROPS,STRUCTS,HAZ,PILES,isBoss,ox,oy,yardRoofs,underRoof,MOB,BUFFS,PART,PICKUPS,region:ARENA_I});
+    } catch(error) {
+      yardFailed = true;
+      console.warn('战斗已切回像素画面',error);
+    }
+  }
+  if(yardView.hidden === visible) yardView.hidden = !visible;
+  return visible;
+}
 function render() {
   const sh = G.shake * OPT.shake;                    // 设置里可以调到 0
   const ox = sh > .05 ? rnd(-sh, sh) : 0, oy = sh > .05 ? rnd(-sh, sh) : 0;
 
   ctx.setTransform(1, 0, 0, 1, 0, 0);
-  ctx.fillStyle = '#04060c';
-  ctx.fillRect(0, 0, VW, VH);
+  const yard = drawYard(ox|0,oy|0);
+  if(yard) ctx.clearRect(0,0,VW,VH);
+  else { ctx.fillStyle = '#04060c'; ctx.fillRect(0,0,VW,VH); }
   ctx.save();
   ctx.translate(ox | 0, oy | 0);
 
-  drawGrid();
+  drawGrid(yard);
 
   // 据点核心：全程在场。一根有血量的柱子，血环就是当前耐久。
   if (G.core) {
     const c = G.core, x = c.x - G.cam.x, y = c.y - G.cam.y;
     const hp = clamp(c.hp / c.max, 0, 1), col = hp < .25 ? '#ff3b5c' : '#45f0ff';
     orb(x, y, 26, 'rgba(69,240,255,' + (.1 + .2 * hp).toFixed(2) + ')', 1);
+    if(!yard){
     ctx.fillStyle='#080f20';ctx.fillRect(x-11,y-3,22,8);
     ctx.fillStyle='#486185';ctx.fillRect(x-10,y-4,20,3);
     ctx.fillStyle = '#0b1224'; ctx.fillRect(x - 9, y - 22, 18, 25);
@@ -10151,6 +10946,7 @@ function render() {
     }
     ctx.fillStyle=col;ctx.fillRect(x-5,y-23,10,2);
     ctx.fillStyle = '#eaf6ff'; ctx.fillRect(x - 2, y - 27, 4, 6);
+    }
     ctx.strokeStyle = col; ctx.lineWidth = 2;
     ctx.beginPath(); ctx.arc(x, y, 15, -Math.PI / 2, -Math.PI / 2 + TAU * hp); ctx.stroke();
   }
@@ -10159,6 +10955,19 @@ function render() {
   for (const d of G.drops) {
     const x = d.x - G.cam.x, y = d.y - G.cam.y;
     const b = .6 + .4 * Math.sin(G.t * 8 + d.t * 5);
+    if(yard){
+      if(d.kind==='part' && P.targetPart===d.pk){
+        ctx.fillStyle=PART[d.pk].c;
+        for(let j=0;j<3;j++)ctx.fillRect(x-3+j,y-17+j,7-j*2,1);
+      }
+      if(d.timed && BUFFS[d.kind]){
+        ctx.save();ctx.lineWidth=1.5;
+        ctx.strokeStyle=OPENING_TIME-d.t<3?'#ff715e':BUFFS[d.kind].c;
+        ctx.beginPath();ctx.arc(x,y,13,-Math.PI/2,TAU*(1-d.t/OPENING_TIME)-Math.PI/2);ctx.stroke();
+        ctx.restore();
+      }
+      continue;
+    }
     if (d.kind === 'hp') {
       orb(x, y, 8, 'rgba(255,46,166,.8)', b);
       ctx.fillStyle = '#ff8ecb'; ctx.fillRect(x - 2, y - 1, 5, 2); ctx.fillRect(x - .5, y - 2.5, 2, 5);
@@ -10247,7 +11056,7 @@ function render() {
     ctx.restore();
   }
   // 飞行中的炼金弹
-  if (G.orbs) for (const o of G.orbs) {               // 抛出去的炼金弹：有影子、有弧线，落点一眼看得出
+  if (!yard && G.orbs) for (const o of G.orbs) {               // 抛出去的炼金弹：有影子、有弧线，落点一眼看得出
     const x = o.x - G.cam.x, y = o.y - G.cam.y;
     const h = Math.sin(clamp(o.t / o.fly, 0, 1) * Math.PI) * 12;
     ctx.globalAlpha = .35; ctx.fillStyle = '#000';
@@ -10292,7 +11101,7 @@ function render() {
 
   // 场地互动物。画在敌人之前，所以是「地上的东西」而不是飘在头顶。
   for (const h of HAZ) {
-    if (h.gone) continue;
+    if (h.gone || (yard && h.k!=='belt' && underRoof(h))) continue;
     const x = h.x - G.cam.x, y = h.y - G.cam.y;
     if (x < -160 || y < -160 || x > VW + 160 || y > VH + 160) continue;
     if(['vine','loom','tide'].includes(h.k)){
@@ -10314,6 +11123,11 @@ function render() {
       ctx.restore();
     }else if (h.k === 'belt') {
       ctx.save();
+      if(yard){
+        ctx.beginPath();ctx.rect(0-G.cam.x,0-G.cam.y,ARENA.w,ARENA.h);
+        for(const t of yardRoofs)ctx.rect(t.x-t.w/2-G.cam.x,t.y-t.h/2-G.cam.y,t.w,t.h);
+        ctx.clip('evenodd');
+      }
       ctx.fillStyle = 'rgba(69,240,255,.07)';
       ctx.fillRect(x - h.w / 2, y - h.h / 2, h.w, h.h);
       ctx.strokeStyle = 'rgba(69,240,255,.35)'; ctx.lineWidth = 1;
@@ -10357,6 +11171,7 @@ function render() {
       ctx.setLineDash([]);                              // 站在圈里会被自己炸到
       orb(x, y, 16, hurt ? 'rgba(255,59,92,' + (.22 + .25 * pulse).toFixed(2) + ')'
         : 'rgba(69,240,255,' + (.14 + .1 * pulse).toFixed(2) + ')');
+      if(!yard){
       ctx.fillStyle = '#0a0f18';
       ctx.beginPath(); ctx.ellipse(x, y + 5, 8, 3.2, 0, 0, TAU); ctx.fill();
       ctx.fillStyle = hurt ? '#5e2a30' : '#24435a';     // 罐体
@@ -10371,6 +11186,7 @@ function render() {
       ctx.beginPath();
       ctx.moveTo(x - 6, y - 6); ctx.lineTo(x + 6, y - 6);
       ctx.lineTo(x + 7, y + 4); ctx.lineTo(x - 7, y + 4); ctx.closePath(); ctx.stroke();
+      }
       if (hurt) {                                       // 打过的开始漏气
         ctx.fillStyle = 'rgba(255,224,102,' + pulse.toFixed(2) + ')';
         ctx.fillRect(x - 1, y - 10 - ((G.t * 34 + h.ph * 10) % 7), 2, 2);
@@ -10386,6 +11202,7 @@ function render() {
     const armed = mn.arm <= 0;
     const bl = armed ? .55 + .45 * Math.sin(G.t * 7) : (((G.t * 12) | 0) % 2 ? 1 : .25);
     orb(x, y, armed ? 12 : 8, armed ? 'rgba(255,47,79,' + (.45 * bl).toFixed(2) + ')' : 'rgba(255,224,102,.4)');
+    if(!yard){
     ctx.fillStyle = '#2a2018';
     ctx.beginPath(); ctx.ellipse(x, y + 1, 6, 3.2, 0, 0, TAU); ctx.fill();
     ctx.strokeStyle = armed ? 'rgba(255,47,79,.8)' : 'rgba(255,224,102,.7)'; ctx.lineWidth = 1;
@@ -10394,13 +11211,14 @@ function render() {
     ctx.globalAlpha = bl;
     ctx.fillRect(x - 2, y - 2, 4, 4);
     ctx.globalAlpha = 1;
+    }
     if (armed) {                                       // 待发的画一圈作用范围，别踩自己的雷
       ctx.strokeStyle = 'rgba(255,47,79,' + (.18 * bl).toFixed(2) + ')'; ctx.lineWidth = 1;
       ctx.beginPath(); ctx.arc(x, y, mn.r * .42, 0, TAU); ctx.stroke();
     }
   }
   // 回旋刃：转着的绿环
-  for (const dc of G.discs) {
+  if(!yard)for (const dc of G.discs) {
     const x = dc.x - G.cam.x, y = dc.y - G.cam.y;
     orb(x, y, 13, 'rgba(124,255,79,.4)');
     ctx.save(); ctx.translate(x, y); ctx.rotate(dc.spin);
@@ -10442,7 +11260,7 @@ function render() {
 
   // 敌人
   for (const m of G.mobs) {
-    if (isBoss(m)) { drawBoss(m); continue; }
+    if (isBoss(m)) { drawBoss(m,yard); continue; }
     const x = m.x - G.cam.x, y = m.y - G.cam.y;
     if (x < -30 || y < -30 || x > VW + 30 || y > VH + 30) continue;
     orb(x, y, m.r * 2.5, m.type === 'rusher' ? 'rgba(255,46,166,.24)' : m.type === 'drone' ? 'rgba(164,92,255,.24)' : 'rgba(255,140,50,.24)');
@@ -10451,6 +11269,7 @@ function render() {
     if (m.elite) orb(x, y, m.r * 3.4, 'rgba(255,214,64,.42)');
     const fly = m.type === 'drone';
     const hov = fly ? -3 - Math.sin(G.t * 3 + m.phase) * 1.6 : 0;
+    if(!yard){
     if (!fly) {                                        // 地面单位的投影：让它们踩在地上
       ctx.globalAlpha = .3; ctx.fillStyle = '#000';
       ctx.beginPath(); ctx.ellipse(x, y + m.r * .8, m.r * 1.1, m.r * .45, 0, 0, TAU); ctx.fill();
@@ -10461,6 +11280,7 @@ function render() {
       ctx.globalAlpha = 1;
     }
     drawMob(m, x, y + hov);
+    }
     if (m.elite) {
       const ey = y + hov, r = m.r + 7;
       // 环染成【词缀】的颜色。词缀看不出来的话，「那只精英是什么货色」
@@ -10565,6 +11385,7 @@ function render() {
   for (const b of G.bullets) {
     const x = b.x - G.cam.x, y = b.y - G.cam.y;
     const col = b.crit ? '255,224,102' : (b.col || '69,240,255');
+    if (yard && b.nade) continue;
     if (b.nade) {                                      // 榴弹：抛出去的一颗球，地上有影子，引信在闪
       const k = b.life0 ? clamp(1 - b.life / b.life0, 0, 1) : .5;
       const h = Math.sin(k * Math.PI) * 10;            // 抛物线的高度 —— 读得出它是越过前排落下去的
@@ -10602,7 +11423,7 @@ function render() {
   }
 
   // 宠物：画在玩家之前，所以它在身后
-  if (G.pet && SPR[PET[G.pet.id].spr]) {
+  if (!yard && G.pet && SPR[PET[G.pet.id].spr]) {
     const pt = G.pet, x = pt.x - G.cam.x, y = pt.y - G.cam.y;
     const fr = frame(SPR[PET[pt.id].spr], pt.ph);
     ctx.globalAlpha = .3; ctx.fillStyle = '#000';
@@ -10624,6 +11445,7 @@ function render() {
       ctx.beginPath(); ctx.moveTo((P.x - G.cam.x) | 0, (P.y - G.cam.y) | 0); ctx.lineTo(x | 0, y | 0); ctx.stroke();
     }
     orb(x, y, e.fx > 0 ? 11 : 7, 'rgba(69,240,255,' + (e.fx > 0 ? .5 : .22) + ')');
+    if(yard)continue;
     const fr = frame(SPR.escort, G.t * 9 + e.a);
     blit(fr, x, y, 0, e.fx > 0 ? 1.15 : 1);
   }
@@ -10645,7 +11467,7 @@ function render() {
     ctx.strokeStyle = SKIN.trail + '4d'; ctx.lineWidth = 1;
     ctx.beginPath(); ctx.ellipse(x, y, 10, 5, 0, 0, TAU); ctx.stroke();
     if (P.inv > 0 && ((G.t * 20) | 0) % 2) { /* 受击闪烁 */ }
-    else {
+    else if(!yard) {
       ctx.globalAlpha = .32; ctx.fillStyle = '#000';
       ctx.beginPath(); ctx.ellipse(x, y + 9, 8, 3.2, 0, 0, TAU); ctx.fill();
       ctx.globalAlpha = 1;
@@ -10713,11 +11535,25 @@ function render() {
   }
 
   drawNums();                                          // 伤害数字压在粒子上面，泛光之前画（泛光会把它洗亮一点，正好）
-  drawOffscreenMarkers();
+  if(yard){
+    yardLens.composite(cv);
+    ctx.clearRect(-(ox|0),-(oy|0),VW,VH);
+    // Anchor labels at the projected pile, keeping glyphs crisp in screen space.
+    for(const p of PROPS){
+      if(p.k!=='pile'||underRoof(p))continue;
+      const dx=p.x-G.cam.x+(ox|0)-VW/2,dy=p.y-G.cam.y+(oy|0)-VH/2;
+      if(Math.abs(dx)>VW/2+40||Math.abs(dy)>VH/2+40)continue;
+      const scale=yardLens.zoom/(1-yardLens.k*dy);
+      drawPile(p,Math.round(VW/2+(dx+yardLens.slant*dy)*scale)-(ox|0),
+        Math.round(VH/2+dy*scale)-(oy|0),true);
+    }
+  }
+  drawOffscreenMarkers(yard?yardLens:null);
 
   // 准心拿掉了：全自动瞄准之后鼠标只管菜单
 
   ctx.restore();
+  drawCachePrompt(yard?yardLens:null,ox|0,oy|0);
   drawMinimap();
 
   // ---- bloom ----
@@ -10837,8 +11673,11 @@ function syncTags() {
     e.classList.toggle('timed', !!d.timed);
     if (d.timed) e.textContent = Math.ceil(OPENING_TIME - d.t) + '秒 · ' + info.tag + (d.kind === 'rush' ? ' + 吸附' : '');
     e.style.color = info.c;
-    const left = (d.x - G.cam.x) / VW * 100;
-    const top = (d.y - G.cam.y - (d.timed ? 16 : 9)) / VH * 100;
+    const dx=d.x-G.cam.x-VW/2,dy=d.y-G.cam.y-VH/2;
+    const lens=yardView.hidden?null:yardLens;
+    const scale=lens?lens.zoom/(1-lens.k*dy):1;
+    const left=50+(dx+(lens?.slant||0)*dy)*scale/VW*100;
+    const top=50+(dy*scale-(lens?18:d.timed?16:9))/VH*100;
     e.style.left = d.timed ? 'clamp(76px,' + left + '%,100% - 76px)' : left + '%';
     e.style.top = d.timed ? 'max(28px,' + top + '%)' : top + '%';
   }
@@ -11046,6 +11885,7 @@ function start(seedOverride, rs, practice=false,lampTrip=false) {
     Object.assign(G, rs.G);
     G.saveId = rs.saveId || G.saveId;                      // 续哪份就写回哪份，别另开一个槽
     Object.assign(P, rs.P, { vx: 0, vy: 0, dashT: 0, inv: 1.2 });   // 刚续上给一秒多无敌，别一落地就挨打
+    pushOutStruct(P,P.r);
     if (!P.wtier || P.wtier.length !== P.owned.length) P.wtier = P.owned.map(() => 1);   // 加品阶之前的存档
     RNG.fx.s = rs.rng[0]; RNG.wave.s = rs.rng[1]; RNG.card.s = rs.rng[2];
     // 撤离前存于回收站，续玩保留原货架和专精。
@@ -11206,6 +12046,7 @@ function gameOver(won) {
         + '%' + (reason === 'core' ? ' · 核心失守 −30%' : '') + '）'
     + (G.liftBonus ? ' · 含守梯奖励 +' + G.liftBonus : '')
     + (cargoText() ? ' · 原料 '+cargoText() : '')
+    + (pileSummary()?' · '+pileSummary():'')
     + (loot.length ? ' · 零件 ' + loot.join(' ') : '')
     + (bank.got.length ? ' · 解锁：' + bank.got.map(m => m.n).join('、') : '');
   syncProf();
@@ -11261,7 +12102,7 @@ function howToHTML() {
     '<div class="honly-kb">' + dl([
       ['W A S D', '移动'],
       ['空格', '冲刺 —— 冲的那一下打不到你'],
-      ['E', '站在箱子边按住，搜刮物资'],
+      ['E', '按住搜刮，箱边站定也能开箱'],
       ['F / G / H / J', '吃 / 喝 / 抗辐 / 医疗'],
       ['P', '暂停。暂停里能看这一局的构筑、货箱、敌人图鉴'],
     ]) + '<p><b>不用瞄准、不用按开火</b>：带着的每一把枪自己找射程里最近的敌人打，你只管走位和冲刺。</p>'
@@ -11510,16 +12351,16 @@ function syncAvenue(b,d) {
   const doors = el('avenueDoors');
   if (!doors) return;
   doors.innerHTML = AVENUE.map(([id,job,col],i)=>{
-    const built = i<3 || b[id];
+    const built = i<(b.sites??3) || b[id];
     const on = b.people.filter(p=>p.job===job && p.energy>=12).length;
     const label = !built?'＋ 待建':job===-1?residents()+' 人居住':on?on+' 人上岗':'待排班';
-    return `<button data-door="${id}" aria-pressed="${frontDoor===id}" style="--neon:${built?col:'#8197b8'}"><b>${doorName(id,b)}</b><small>${label}</small></button>`;
+    return `<button ${b.opening!=null?'disabled':''} data-door="${id}" aria-pressed="${frontDoor===id}" style="--neon:${built?col:'#8197b8'}"><b>${doorName(id,b)}</b><small>${label}</small></button>`;
   }).join('');
   const panel = el('doorPanel');
   panel.hidden = !frontDoor;
   if (!frontDoor) return;
   const id = frontDoor, idx = AVENUE.findIndex(a=>a[0]===id), job = AVENUE[idx][1];
-  const built = idx<3 || b[id], goal = PROJECTS[id] && projectGoal(id);
+  const built = idx<(b.sites??3) || b[id], goal = PROJECTS[id] && projectGoal(id);
   const workers = b.people.flatMap((p,i)=>p.job===job?[PEOPLE[i].name+(p.energy<12?'（休息）':'')]:[]);
   const stats = [
     '翻修 '+d.restored+' 台 · 清洁 '+(d.repairs-d.restored)+' 台 · 收入 '+d.repairIncome,
@@ -11536,7 +12377,7 @@ function syncAvenue(b,d) {
   const policy = [null,'streetlight',null,null,'sellFood',null,null,'outfit'][job];
   const toggle = {streetlight:'优先点灯',sellFood:'外卖余饭',outfit:'优先自用'};
   const staffing = b.people.map((p,i)=>p.job===job?'':`<option value="${i}">${PEOPLE[i].name} · ${DUTIES[p.job]||'休息'} · 体力 ${p.energy}</option>`).join('');
-  const options = job===2 ? PRICES.map((v,i)=>`<button data-rate="${i}" aria-pressed="${b.price===i}">${['惠民','常价','高价'][i]} ${v}</button>`).join('') :
+  const options = job===2 ? rateCards(b,'rate') :
     (policy ? `<button data-toggle-door="${policy}" aria-pressed="${b[policy]===true}">${b[policy]?'✓ ':''}${toggle[policy]}</button>`:'')+
     (material ? `<button data-source-door="${material}" aria-pressed="${b.focus===material}">${b.focus===material?'✓ 优先':'搜刮'}${SUPPLIES[material][0]} · 存 ${b.supplies[material]}</button>`:'');
   panel.innerHTML = `<header><b>${doorName(id,b)} ${b[id]?'Lv.'+b[id]:''}</b>
@@ -11545,11 +12386,12 @@ function syncAvenue(b,d) {
     <button data-shift="-1" aria-label="减员" ${!workers.length?'disabled':''}>−</button>
     <b>${workers.length}</b><button data-shift="1" aria-label="增员" ${b.people.every(p=>p.job>=0)?'disabled':''}>＋</button></div>
     ${staffing?`<select data-transfer aria-label="调入居民"><option value="">调入居民 · 选择街坊</option>${staffing}</select>`:''}
-    <p>${stats[job]}</p><div class="doorPolicy">${options}</div>`:built?`<p>居民 ${residents()} 人 · 平均心情 ${meanMood(b.people)} · 缺餐 ${d.missing} 人</p>`:''}
-    ${goal?`<p>${projectText(goal)}</p>`:''}
+    <p>${stats[job]}</p>${policy?'<p>'+policyInfo(b,d,policy).effect+'</p>':''}<div class="doorPolicy">${options}</div>`:built?`<p>居民 ${residents()} 人 · 平均心情 ${meanMood(b.people)} · 缺餐 ${d.missing} 人</p>`:''}
+    ${goal?`<p>${projectVerb(b,id)}${goal.label} · ${projectBenefit(id,b)}</p>
+      <p>废钢 ${goal.cash}/${goal.steel} · ${goal.mat} ${goal.count}/${goal.need} · ${goal.ready?'已备齐':'材料未齐'}</p>`:PROJECTS[id]?'<p>✓ 已满级</p>':''}
     <footer>${built?'<button data-roster>居民排班</button>':''}
     ${duty?'<button data-business>经营设置</button>':''}
-    ${goal?'<button data-construct>'+(goal.ready?(b[id]?'升级':'建造'):'追踪建材')+'</button>':''}</footer>`;
+    ${goal?'<button data-construct>'+(projectVerb(b,id)+'详情 · 追踪工程 ›')+'</button>':''}</footer>`;
 }
 el('doorPanel').addEventListener('change',e=>{
   const sel = e.target;
@@ -11586,10 +12428,6 @@ el('blockStreet').addEventListener('click',e=>{
   }
   if ('construct' in k) {
     el('district').querySelector('[data-plan="'+frontDoor+'"]').click();
-    if (projectGoal()?.ready && !el('district').querySelector('[data-build]').disabled) {
-      el('district').querySelector('[data-build]').click();
-      return;
-    }
   }
   const tab = 'construct' in k?'build':'roster' in k?'people':'work';
   el('district').querySelector('[data-town="'+tab+'"]').click();
@@ -11598,6 +12436,80 @@ el('blockStreet').addEventListener('click',e=>{
     tab==='build'?el('district').querySelector('.project'):el('district').querySelector('.shiftGuide');
   target?.scrollIntoView({block:'center',behavior:REDUCE?'auto':'smooth'});
 });
+function drawTradingStreet(s){
+  const c=el('shiftStreet').getContext('2d'),t=s.time,b=PROF.block;
+  const left=Math.round(s.x);
+  c.imageSmoothingEnabled=false;
+  c.drawImage(el('avenueView'),left,0,240,130,0,0,240,130);
+  const rect=(x,y,w,h,color)=>{c.fillStyle=color;c.fillRect(Math.round(x),Math.round(y),w,h);};
+  const label=(x,y,text,color)=>{
+    c.font='bold 8px system-ui';c.textAlign='center';
+    const w=Math.ceil(c.measureText(text).width/2)+3;
+    rect(x-w,y-9,2*w,12,'#061124ef');rect(x-w,y+2,2*w,1,color);
+    c.fillStyle=color;c.fillText(text,Math.round(x),Math.round(y));
+  };
+  c.save();c.translate(-left,0);
+  const dusk=clamp((t-40)/16,0,1);
+  rect(0,0,612,130,'rgba(255,173,92,'+(.13*(1-dusk))+')');
+  rect(0,0,612,130,'rgba(14,9,60,'+(.24*dusk)+')');
+  AVENUE.forEach(([id,job,col],i)=>{
+    if(i>=(b.sites??3)&&!b[id])return;
+    const x=avenueX(i);
+    label(x,16,doorName(id,b),col);
+    if(job>=0&&t<56){
+      const staff=b.people.flatMap((p,k)=>p.job===job&&canWork(p)?[PEOPLE[k].name]:[]);
+      if(staff.length){
+        const text=staff.length>1?staff[0]+'等'+staff.length+'人':staff[0];
+        label(x,29,text+(s.working[job]?' · '+DUTIES[job]:' · 待工'),s.working[job]?'#a9ffe9':'#ffbf86');
+      }
+    }
+    if(s.d.light&&dusk){
+      const glow=c.createRadialGradient(x-30,65,0,x-30,65,19);
+      glow.addColorStop(0,'#ffd460bc');glow.addColorStop(1,'#ff942000');
+      c.globalAlpha=dusk;rect(x-49,46,38,38,glow);rect(x-32,64,5,2,'#fff2a0');c.globalAlpha=1;
+    }
+  });
+  function guest(x,y,i,dir,bag){
+    const step=REDUCE?0:Math.floor(t*8+i)%4;
+    c.save();c.translate(Math.round(x),Math.round(y));c.scale(dir,1);
+    rect(-6,-1,12,2,'#03061c');
+    c.drawImage(neighborArt((i+5)%8,step),-8,-20);
+    const color=['#ffd158','#fe71bd','#69e2fa','#ba91ff'][i%4];
+    rect(-6,-20,12,3,color);rect(-6,-17,15,1,'#182746');
+    rect(-7,-10,4,7,color);
+    if(bag){rect(5,-6,5,6,'#ffd590');rect(6,-7,3,1,'#fff1cb');}
+    c.restore();
+  }
+  // 路过的行人不计入交易。顾客走到相应店门、进店停留，付款后提袋离开。
+  if(!REDUCE&&t<57){
+    for(let i=0;i<4;i++){
+      const x=(t*18+i*170)%680-30;
+      guest(i%2?612-x:x,124-i%2*6,i+2,i%2?-1:1,false);
+    }
+  }
+  s.events.forEach((e,i)=>{
+    const a=t-e.at;
+    if(a< -9||a>7)return;
+    const x=avenueX(e.plot),door=x+([15,15,0,12,0,14,0,0,15][e.plot]);
+    if(e.amount){
+      const dir=door>300?1:-1;
+      if(a>=-2&&a<.6){
+        rect(door-5,79,10,16,'#ffe4a3');rect(door-4,80,8,14,'#9b5364');
+        rect(door-2,84,5,5,'#ffe1a6');rect(door-3,89,7,5,'#334176');
+      }else{
+        const pos=a<0?a+2:a-.6;
+        guest(door+dir*(REDUCE?0:Math.sign(pos)*Math.max(0,Math.abs(pos)-1)*32),95+Math.min(1,Math.abs(pos))*16,i,dir,a>0);
+      }
+    }
+    if(a>=0&&a<2.8)label(x,45-(REDUCE?0:a*4),e.amount?'+'+e.amount+' 废钢':e.label,'#ffe293');
+  });
+  if(t>=20&&t<42){
+    guest(left+34,114,4,1,false);
+    label(left+34,87,s.tip?'谢谢！':'问路','#7cfff1');
+  }
+  c.restore();
+}
+
 function drawAvenue(sky,t) {
   const cv = el('avenueView'), c = cv.getContext('2d'), b = PROF.block;
   const w = cv.width, y = HQ_GY;
@@ -11679,7 +12591,7 @@ function drawAvenue(sky,t) {
         R(u+Math.sin(a*.5)*2+a*.22,h-14-a,4+Math.floor(a/5),3,'#a6c7ed55');
       }
     };
-    if(!lv && i>=3){
+    if(!lv && i>=(b.sites??3)){
       for(let a=-26;a<28;a+=8){
         const h=82+Math.round(Math.sin(a+i)*2);
         R(a,h,7,96-h,'#23334b');R(a,h,7,1,steel);R(a+1,h,1,96-h,iron);
@@ -11805,22 +12717,22 @@ function drawAvenue(sky,t) {
       }
       neon(-6,top-4,['###...###','#########','#########','..#####..','..#####..','..#####..','..#####..'],col);
     }
-    if(i<3||lv){
+    if(i<(b.sites??3)||lv){
       for(let k=0;k<5;k++)R(-17+Math.sin(k+t*2)*4,98+2*k,33-3*k,1,col+(lit?'47':'22'));
       if(lit)bloom(-4,92,18,col,.17);
       if(frontDoor===id)R(-23,104,46,1,col);
     }
-    if(b.light||i%3===0){
+    if(b.light||i%3===0||trading?.d.light){
       R(-33,63,2,34,iron);R(-34,62,7,3,ink);R(-33,63,5,2,warm);
       bloom(-31,65,13,warm,.5);
     }
     c.restore();
   });
   // 按当前排班走到门口，换岗从当前位置继续走，体力不足回宿舍。
-  const dt = clamp(t-(walkers.last??t),0,.1);
+  const dt = clamp(t-(walkers.last??t),0,trading?.speed*.1||.1);
   walkers.last=t;
   b.people.forEach((p,i)=>{
-    const job = p.energy<12?-1:p.job;
+    const job = p.energy<12||trading?.time>=56?-1:p.job;
     const dest = AVENUE.findIndex(a=>a[1]===job);
     const origin = b.home?avenueX(3):avenueX(1);
     const u = walkers[i] ??= {x:origin+i*6,flip:false};
@@ -11842,7 +12754,7 @@ function drawAvenue(sky,t) {
     c.drawImage(sprite,-Math.round(sprite.width/2),-sprite.height);
     rect(-4,-sprite.height-3,8,3,ink);
     rect(-3,-sprite.height-2,6,1,job<0?'#a7afce':AVENUE[dest][2]);
-    if(!moving && job>=0) {
+    if(!moving && job>=0 && (!trading||trading.working[job])) {
       const hand = -6+Math.sin(t*5+i);
       const color = AVENUE[dest][2];
       rect(3,hand,4,3,color);
@@ -12039,7 +12951,7 @@ function drawView() {
   for (let i = 0; i < 70; i++) { const rx = (i * 37 + t * 40) % W, ry = (i * 53 + t * 210) % (GY + 30); g.fillRect(rx | 0, ry | 0, 1, 4); }
 
   const district = PROF.block;
-  if (HQSEC==='prep' && SPR) drawAvenue(cv,t);
+  if ((HQSEC==='prep'||trading) && SPR) drawAvenue(cv,trading?trading.time:t);
   if(district.stage) for(let j=0;j<district.stage*9;j++) {
     const x=100+j*8, y=17+Math.sin(j*.54)*4;
     R(x,y,8,1,'#537292'); R(x+2,y+1,3,4,['#ffe390','#6cecef','#ff77ac'][j%3]);
@@ -12554,11 +13466,13 @@ function syncHQ() {
     const pips = b.lv.map((_, i) => `<i class="${i < lv ? 'on' : ''}"></i>`).join('');
     return `<div class="hqi${nx ? '' : ' max'}" data-hq="${id}">
       <div class="t"><span class="nm">${b.n}<span class="lvp">${pips}</span></span>
-      <span class="pr">${nx ? nx.c+' 废钢' : '已满级'}</span></div>
-      <span class="ds">${b.d}</span>
-      ${nx ? `<span class="nx">${nx.t} · ${g.mat} ${g.count}/${g.need} · 战斗掉落：${buildSource(g.pk)}</span>
-      <div class="baseActions"><button data-track-hq="${id}" aria-pressed="${PROF.block.plan===id}">${PROF.block.plan===id?'正在追踪':'追踪建材'}</button>
-      <button data-buy-hq="${id}" ${!afford || (DAY&&!DAY.done)?'disabled':''}>${DAY&&!DAY.done?'先处理议价':afford?'建造 / 升级':projectText(g).split(' · ')[1]}</button></div>` : ''}
+      <span class="pr">${nx ? lv?'Lv.'+lv+' → '+(lv+1):'未建':'已满级'}</span></div>
+      ${nx ? `<span class="nx">${lv?'升级':'建造'}后 · ${nx.t}</span>
+      <span class="ds">废钢 ${g.cash}/${g.steel} · ${g.cash>=g.steel?'✓ 已备齐':'还差 '+(g.steel-g.cash)}</span>
+      <span class="ds">${g.mat} ${g.count}/${g.need} · ${g.count>=g.need?'✓ 已备齐':'还差 '+(g.need-g.count)}</span>
+      ${g.count<g.need?'<small>搜刮目标 · '+buildSource(g.pk)+'</small>':''}
+      <div class="baseActions"><button data-track-hq="${id}" aria-pressed="${PROF.block.plan===id}">${PROF.block.plan===id?'已追踪 · 查看':'追踪建材'}</button>
+      <button data-buy-hq="${id}" ${!afford || (DAY&&!DAY.done)?'disabled':''}>${DAY&&!DAY.done?'先处理议价':(afford?'确认':'备齐后可')+(lv?'升级':'建造')}</button></div>` : '<span class="ds">'+b.lv[lv-1].t+'</span>'}
     </div>`;
   }).join('');
   // 街景负责定位，追踪和升级使用独立按钮。
@@ -12636,6 +13550,7 @@ function togglePity(id) {
 function showHQ(on) {
   const b = el('hqBox');
   if (!b) return;
+  if(on&&PROF.block.opening!=null)el('avenueScroll').scrollLeft=0;
   if (on) el('hqTownTitle').textContent='据 点 '+townId;
   if (on) { const gone = syncOrders(); DAY = null; syncHQ(); syncProf(); syncHQSurvival(); syncPity(); syncPet(); syncStore(); syncOrd(gone); syncKit(); syncDeal(); const c = el('hqChain'); if (c) c.innerHTML = chainText(); }
   else { stopStore(); stopView(); }                    // 关了据点就别让那个 rAF 循环一直跑
@@ -12737,7 +13652,7 @@ const GUIDE_STEPS = [
   {
     t: '搜刮、补给与生存',
     h: '<ul><li>场地里的<b>箱子</b>可以搜刮，拿到口粮、净水、废钢、零件</li><li>饱食、水分、辐射会持续影响状态，记得及时补给</li><li>波间可以进<b>工作台/回收站</b>制作补给、购买战斗物品</li></ul>',
-    tip: isTouch ? '站在箱子旁停稳即可搜刮，HUD 生存条可点击使用补给。' : '站在箱子边按 E 搜刮，F/G/H/J 可快速使用补给。'
+    tip: isTouch ? '站在箱子旁停稳即可搜刮，HUD 生存条可点击使用补给。' : '箱边站定 1.2 秒或按住 E 搜刮，F/G/H/J 可快速使用补给。'
   },
   {
     t: '升级、武器与据点',
@@ -12800,6 +13715,7 @@ el('hqBack').onclick = el('hqBack2').onclick = () => {
 // 玩家看完委托、选好起手，再点「出发搜刮」才真的开局。
 /* ---- 存档列表 ---- */
 function enterTown(id){
+  lastBuild=null;
   lastShift=null;
   openStage=-1;
   const changed=id!==townId || !Store.getItem(townKey(PROF_KEY,id));
@@ -12839,9 +13755,9 @@ function syncSaves() {
     const p=loadProf(id), b=p.block;
     const list=loadSaves(id).sort((a,b)=>b.at-a.at);
     return '<section data-town-slot="'+id+'"><div class="srow2"><button class="si" data-profile="'+id+'">'
-      +'<span class="top"><b>据点 '+id+' · '+TOWN_NAMES[b.stage|0]+'</b><small>'+(id===townId?'上次游玩':'继续经营')+'</small></span>'
-      +'<span>第 '+(b.day|0)+' 天 · '+(p.scrap|0)+' 废钢 · '+(b.people?.length||3+(b.home|0))+' 人</span></button></div>'
-      +list.map(battleRow).join('')+'</section>';
+      +'<span class="top"><b>据点 '+id+' · '+(b.opening==null?TOWN_NAMES[b.stage|0]:b.sites?'开荒中':'未开发空地')+'</b><small>'+(b.business?'继续营业':id===townId?'上次游玩':'继续经营')+'</small></span>'
+      +'<span>第 '+(b.day|0)+' 天 · '+(p.scrap|0)+' 废钢 · '+(b.people?.length??(3+(b.home|0)))+' 人</span></button></div>'
+      +(b.business?'<small>打烊后可续玩战斗</small>':list.map(battleRow).join(''))+'</section>';
   }).join('');
 }
 function openSaves() {
@@ -12898,6 +13814,7 @@ function openLaunchHQ() {
   const b = el('hqLaunch'); if (b) b.hidden = false;
   el('over').classList.remove('show');                    // 从结算屏重开时别让结算页盖在据点上
   showHQ(true);
+  if(PROF.block.business)openBusiness();
   try { applyTopSafe(); } catch (e) {}
   const box = el('hqBox'); if (box) box.scrollTop = 0;
 }
@@ -12905,15 +13822,11 @@ el('district').onchange = e => { if (e.target.matches('select[data-person]')) ma
 el('district').onclick = e => {
   const btn = e.target.closest('button,input');
   if (!btn) return;
+  const key=btn.dataset;
   manageBlock(btn);
-  if (btn.hasAttribute('data-day') && !btn.disabled) {
-    const run = el('runBlock');
-    run.classList.add('booked');
-    const msg = document.createElement('span');
-    msg.textContent = PROF.block.last;
-    msg.className = 'receipt';
-    run.parentNode.prepend(msg);
-    setTimeout(()=>msg.remove(),3500);
+  if((key.plan&&blockTab==='build')||'projectLink' in key||key.build){
+    const item=el('district').querySelector(key.build&&lastBuild?'.builtNotice':'.project');
+    item?.scrollIntoView({block:'center'});
   }
 };
 el('hqLaunch').onclick = () => launchSortie(false);
@@ -12938,10 +13851,22 @@ function launchSortie(practice,lampTrip=false) {
   cv.addEventListener('pointerleave', () => { VIEW.hover = null; });
 }
 el('hqRefine').onclick = () => { refine(1); syncHQ(); const c = el('hqChain'); if (c) c.innerHTML = chainText(); };
+function openConstruction(){
+  blockTab='build';
+  syncHQSec('prep');
+  el('district').querySelector('.projects').scrollIntoView({block:'center'});
+}
+el('toNeighborhood').onclick=openConstruction;
 el('hqBuild').onclick = e => {
   const btn = e.target.closest('button');
   if (!btn) return;
   if (btn.dataset.trackHq) {
+    lastBuild=null;
+    if(PROF.block.plan===btn.dataset.trackHq){
+      openConstruction();
+      el('district').querySelector('.project').scrollIntoView({block:'center'});
+      return;
+    }
     PROF.block.plan = btn.dataset.trackHq;
     saveProf(); syncHQ(); syncStore();
   } else if (btn.dataset.buyHq) buildBase(btn.dataset.buyHq);
@@ -13077,6 +14002,7 @@ try { applyTopSafe(); } catch (e) {}
 /* ================= 主循环 ================= */
 let last = performance.now();
 function loop(now) {
+  if(trading)tickBusiness();
   let dt = (now - last) / 1000; last = now;
   if (dt > .05) dt = .05;
 
@@ -13161,7 +14087,7 @@ window.NS = { G, get P() { return P; }, start, saveRun, loadRun, clearRun, syncC
   hurtMob, hurtPlayer, blowUp, killMob, waveSpawn, isBoss, TIPS, BOSS_AT, bossOf, waveLeft, syncWave,
   AFFIX, AFFIX_IDS,
   CACHE_T, useItem, lootCache, WORKBENCH, benchCan, benchMake, syncBench, openBench, closeBench, makeCore, stormOf,
-  PROPS, keys, updateSearch, endRun, STORM, SAVES_KEY, loadSaves, putSaves, openSaves, syncSaves,
+  STRUCTS, PROPS, keys, updateSearch, endRun, STORM, SAVES_KEY, loadSaves, putSaves, openSaves, syncSaves,
   fireBeam, fireMine, fireDisc, MINE_MAX, railBeam, throwDisc,
   HQ, HQ_IDS, hqLv, hqNext, buyHQ, refine, refineRate, REFINE_RATE,
   PART, PART_IDS, PART_OF, market, rollMarket, mktMul, priceBand,

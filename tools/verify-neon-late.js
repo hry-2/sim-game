@@ -94,7 +94,13 @@ async function main() {
     await page.evaluate(() => {
       const { PROF, G, start, setMode, loadProf, spawn, killMob } = NS;
       const ok = (v, msg) => { if (!v) throw Error(msg); };
-      const click = selector => document.querySelector(selector).click();
+      const click = selector => {
+        document.querySelector(selector).click();
+        if(selector==='#runBlock'){
+          document.querySelector('#shiftFinish').click();
+          document.querySelector('#shiftClose').click();
+        }
+      };
       setMode('free');
       Object.assign(PROF, { scrap: 0, parts: {}, fame: 60 });
       click('#retryBtn');
@@ -320,10 +326,60 @@ async function main() {
       }
       for(const mode of ['weekly','daily']){
         setMode(mode);start(77);
-        want(NS.ARENA_I===0 && !NS.PROPS.some(p=>p.local),'固定挑战地图隔离');
+        want(NS.ARENA_I===0 && !NS.PROPS.some(p=>p.local||p.k==='pile'),'固定挑战地图隔离');
         lootCache(NS.PROPS.find(p=>p.k==='cache'));
         want(!NS.P.cargo,'固定挑战原料隔离');
       }
+    });
+    await page.evaluate(()=>{
+      const {G,PROF,start,keys,updateSearch,render,PROPS}=NS;
+      const check=(ok,msg)=>{if(!ok)throw Error(msg)};
+      const click=id=>document.querySelector(id).click();
+      NS.setMode('free');
+      for(const key of ['repair','fuel','room','grow','food','fabric']){
+        PROF.block.focus=key;
+        for(const seed of [6,11,16,19,77]){
+          start(seed);
+          check(PROPS.filter(p=>p.k==='pile').length===3,'三种回收点 '+key+seed);
+        }
+      }
+      const supply=PROF.block.supplies.fabric;
+      const move=p=>{
+        Object.assign(NS.P,{x:p.x,y:p.y,vx:0,vy:0});
+        keys.KeyE=true;
+      };
+      for(const p of PROPS.filter(p=>p.k==='pile')){
+        move(p);render();
+        const cash=G.scrap;
+        updateSearch(.5);
+        check(G.scrap===cash+5,'快速拾取');
+        NS.P.x+=40;updateSearch(.1);move(p);
+        updateSearch(.5);
+        check(G.scrap===cash+5,'快速拾取不可重复');
+        updateSearch(1.2);
+        check(G.state==='salvage','翻找暗格');
+        const time=G.t;NS.update(.5);check(G.t===time,'翻找暂停战斗');
+        click('#pileScan');click('[data-pick="0"]');
+        check(document.querySelector('#pileScan').disabled,'只能扫描一次');
+        click('#pileLeave');
+        updateSearch(2);check(G.state==='play','离开后不重复弹出');
+        NS.P.x+=40;updateSearch(.1);move(p);updateSearch(2);
+        check(document.querySelector('#pileScan').disabled,'扫描状态保留');
+        click('[data-pick="1"]');click('[data-pick="1"]');
+        check(document.querySelector('#pilePack').disabled,'取消选择');
+        click('[data-pick="0"]');click('[data-pick="3"]');click('#pilePack');
+        check(G.state==='play'&&NS.P.pileRecords[p.id].packed,'成功装包');
+      }
+      check(NS.P.setBonus&&NS.P.cargo.fabric>=3&&PROF.block.supplies.fabric===supply,'原料待入库');
+      NS.saveRun();start(null,NS.loadRun());
+      const qty=NS.P.cargo.fabric;
+      for(const p of PROPS.filter(p=>p.k==='pile')){
+        move(p);updateSearch(2);check(G.state==='play','续玩不可重复回收');
+      }
+      keys.KeyE=false;
+      NS.endRun();
+      check(PROF.block.supplies.fabric===supply+qty,'回收奖励正确返程');
+      check(document.querySelector('#overGain').textContent.includes('装包 6 件'),'回收明细');
     });
     // 新档只点任务给出的操作，不预置任何资源。中途刷新验证接续。
     const fresh=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
@@ -331,6 +387,57 @@ async function main() {
     fresh.setDefaultTimeout(5000);
     await fresh.goto(page.url(),{waitUntil:'domcontentloaded'});
     await fresh.click('#startBtn');
+    async function practiceRun(){
+      await fresh.evaluate(()=>{
+        const {G,update,takeUpgrade}=NS;
+        if(!G.practice)throw Error('练习未启动');
+        for(let j=0;j<900&&G.phase!=='shop';j++){
+          if(G.state==='levelup')takeUpgrade(G.offer[0]);else update(1/60);
+        }
+        if(G.phase!=='shop'||!G.loot.cap)throw Error('练习未带回电容');
+      });
+      assert.ok(await fresh.isVisible('#lessonShop'));
+      await fresh.click('#goalReturn');
+      await fresh.click('#goalReturn');
+      assert.ok(await fresh.isVisible('#lessonOver'));
+      await fresh.click('#retryBtn');
+    }
+    const next=fresh.locator('.lessonBody button');
+    const progress=()=>fresh.evaluate(()=>{
+      const {PROF:p}=NS,b=p.block;
+      return [b.sites,b.people.length,b.day,b.opening];
+    });
+    assert.deepEqual(await progress(),[0,0,1,0]);
+    assert.ok(await fresh.evaluate(()=>{
+      const p=NS.PROF,b=p.block;
+      return !p.scrap&&!p.fame&&!p.ingot&&!b.meals&&!b.stock&&!b.veg&&!Object.values(b.supplies).some(Boolean)
+        &&!Object.keys(p.parts).length&&!document.querySelector('#runBlock');
+    }));
+    assert.equal(await fresh.locator('#avenueDoors button:disabled').count(),9);
+    assert.equal(await next.getAttribute('data-teach'),'launch');
+    await next.click();
+    await practiceRun();
+    const before=await fresh.evaluate(()=>[NS.PROF.scrap,NS.PROF.parts.cap]);
+    await fresh.click('[data-teach=found]');
+    assert.deepEqual(await progress(),[1,0,1,0]);
+    await fresh.reload({waitUntil:'domcontentloaded'});
+    await fresh.click('#contBtn');
+    await fresh.click('[data-profile="1"]');
+    assert.deepEqual(await progress(),[1,0,1,0]);
+    assert.deepEqual(await fresh.evaluate(()=>[NS.PROF.scrap,NS.PROF.parts.cap]),[before[0]-10,before[1]-1]);
+    await fresh.click('[data-teach=invite]');
+    assert.deepEqual(await progress(),[1,1,1,0]);
+    await fresh.click('[data-teach=post]');
+    await fresh.click('[data-teach=day]');
+    await skipDay(fresh);
+    assert.deepEqual(await progress(),[1,1,2,1]);
+    for(let i=0;i<10&&await fresh.evaluate(()=>NS.PROF.block.opening!=null);i++){
+      const k=await next.getAttribute('data-teach');
+      await next.click();
+      if(k==='launch')await practiceRun();
+    }
+    assert.deepEqual(await progress(),[3,3,2,undefined]);
+    assert.deepEqual(await fresh.evaluate(()=>NS.PROF.block.people.map(p=>p.job)),[0,1,2]);
     const level=id=>fresh.locator('[data-stage="'+id+'"]');
     const info=fresh.locator('#stageInfo');
     await level(0).click();
@@ -350,35 +457,26 @@ async function main() {
     await level(1).click();
     await fresh.click('[data-stage-go="home"]');
     await fresh.click('[data-stage-go="work"]');
-    assert.deepEqual(await fresh.evaluate(()=>[NS.PROF.block.day,NS.PROF.scrap,NS.PROF.parts,NS.PROF.block.home]),[1,0,{},0]);
+    assert.equal(await fresh.evaluate(()=>NS.PROF.block.day),2);
     await level(1).click();
-    const next=fresh.locator('.lessonBody button');
-    assert.equal(await next.getAttribute('data-teach'),'day');
-    await next.click();
+    async function skipDay(p){
+      await p.click('#shiftFinish');
+      await p.click('#shiftClose');
+    }
+    const resumeAction=await next.getAttribute('data-teach');
     await fresh.click('[data-teach=hide]');
     await fresh.reload({waitUntil:'domcontentloaded'});
     await fresh.click('#contBtn');
     await fresh.click('[data-profile="1"]');
     await fresh.click('[data-teach=resume]');
-    assert.equal(await next.getAttribute('data-teach'),'launch');
+    assert.equal(await next.getAttribute('data-teach'),resumeAction);
     for(let i=0;i<24;i++){
       const k=await next.getAttribute('data-teach');
       await next.click();
+      if(k==='day')await skipDay(fresh);
       if(k==='finish')break;
       if(k!=='launch')continue;
-      await fresh.evaluate(()=>{
-        const {G,update,takeUpgrade}=NS;
-        if(!G.practice)throw Error('练习未启动');
-        for(let j=0;j<900&&G.phase!=='shop';j++){
-          if(G.state==='levelup')takeUpgrade(G.offer[0]);else update(1/60);
-        }
-        if(G.phase!=='shop'||!G.loot.cap)throw Error('练习未带回电容');
-      });
-      assert.ok(await fresh.isVisible('#lessonShop'));
-      await fresh.click('#goalReturn');
-      await fresh.click('#goalReturn');
-      assert.ok(await fresh.isVisible('#lessonOver'));
-      await fresh.click('#retryBtn');
+      await practiceRun();
     }
     assert.ok(await fresh.evaluate(()=>{
       const b=NS.loadProf().block;
@@ -404,6 +502,10 @@ async function main() {
         if(action==='diary')break;
         const plan=b.plan;
         btn.click();
+        if(action==='day'){
+          document.querySelector('#shiftFinish').click();
+          document.querySelector('#shiftClose').click();
+        }
         if(!action.startsWith('sortie'))continue;
         if(G.practice)throw Error('主线误入练习');
         if(action==='sortie:lamp'){
@@ -436,28 +538,35 @@ async function main() {
         b.jobs=Array.from({length:8},(_,i)=>jobs.filter(j=>j===i).length);
         syncHQ();
       }
+      function advance(btn=button()){
+        btn.click();
+        if(document.querySelector('#business').open){
+          document.querySelector('#shiftFinish').click();
+          document.querySelector('#shiftClose').click();
+        }
+      }
       const tired=[{}, {meals:0,veg:0}].map(fields=>{
         setup([0,1,2,3,4,5],fields,5);
         const day=b.day,action=button().dataset.teach;
-        button().click();
+        advance();
         const recovered=b.people.every(p=>p.energy>=12);
-        button().click();
+        advance();
         return [action,recovered,b.day-day,b.streak];
       });
       setup([0,1,2,3,-1],{stage:1,inn:0,firstSupper:false});
-      document.querySelector('#runBlock').click();
+      advance(document.querySelector('#runBlock'));
       const early=[b.stage,chapter(),b.firstSupper];
-      button().click();
-      button().click();
+      advance();
+      advance();
       early.push(NS.loadProf().block.firstSupper,chapter());
       setup([0,1,3,4,5],{home:1});
       const route=[button().dataset.teach];
-      button().click();
+      advance();
       route.push(b.plan);
       PROF.parts.optic=2;
       PROF.scrap=320;
       syncHQ();
-      button().click();
+      advance();
       route.push(b.home,b.people.length,PROF.scrap,chapter());
       // 只剩厨师和种植员能上班时，不能把他们调去装灯再调回来。
       setup([0,1,2,3,4,5],{},5);
@@ -492,6 +601,7 @@ async function main() {
     await slots.goto(page.url(),{waitUntil:'domcontentloaded'});
     const openTown=async id=>{
       await slots.click('#contBtn');
+      if(id===10)assert.match(await slots.innerText('[data-profile="10"]'),/未开发空地[\s\S]*0 人/);
       await slots.click('[data-profile="'+id+'"]');
     };
     const snapshot=()=>slots.evaluate(()=>{
@@ -519,10 +629,41 @@ async function main() {
     });
     await slots.reload({waitUntil:'domcontentloaded'});
     await slots.click('#startBtn');
+    const empty=[0,{},0,1,0,0,[],0,false,0];
     const initial=[0,{},0,1,0,0,[0,1,2],0,false,0];
+    // 单独预置三人班次测结算和切档。上方开荒流程使用真实战利品。
+    const seedWorkers=async()=>{
+      assert.deepEqual(await snapshot(),empty);
+      await slots.evaluate(()=>{
+        const b=NS.PROF.block;
+        delete b.opening;
+        Object.assign(b,{sites:3,people:[0,1,2].map(job=>({job,energy:100,mood:70,practice:0})),jobs:[1,1,1,0,0,0,0,0]});
+        NS.PROF.fame=60;
+        NS.saveProf();NS.syncHQ();
+      });
+    };
+    await seedWorkers();
     assert.deepEqual(await snapshot(),initial);
     assert.equal(await slots.getAttribute('.lessonBody button','data-teach'),'day');
     await slots.click('.lessonBody button');
+    await slots.click('#shiftPause');
+    assert.deepEqual(await snapshot(),initial);
+    const paused=await slots.textContent('#shiftTime');
+    await slots.click('[data-speed="4"]');
+    await slots.waitForTimeout(350);
+    assert.equal(await slots.textContent('#shiftTime'),paused);
+    await slots.click('#shiftPause');
+    await slots.waitForFunction(()=>document.querySelector('#shiftCash').textContent==='+38');
+    assert.deepEqual(await snapshot(),initial);
+    await slots.click('#shiftPause');
+    await slots.reload({waitUntil:'domcontentloaded'});
+    await openTown(2);
+    assert.equal(await slots.textContent('#shiftPause'),'继续');
+    assert.equal(await slots.textContent('#shiftCash'),'+38');
+    await slots.click('#shiftFinish');
+    assert.match(await slots.textContent('#shiftBook'),/净收入 \+20/);
+    await slots.evaluate(()=>document.querySelector('#shiftFinish').click());
+    await slots.click('#shiftClose');
     const second=await snapshot();
     assert.ok(second[0]>0&&second[3]===2);
     await slots.reload({waitUntil:'domcontentloaded'});
@@ -539,7 +680,7 @@ async function main() {
     assert.deepEqual(await snapshot(),second);
     await slots.click('#hqBack2');
     await slots.click('#startBtn');
-    assert.deepEqual(await snapshot(),initial);
+    assert.deepEqual(await snapshot(),empty);
     for(let i=4;i<=10;i++){
       await slots.click('#hqBack2');
       await slots.click('#startBtn');
@@ -550,6 +691,7 @@ async function main() {
     assert.deepEqual(await snapshot(),returned);
     await slots.click('#hqBack2');
     await openTown(10);
+    await seedWorkers();
     assert.deepEqual(await snapshot(),initial);
     // 新档缺电容。换岗只改计划，撤销恢复原岗位，营业才结算。
     await slots.click('[data-town="people"]');
@@ -566,12 +708,103 @@ async function main() {
     await slots.click('[data-town="work"]');
     await slots.click('[data-suggest="1"]');
     await slots.click('#runBlock');
+    await slots.click('[data-speed="2"]');
+    assert.equal(await slots.getAttribute('[data-speed="2"]','aria-pressed'),'true');
+    await slots.click('[data-speed="4"]');
+    await slots.waitForSelector('#shiftClose',{timeout:20000});
+    await slots.click('#shiftClose');
     assert.deepEqual(await snapshot(),[58,{},0,2,0,0,[0,0,2],0,false,0]);
     assert.equal(await slots.locator('[data-undo-shift]').count(),0);
+    await slots.click('#runBlock');
+    await slots.click('[data-speed="4"]');
+    await slots.waitForSelector('#shiftOffer',{timeout:8000});
+    await slots.click('#shiftOffer');
+    await slots.click('#shiftPause');
+    await slots.click('[data-pan="1"]');
+    assert.equal(await slots.getAttribute('#shiftFollow','aria-pressed'),'false');
+    const expected=Number(await slots.textContent('#shiftNet'));
+    await slots.click('#shiftFinish');
+    assert.match(await slots.textContent('#shiftBook'),/小费 8/);
+    assert.equal((await snapshot())[0],58+expected);
+    await slots.click("#shiftClose");
+    // 首日停电，摊主最多卖 3 盏。常价卖 3 盏比高价卖 1 盏收入高。
+    await slots.evaluate(()=>{
+      const {PROF}=NS,b=PROF.block;
+      Object.assign(b,{day:1,stock:3,light:0,meals:0,veg:0,streetlight:false,plan:'home'});
+      b.people.forEach((p,i)=>Object.assign(p,{job:i,energy:100,mood:70}));
+      b.jobs=[1,1,1,0,0,0,0,0];
+      PROF.scrap=50; PROF.parts.cap=1; PROF.fame=60;
+      NS.syncHQ();
+    });
+    await slots.click('[data-strategy="1"]');
+    assert.equal(await slots.getAttribute('[data-price="1"]','aria-pressed'),'true');
+    assert.equal(await slots.isChecked('[data-policy="streetlight"]'),false);
+    assert.match(await slots.innerText('[data-price="1"]'),/灯款 174/);
+    assert.match(await slots.innerText('[data-price="2"]'),/灯款 78/);
+    assert.match(await slots.innerText('.businessOptions'),/预留 1 组/);
+    await slots.click('[data-strategy="0"]');
+    assert.ok(await slots.isChecked('[data-policy="streetlight"]'));
+    assert.match(await slots.innerText('[data-price="1"]'),/灯款 116/);
+    await slots.click('[data-strategy="2"]');
+    assert.equal(await slots.getAttribute('[data-price="0"]','aria-pressed'),'true');
+    await slots.click('[data-policy="garden"]');
+    assert.match(await slots.innerText('.businessOptions'),/买 3 份，花 12/);
+    assert.match(await slots.innerText('.strategyPanel'),/自定义/);
+    assert.deepEqual(await slots.evaluate(()=>{
+      const p=NS.loadProf();
+      return [p.block.price,p.block.day,p.scrap,p.parts.cap,p.block.stock,p.block.garden,p.block.sellFood];
+    }),[0,1,50,1,3,false,false]);
+    await slots.evaluate(()=>{
+      const b=NS.PROF.block;
+      Object.assign(b,{inn:1,cafe:1,tailor:1,meals:12,veg:5});
+      b.supplies.fabric=1;
+      b.people.forEach((p,i)=>p.job=[4,5,7][i]);
+      b.jobs=[0,0,0,0,1,1,0,1];
+      NS.syncHQ();
+    });
+    await slots.click('[data-strategy="1"]');
+    assert.match(await slots.innerText('.businessOptions'),/卖出 1 件/);
+    assert.match(await slots.innerText('.businessOptions'),/卖 4 份，收入 64/);
+    await slots.click('[data-strategy="2"]');
+    assert.match(await slots.innerText('.businessOptions'),/自用 1 件/);
+    assert.equal(await slots.isChecked('[data-policy="sellFood"]'),false);
+    const projected=Number((await slots.innerText('.strategyNow')).match(/净收入 ([+-]?\d+)/)[1]);
+    await slots.click('#runBlock');
+    await skipDay(slots);
+    assert.deepEqual(await slots.evaluate(()=>[NS.PROF.scrap,NS.PROF.block.day,NS.PROF.block.supplies.fabric]),[50+projected,2,0]);
+    await slots.evaluate(()=>{
+      const b=NS.PROF.block;
+      Object.assign(NS.PROF,{scrap:80,parts:{cap:1}});
+      b.home=0;
+      NS.syncHQ();
+    });
+    await slots.click('[data-door="home"]');
+    await slots.click('[data-construct]');
+    assert.equal(await slots.textContent('[data-build="home"]'),'确认建造宿舍');
+    assert.equal(await slots.evaluate(()=>NS.PROF.scrap),80);
+    await slots.click('[data-build="home"]');
+    assert.match(await slots.innerText('.builtNotice'),/消耗 80 废钢/);
+    assert.deepEqual(await slots.evaluate(()=>[NS.PROF.block.home,NS.PROF.scrap,NS.PROF.parts.cap]),[1,0,0]);
+    await slots.click('[data-visit="home"]');
+    assert.match(await slots.innerText('#doorPanel'),/升级宿舍 Lv.2/);
+    await slots.click('[data-construct]');
+    assert.ok(await slots.isDisabled('[data-build="home"]'));
+    await slots.click('[data-find-part="2"]');
+    assert.equal(await slots.evaluate(()=>NS.PROF.block.focus),'room');
+    await slots.click('[data-base-list]');
+    assert.ok(await slots.isVisible('#hqBuild'));
+    await slots.click('[data-track-hq="smelt"]');
+    await slots.click('[data-track-hq="smelt"]');
+    assert.ok(await slots.isVisible('[data-build="smelt"]'));
+    await slots.click('[data-base-list]');
+    await slots.click('#toNeighborhood');
+    await slots.click('[data-plan="farm"]');
+    await slots.click('[data-earn]');
+    assert.ok(await slots.isVisible('.shiftGuide'));
     await slots.close();
 
     assert.deepEqual(errors, []);
-    console.log('霓虹废钢线 · 独立据点、旧档续战、跨档结算、手机新手教学、等级详情与跳转、换岗预估与撤销、四章建镇主线、疲劳轮休、提前扩建、路线选择、六区搜刮、首领两阶段、技能渲染、战斗建材、基地升级、小镇晋级、居民供餐、产业联动、专精、回收站、续玩、返程结算和固定挑战检查通过');
+    console.log('霓虹废钢线 · 回收点、扫描装包、零资源开荒、招募与首日营业、街区建造、基地跳转、三种经营方案、定价和策略试算、实时营业、暂停续营、倍速打烊、指路小费、独立据点、旧档续战、跨档结算、手机新手教学、等级详情与跳转、换岗预估与撤销、四章建镇主线、疲劳轮休、提前扩建、路线选择、六区搜刮、首领两阶段、技能渲染、战斗建材、基地升级、小镇晋级、居民供餐、产业联动、专精、回收站、续玩、返程结算和固定挑战检查通过');
   } finally { await browser.close(); }
 }
 main().catch(e => { console.error(e); process.exitCode = 1; });
