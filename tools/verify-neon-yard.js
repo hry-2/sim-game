@@ -5,6 +5,7 @@ const path=require('node:path');
 const assert=require('node:assert/strict');
 
 (async()=>{
+  require("./neon-assets")();
   const options={args:['--enable-unsafe-swiftshader','--use-angle=swiftshader']};
   const browser=await chromium.launch(options).catch(()=>chromium.launch({...options,channel:'chrome'}));
   const errors=[];
