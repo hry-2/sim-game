@@ -13,6 +13,7 @@ const assert=require('node:assert/strict');
     for(const disabled of [false,true]){
       const page=await browser.newPage({viewport:{width:844,height:390},hasTouch:disabled});
       page.on('pageerror',error=>errors.push(error.message));
+      page.on('console',m=>{if(m.text().includes('GL_INVALID_VALUE'))errors.push(m.text());});
       if(disabled)await page.addInitScript(()=>{
         const get=HTMLCanvasElement.prototype.getContext;
         HTMLCanvasElement.prototype.getContext=function(kind,...args){
@@ -254,10 +255,13 @@ const assert=require('node:assert/strict');
         const before=pixels();
         boss.p2=true;
         check(pixels()!==before,'boss phase');
+        boss.hp=boss.max*.25;
+        NS.render();
+        check(!bossGauge.hidden && bossPhase.textContent==='狂暴 · 25%','boss HUD');
         NS.setArena(0,false);
         G.parts.length=G.slashes.length=G.beams.length=G.arcs.length=0;
         P.dashT=0;
-        NS.render();check(layers===1,'idle frame');
+        NS.render();check(layers===1 && bossGauge.hidden,'idle frame');
         G.parts.push({ring:true,x:P.x,y:P.y,s:48,c:'#ffbbbb',life:.3,max:.4});
         NS.render();check(layers===2,'ink blast');
         G.parts.length=0;
@@ -274,7 +278,33 @@ const assert=require('node:assert/strict');
         NS.setOpt('yard',1);pixels();
       },disabled);
       if(!disabled){
-        await page.setViewportSize({width:390,height:844});
+        await page.evaluate(()=>{
+          NS.G.inv.food=1;
+          NS.G.slashes.push({x:NS.P.x,y:NS.P.y,a:.3,dir:1,t:.05,half:1.5,reach:46,col:'89,232,250'});
+          NS.P.hp=NS.P.maxhp;
+          NS.render();
+          if(!fieldHp.hidden)throw Error('full health bar');
+          NS.P.hp=NS.P.maxhp/2;
+          NS.render();
+          if(fieldHp.hidden || fieldHp.firstElementChild.style.transform!=='scaleX(0.5)')throw Error('half health bar');
+          NS.P.hp=20;
+          NS.useItem('food');
+          NS.spawn('boss');
+          NS.render();
+        });
+        assert.ok(await page.locator('#hudL.danger #hpTxt').count());
+        assert.ok(await page.locator('#fieldHp.critical').isVisible());
+        for(const [width,height] of [[640,360],[320,640],[390,844]]){
+          await page.setViewportSize({width,height});
+          await page.waitForFunction(()=>Math.abs(NS.VW/NS.VH-innerWidth/innerHeight)<.01);
+          assert.ok(await page.evaluate(()=>{
+            NS.render();
+            if(yardView.getContext('webgl2').getError()!==0)return false;
+            const [left,right,boss]=[hudL,hudR,bossGauge].map(e=>e.getBoundingClientRect());
+            return left.right<right.left && (boss.top>=Math.max(left.bottom,right.bottom)
+              || (boss.left>left.right && boss.right<right.left));
+          }), 'HUD overlap at '+width);
+        }
         await page.waitForFunction(()=>!yardView.hidden && yardView.height>yardView.width);
       }
       await page.close();

@@ -1716,19 +1716,15 @@ console.log('可读性');
   const grab = (from, n) => { const i = html.indexOf(from); return i < 0 ? '' : html.slice(i, i + n); };
   const eb = grab('// 敌方子弹画成', 1100);
   const xp = grab('// 经验点画成', 600);
-  const ring = grab('// 血量画在玩家身上', 1400);
+  const health = grab('function syncFieldHp(', 1400);
   ok(eb.length > 50 && xp.length > 50, '找到了两段绘制代码');
   // 形状必须不一样，不能只换颜色
   ok(/b\.vx \/ sp/.test(eb) && /moveTo[\s\S]*lineTo/.test(eb), '敌方子弹是沿速度方向的曳光（朝向就是它要去的地方）');
   ok(/rotate\(G\.t/.test(xp) && /closePath\(\)/.test(xp), '经验点是慢慢转的多边形，轮廓是尖的');
   ok(!/orb\(x, y, 6,/.test(eb), '敌方子弹不再是个圆光斑');
   ok(!/fillRect\(x - 1, y - 1, 2, 2\)/.test(xp), '经验点不再是「2×2 白芯」—— 那正是跟子弹撞车的地方');
-  // 血量：满血不画，低血换色，而且不能跟低血红警同色
-  ok(/hf < \.999/.test(ring), '满血时不画血环，平时不糊一圈');
-  ok((ring.match(/rgba\(/g) || []).length >= 4, '按血量分档换色（绿 / 琥珀 / 危险）');
-  ok(/rgba\(255,231,236/.test(ring), '危险时用近白的粉');
-  ok(!/'rgba\(255,59,92,' \+ pulse/.test(ring),
-    '危险时不用纯红 —— 那时候全屏边缘已经压了红，同色的话血环正好在最需要读的时刻消失');
+  ok(health.includes('P.hp>=P.maxhp') && health.includes('scaleX('), '受伤时显示短血条，满血隐藏');
+  ok(health.includes('critical') && !health.includes('ctx.arc('), '低血量短条高亮，不画血环');
   ok(/低血时四边压一层红/.test(html) && /P\.hp \/ P\.maxhp < \.34/.test(html), '低血时有全屏边缘警示，不用盯着看也知道');
   // HUD 里的血条不能被挤没。实测过：这一轮把波次条加进顶行之后，
   // 血条在 375 宽的手机上只剩 2px —— 用户说的「血条没看到」是字面意思。
@@ -3991,7 +3987,7 @@ console.log('撤离战');
   for (let i = 0; i < 60; i++) { NS.P.x = e.x + e.r + 40; NS.P.y = e.y; NS.update(1 / 60); }
   ok(Math.abs(e.t - t1) < 1e-9, '下来只是停，不倒退');
   // HUD 标签：新流程显示 WAVE，不再切到 EVAC
-  ok(/^WAVE/.test(byId('waveTag').textContent), `HUD 显示波次：${byId('waveTag').textContent}`);
+  ok(/^第 \d+ 波/.test(byId('waveTag').textContent), `HUD 显示波次：${byId('waveTag').textContent}`);
   // 守满就赢
   NS.PROF.wins = 0;
   e.t = e.need - .01;

@@ -162,7 +162,7 @@ img{max-width:100%}[hidden]{display:none!important}</style>
      催就没道理了 —— 改成只提一句「横屏更宽」，几秒后自己走。 */
   #rotHint{display:none}
   body.touch.portrait #rotHint{display:block;position:fixed;left:50%;
-    bottom:calc(14px + var(--safe-area-inset-bottom, env(safe-area-inset-bottom,0px)));z-index:6;
+    bottom:calc(82px + var(--safe-area-inset-bottom, env(safe-area-inset-bottom,0px)));z-index:6;
     opacity:0;animation:rot 7s ease-in-out forwards;
     transform:translateX(-50%);padding:5px 12px;font:600 11px/1 var(--mono,monospace);
     letter-spacing:.12em;color:#ffd97a;background:rgba(8,14,26,.8);
@@ -175,7 +175,7 @@ img{max-width:100%}[hidden]{display:none!important}</style>
   /* 连击数和掉落物名字也得一起藏。原来只藏了 HUD 和增益条 ——
      一局结束回标题页的时候，正在淡出的「x17 COMBO」会挂在标题页右上角。
      手机上把连击挪到 top:106 之后更显眼了，正好压在标题页的正文上。 */
-  body.menu #hud, body.menu #buffs, body.menu #comboWrap, body.menu #dtags{display:none}
+  body.menu #hud, body.menu #buffs, body.menu #comboWrap, body.menu #fieldLabels,body.menu #dtags{display:none}
   /* HUD 两块面板，各自贴角。原来是两行流式排版：手机竖屏上数字一变长就换行，
      量到过增益条压住废钢、WAVE 压住血条、武器框钻到暂停键底下。 */
   #hud .hb{
@@ -286,12 +286,20 @@ img{max-width:100%}[hidden]{display:none!important}</style>
   /* 横幅原来在 38%，正好压在玩家头上（人永远在画面正中），副标题横穿人物。挪到 22%：
      在人上面、又在两块 HUD 下面（竖屏右边那块到 150px，844 高的 22% 是 185px） */
   #banner{
-    position:absolute;left:0;right:0;top:calc(22% + var(--top-safe, 0px));text-align:center;
-    font-family:var(--disp);font-size:20px;color:var(--cyan);
-    text-shadow:0 0 18px rgba(69,240,255,.8);
-    opacity:0;transition:opacity .35s;
+    position:absolute;bottom:auto;left:50%;right:auto;transform:translateX(-50%);
+    top:calc(80px + var(--top-safe,0px));width:max-content;max-width:36vw;
+    padding:5px 14px;text-align:center;font:700 17px/1.25 "Songti SC",serif;letter-spacing:.12em;
+    background:linear-gradient(90deg,transparent,#07151ce8 12% 88%,transparent);
+    color:#ffe1a2;text-shadow:0 1px 3px #020509;opacity:0;transition:opacity .35s;
   }
-  #banner small{display:block;margin-top:10px;font-family:var(--mono);font-size:11px;letter-spacing:.2em;color:var(--mag)}
+  #banner small{display:block;margin-top:3px;font:500 12px/1.35 system-ui;letter-spacing:.02em;color:#dcfff5}
+  @media(max-width:559px){
+    #banner{top:calc(200px + var(--top-safe,0px));max-width:84vw}
+  }
+  @media(max-height:430px){
+    #banner{font-size:14px;padding:3px 6px}
+    #banner small{font-size:10px}
+  }
 
   /* ---------- screens ---------- */
   .screen{
@@ -1359,20 +1367,171 @@ img{max-width:100%}[hidden]{display:none!important}</style>
     #lesson p{font-size:12px}
     #lessonField{bottom:9%;max-width:56%;font-size:11px}
   }
+  /* 战斗仪表 · 鎏金傩面与朱漆血槽 */
+  #hud{--brass:#ecd1a2;--jade:#99dfcc;--ink:#07141b;font:500 12px/1.2 "PingFang SC",system-ui,sans-serif;
+    text-shadow:0 1px 3px #000,0 0 7px #07111d}
+  #miniMap{position:absolute;right:18px;bottom:calc(16px + env(safe-area-inset-bottom,0px));
+    width:clamp(88px,13vw,148px);height:auto;image-rendering:auto;
+    background:#04131ece;box-shadow:0 0 0 1px #cda66e77,0 5px 20px #0005}
+  body.touch #miniMap{left:calc(16px + env(safe-area-inset-left,0px));right:auto}
+  #fieldLabels{overflow:hidden}
+  #fieldLabels span{position:absolute;top:0;left:0;white-space:nowrap;letter-spacing:.07em;
+    padding:3px 10px;color:#ffdf9f;background:linear-gradient(90deg,transparent,#06111ee8 12% 88%,transparent);
+    font:500 13px/1.3 "PingFang SC",system-ui;text-shadow:0 1px 2px #000}
+  #fieldLabels .gain{color:#affbe1;font-weight:600}
+  #fieldLabels .pile:before{content:"◇";margin-right:4px;color:#d7b179}
+  #fieldLabels .action{border-bottom:1px solid #bfa07188;color:#fcf1d9}
+  #fieldLabels .action:after{content:"";position:absolute;left:0;bottom:-1px;height:2px;width:var(--progress);background:#9ce9d0}
+  #hud:before{content:"";position:absolute;inset:0;background:
+    radial-gradient(ellipse 45% 190px at 6% 30px,#040e19eb,transparent),
+    radial-gradient(ellipse 40% 185px at 98% 26px,#040e19eb,transparent),
+    linear-gradient(#04111aea,transparent 158px)}
+  #hud .num,#hud .sv em{font-family:"Helvetica Neue",Arial,sans-serif;font-weight:500;font-variant-numeric:tabular-nums}
+  #hud .hb{border:none;background:none;gap:6px;padding:4px 10px;letter-spacing:.04em;box-sizing:border-box}
+  #hudL{width:clamp(193px,29vw,286px)}
+  #hud .hb:before{content:"";position:absolute;inset:-20px -12px -24px;z-index:-1;
+    background:linear-gradient(to right,#050e17ed 28%,#05111cca 78%,transparent);
+    mask-image:linear-gradient(transparent,#000 15% 75%,transparent)}
+  #hud .hb{isolation:isolate}
+  #hud #hudR:before{transform:scaleX(-1)}
+  #hud .vitals{display:grid;grid-template-columns:48px 1fr;align-items:center;gap:8px}
+  #hud .mask{width:100%;color:var(--brass);filter:drop-shadow(0 2px 3px #02060b)}
+  #hud .vitalText{display:flex;gap:4px;align-items:baseline;margin-bottom:3px}
+  #hud .lv{font:700 10px Arial;color:var(--brass);letter-spacing:.06em;margin-right:auto}
+  #hud .lv b{font-size:14px;color:inherit}
+  #hud #hpTxt{color:#fff5e1;font:600 21px/1 Georgia,serif;min-width:0}
+  #hud #hpMax{font-size:12px;color:#bdc9cb}
+  #hud .hp,#hud .xp{display:block;width:100%;height:7px;border:none;background:#48222a;clip-path:polygon(0 0,100% 0,calc(100% - 5px) 100%,0 100%)}
+  #hud .hp:after,#bossGauge .track:after{content:"";position:absolute;inset:0;background:linear-gradient(#fff5,transparent 32%,transparent 74%,#0003),repeating-linear-gradient(90deg,transparent 0 calc(20% - 1px),#2c0e18a1 calc(20% - 1px) 20%)}
+  #hud #hpLag{background:#ffe4a0;transition:width .45s ease-out .18s}
+  #hud #hpFill{background:linear-gradient(95deg,#ab3033,#e4513f 65%,#ffad73);box-shadow:none;transition:width .1s}
+  #hud #hpFill.low{background:#ff273f}
+  #hudL.danger .mask,#hudL.danger #hpTxt{color:#ff7568}
+  #hud .xp{margin-top:4px;background:#23404a;height:2px}
+  #hud #xpFill{box-shadow:none;background:linear-gradient(90deg,#299f99,#9affe1)}
+  #hud #dashPip span{width:14px;height:10px;clip-path:polygon(0 0,33% 0,55% 50%,33% 100%,0 100%,22% 50%,45% 0,78% 0,100% 50%,78% 100%,45% 100%,67% 50%,45% 0);background:#52717a;border:0}
+  #hud #dashPip span.on{background:var(--jade)}
+  #hud #wepSlots,#hud #survBars{gap:4px}
+  #hud #wepSlots .ws{flex:1;min-width:0;font-size:10px;box-sizing:border-box;padding:4px 0}
+  #hud #wepSlots .ws:not(.can){border:0;background:none;color:#eee4cd;font-weight:500}
+  #hud #wepSlots .ws i{height:1px;background:#c19d68}
+  #hud #wepSlots .ws.empty{color:transparent;background:radial-gradient(circle,#e3cd9d88 1px,transparent 1.5px) center no-repeat}
+  #hud #survBars .sv{flex:1;height:23px;border:0;background:none;pointer-events:auto;color:var(--t)}
+  #hud .f{--t:#e6bb76}#hud .w{--t:#6adce9}#hud .r{--t:#c4a2ef}#hud .m{--t:#ff9181}
+  #hud #survBars b,#hud #survBars em{top:4px;font-size:11px;color:inherit}
+  #hud #survBars em{color:#f5f3e9}
+  #hud #survBars .bar{left:1px;right:1px;top:auto;bottom:1px;height:2px;border:0;background:#324450}
+  #hud #survBars .bar i:not(.low){background:var(--t)}
+  #hudR{width:clamp(142px,21vw,206px)}
+  #hud #waveTag{border:0;padding:0;color:var(--brass);font:600 17px/1.25 "Songti SC",serif;letter-spacing:.12em}
+  #hud #waveLeft,#hud #scrapTxt,#hud #scoreTxt{font-size:13px;text-shadow:none}
+  #hud #waveBar{height:1px;border:0;background:#514236}
+  #hud #waveBar i{background:var(--brass);box-shadow:none}
+  #hud #waveBar.clear i{background:var(--jade)}
+  #hud .totals{display:flex;justify-content:space-between;flex-wrap:wrap;gap:3px;font-size:11px;color:#bbcccf}
+  #hud .totals b{margin-left:4px}
+  #hud #areaHud{color:#c3cec9;text-align:right;line-height:1.35}
+  #hud #goalHud{font-weight:500;text-align:right;line-height:1.35}
+  #hud #goalHud:before{content:'◇';margin-right:5px;font-size:9px}
+  #fieldHp{position:absolute;top:0;left:0;width:clamp(44px,7vw,82px);height:5px;
+    background:#391c23;border:1px solid #100e14;box-shadow:0 1px 3px #000c,0 0 0 .5px #e5bd81;
+    pointer-events:none;will-change:transform}
+  #fieldHp i{display:block;height:100%;transform-origin:left;background:linear-gradient(#ffb480,#ed5340 48%,#ab2830)}
+  #fieldHp:before,#fieldHp:after{content:"";position:absolute;top:50%;width:5px;height:5px;
+    background:#efc87b;box-shadow:0 0 0 1px #241216;transform:translateY(-50%) rotate(45deg);z-index:1}
+  #fieldHp:before{left:-4px}#fieldHp:after{right:-4px}
+  #fieldHp.critical{box-shadow:0 0 5px #ff3838,0 0 0 1px #ff7159}
+  #fieldHp.critical i{background:#ffe2bb}
+  @media(max-width:559px){#fieldHp{height:3px}}
+  #bossGauge{position:absolute;left:50%;transform:translateX(-50%);top:calc(12px + var(--top-safe,0px) + env(safe-area-inset-top,0px));width:clamp(188px,33vw,420px);text-align:center;color:#ffebc0;text-shadow:0 1px 3px black;
+    padding:0 12px 9px;background:radial-gradient(ellipse at center,#08121ee6 12%,transparent 72%)}
+  #bossGauge strong{display:inline-block;font:600 clamp(15px,2vw,21px)/1.25 "Songti SC","STSong",serif;letter-spacing:.24em;padding-left:.24em;color:#fff3d9}
+  #bossGauge small{display:block;letter-spacing:.17em;color:#e9cf9f;font:500 11px/1.4 system-ui;margin-top:7px}
+  #bossGauge .track{position:relative;height:5px;margin-top:7px;border-block:1px solid #23191b;box-shadow:0 1px #c9a978aa,0 -1px #d4b17e99;background:#371c23}
+  #bossGauge .wing{position:absolute;top:50%;width:25px;transform:translateY(-50%);right:calc(100% - 4px);color:var(--brass);z-index:2}
+  #bossGauge .wing.right{left:calc(100% - 4px);transform:translateY(-50%) scaleX(-1)}
+  #bossGauge .track i{position:absolute;inset:0;transform-origin:left;background:#ffedb6}
+  #bossGauge #bossHp{background:linear-gradient(90deg,#992337,#ed493c,#ff9767)}
+  #bossGauge .track:before{content:"";position:absolute;top:50%;left:50%;z-index:1;width:5px;height:5px;transform:translate(-50%,-50%) rotate(45deg);background:#371b1b;border:1px solid var(--brass)}
+  #tc .tsys button,#tc .tbtns button{background:#061018b8;color:#f7e8c9;border:1px solid #e2c59480;box-shadow:0 2px 8px #03091c44;font:600 12px system-ui}
+  #tc .tsys button{display:grid;place-items:center;padding:0}
+  #tc .tsys svg{width:19px;height:19px;fill:currentColor}
+  #tc .playIcon,#tc.paused .pauseIcon{display:none}
+  #tc.paused .playIcon{display:block}
+  #tc .tsys #btnMute.off{color:#c2b7a9;background:linear-gradient(45deg,transparent 48%,#e6bb84 49% 51%,transparent 52%),#061018bb}
+  #tc .tbtns button{color:#afffec;border-color:#92e8d6;font-size:15px}
+  @media(max-width:740px){
+    #hud .hb{padding:6px 7px;gap:4px}
+    #bossGauge .wing{width:16px}
+    #bossGauge small{font-size:10px}
+    #hud .hb:before{inset:-12px -9px -18px}
+    #hudL{width:min(51vw,213px)}
+    #hudR{width:min(41vw,166px);min-width:0}
+    #hud .vitals{grid-template-columns:32px 1fr;gap:5px}
+    #hud #hpTxt{font-size:16px}
+    #hud #survBars b,#hud #survBars em{font-size:10px}
+    #hud #waveTag{font-size:12px}
+    #bossGauge{top:calc(134px + var(--top-safe,0px) + env(safe-area-inset-top,0px));width:54vw}
+  }
+  @media(min-width:560px) and (max-width:740px){
+    #hudL{width:30vw}
+    #hudR{width:26vw}
+    #bossGauge{top:calc(9px + var(--top-safe,0px));width:29vw}
+  }
+  @media(max-width:359px){
+    #hud #dashPip span{width:10px}
+    #hud .vitalText{gap:2px}
+    #hud .lv,#hud #hpMax{font-size:10px}
+    #hud #survBars b,#hud #survBars em{font-size:9px}
+  }
+  @media(prefers-reduced-motion:reduce){#hud #hpFill,#hud #hpLag,#hud #survBars .low{animation:none;transition:none}}
 </style>
 
 <div id="stage">
   <canvas id="yardView" hidden aria-hidden="true"></canvas>
   <canvas id="game" width="320" height="180"></canvas><!-- 尺寸由 fit() 按视口比例重设 -->
+  <div class="layer" id="fieldLabels"></div>
   <div class="layer" id="dtags"></div><!-- 掉落物名字。画布太小写不了字，文字一律走 DOM -->
 
   <div class="layer" id="hud">
+    <canvas id="miniMap" width="300" height="180" aria-label="战场小地图"></canvas>
+    <div id="fieldHp" aria-hidden="true" hidden><i></i></div>
+    <div id="bossGauge" hidden>
+      <strong id="bossName"></strong>
+      <div class="track"><i id="bossLag"></i><i id="bossHp"></i>
+        <svg viewBox="0 0 32 22" class="wing" aria-hidden="true"><g id="finial" fill="currentColor">
+          <path d="M0 1Q8 10 21 8L26 11 21 14Q9 13 4 9Q14 12 18 11Q7 10 0 1M9 14 19 16 23 20Z"/>
+          <path fill="#210e10" stroke="currentColor" d="M26 5 31 11 26 17 21 11Z"/><path d="M26 8 28 11 26 14 24 11Z"/>
+        </g></svg>
+        <svg viewBox="0 0 32 22" class="wing right" aria-hidden="true"><use href="#finial"/></svg>
+      </div>
+      <small id="bossPhase"></small>
+    </div>
     <div id="lessonField" hidden></div>
     <!-- 左上：自己的状态（血、等级经验、冲刺、武器栏）；右上：这一局的进度（波次、分数、废钢）。
          两块各自定位，不再是一行行往下流 —— 流式排版在窄屏上会随数字长短换行，互相压住。 -->
     <div class="hb" id="hudL">
-      <div class="hr"><span class="bar hp"><i id="hpFill"></i></span><span class="num" id="hpTxt">100</span></div>
-      <div class="hr"><span class="lv">LV<b class="num" id="lvTxt">1</b></span><span class="bar xp"><i id="xpFill"></i></span><span id="dashPip" title="冲刺"><span></span></span></div>
+      <div class="vitals">
+        <svg class="mask" viewBox="0 0 48 48" aria-hidden="true">
+          <circle cx="24" cy="24" r="21" fill="#0b191f" stroke="#bc9765" stroke-width=".65"/>
+          <circle cx="24" cy="24" r="23" fill="none" stroke="#fbe1ab" stroke-width=".55" stroke-dasharray="24 6 1 5"/>
+          <path d="M24 2 45 23 24 46 3 23Z" stroke="#b9945b" stroke-width=".6" fill="#13252c"/>
+          <g id="maskHalf">
+            <path fill="currentColor" d="M2 4Q1 19 16 21L21 26 17 16Q7 15 2 4M3 21 11 32 13 28 19 34 20 41 10 36 12 35Z"/>
+            <path fill="#73ffe6" d="m10 22 10 5-4 1Z"/>
+            <path fill="#ce4b39" d="m6 12 9 6-5-1Z"/>
+            <path fill="#ffecca" d="m16 31 4 2 1 6Z"/>
+          </g>
+          <use href="#maskHalf" transform="translate(48) scale(-1 1)"/>
+          <path fill="currentColor" d="M24 5 17 13 24 24 31 13ZM24 25 20 31 24 34 28 31ZM21 36 24 43 27 36Z"/>
+          <path fill="#a62e31" d="m24 9 3 4-3 6-3-6Z"/>
+        </svg>
+        <div>
+          <div class="vitalText"><span class="lv">LV<b class="num" id="lvTxt">1</b></span><span id="dashPip" title="冲刺"><span></span></span><span class="num" id="hpTxt">100</span><span id="hpMax">/ 100</span></div>
+          <span class="bar hp" title="生命"><i id="hpLag"></i><i id="hpFill"></i></span>
+          <span class="bar xp" title="经验"><i id="xpFill"></i></span>
+        </div>
+      </div>
       <div class="hr" id="wepSlots"></div>
       <div class="hr" id="survBars" title="饱食 / 水分 / 辐射 / 医疗包 · 点一下用一份">
         <span class="sv f" title="饱食 · 点一下吃口粮"><b>饱</b><span class="bar"><i id="svFood"></i></span><em id="svFoodNum">100</em></span>
@@ -1384,8 +1543,7 @@ img{max-width:100%}[hidden]{display:none!important}</style>
     <div class="hb" id="hudR">
       <div class="hr"><span class="tag" id="waveTag">DAY 01</span><span><span class="lbl" id="waveLbl">剩</span> <span class="num" id="waveLeft">0</span></span></div>
       <span class="wbar" id="waveBar"><i></i></span>
-      <div class="hr end"><span class="num" id="scoreTxt">0</span></div>
-      <div class="hr end"><span class="lbl">废钢</span><span class="num" id="scrapTxt">0</span></div>
+      <div class="totals"><span>得分<b class="num" id="scoreTxt">0</b></span><span>废钢<b class="num" id="scrapTxt">0</b></span></div>
       <div id="areaHud" hidden></div>
       <div id="goalHud" hidden></div>
     </div>
@@ -1395,7 +1553,8 @@ img{max-width:100%}[hidden]{display:none!important}</style>
     <div class="stk" id="stkL"><i></i></div>
     <div class="stk r" id="stkR"><i></i></div>
     <div class="tbtns"><button id="btnDash">冲刺</button></div>
-    <div class="tsys"><button id="btnPause">暂停</button><button id="btnMute">音乐</button></div>
+    <div class="tsys"><button id="btnPause" aria-label="暂停或继续"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="pauseIcon" d="M6 4H10V20H6ZM14 4H18V20H14Z"/><path class="playIcon" d="M6 3 21 12 6 21Z"/></svg></button>
+      <button id="btnMute" aria-label="切换音乐"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5 21 2V16H19V7L10 9V18H8V5Z"/><ellipse cx="6" cy="18" rx="4" ry="3"/><ellipse cx="17" cy="16" rx="4" ry="3"/></svg></button></div>
     <div id="rotHint">横过来左右视野更宽</div>
   </div>
 
@@ -1704,7 +1863,7 @@ img{max-width:100%}[hidden]{display:none!important}</style>
 </dialog>
 
 <script src="./vendor/three.min.js"></script>
-<script src="./yard3d.js?v=8777bb6c7542"></script>
+<script src="./yard3d.js?v=7e970507281e"></script>
 <script>
 (async () => {
 'use strict';
@@ -1828,9 +1987,9 @@ async function applyTopSafe() {
     var combo = document.getElementById('comboWrap');
     var tcSys = document.querySelector('#tc .tsys');
     if (hudL) hudL.style.top = ((touch ? 8 : 10) + top) + 'px';
-    if (hudR) hudR.style.top = ((touch ? 60 : 10) + top) + 'px';
-    if (buffs) buffs.style.top = ((touch ? 96 : 98) + top) + 'px';
-    if (combo) combo.style.top = ((touch ? 60 : 10) + top + (hudR && hudR.offsetHeight || 132) + 8) + 'px';
+    if (hudR) hudR.style.top = ((touch ? 8 : 10) + top) + 'px';
+    if (buffs) buffs.style.top = (118 + top) + 'px';
+    if (combo) combo.style.top = ((touch ? 8 : 10) + top + (hudR && hudR.offsetHeight || 132) + 8) + 'px';
     // 暂停/音乐已改到右下角底部，不再跟随顶部安全区
     if (tcSys) tcSys.style.top = 'auto';
   } catch (e) {}
@@ -6212,7 +6371,7 @@ function syncGoalHud() {
   tag.hidden=fixedRun();
   if(!tag.hidden){
     const label=ARENA.a.n+' · '+SUPPLIES[z.key][0]+' ×'+(P?.cargo?.[z.key]||0);
-    if(tag.textContent!==label){tag.textContent=label;tag.style.color=ARENA.a.c1;}
+    if(tag.textContent!==label){tag.textContent=label;}
   }
   const node = el('goalHud'), g = !fixedRun() && runGoal();
   node.hidden = !g;
@@ -8727,20 +8886,33 @@ function dmgNum(m, v, kind) {
   if (G.nums.length > 60) G.nums.shift();
   if (kind !== 'hurt') m.num = n;
 }
-function drawNums() {
+// Project short labels onto the DOM so they stay sharp at any canvas zoom.
+const fieldLabels=[];
+let labelCount=0;
+function fieldLabel(kind,text,x,y,progress=0,opacity=1){
+  if(y<0||y>VH||x<0||x>VW)return;
+  let tag=fieldLabels[labelCount++];
+  if(!tag){
+    tag=document.createElement('span');
+    el('fieldLabels').appendChild(tag);
+    fieldLabels.push(tag);
+  }
+  if(tag.hidden)tag.hidden=false;
+  if(tag.className!==kind)tag.className=kind;
+  if(tag.textContent!==text)tag.textContent=text;
+  tag.style.opacity=opacity;
+  if(kind==='action')tag.style.setProperty('--progress',progress*100+'%');
+  const unit=parseFloat(cv.style.width)/VW||1;
+  const half=12+text.length*7;
+  const px=clamp(Math.round(x*unit),half,VW*unit-half);
+  tag.style.transform='translate('+px+'px,'+Math.round(y*unit)+'px) translate(-50%,-50%)';
+}
+function drawNums(lens,ox,oy) {
   for (const n of G.nums) {
     if (n.label) {
-      ctx.save();
-      ctx.font = 'bold 9px sans-serif';
-      ctx.textAlign = 'center';
-      ctx.globalAlpha = clamp((.7-n.t)*5,0,1);
-      const x = Math.round(n.x-G.cam.x), y = Math.round(n.y-G.cam.y-n.t*15);
-      ctx.fillStyle = '#081426';
-      ctx.fillRect(x-21,y-9,42,12);
-      ctx.textBaseline = 'alphabetic';
-      ctx.fillStyle = '#8effda';
-      ctx.fillText(n.label,x,y);
-      ctx.restore();
+      const dx=n.x-G.cam.x+ox-VW/2,dy=n.y-G.cam.y+oy-n.t*15-VH/2;
+      const scale=lens?lens.zoom/(1-lens.k*dy):1;
+      fieldLabel('gain',n.label,VW/2+(dx+(lens?.slant||0)*dy)*scale,VH/2+dy*scale-4,0,clamp((.7-n.t)*5,0,1));
       continue;
     }
     const str = String(Math.max(1, Math.round(n.v)));
@@ -9180,10 +9352,7 @@ function drawPile(p,x,y,yard=false){
   }
   if(!used){
     const text=near?(p.waitExit?'离开再搜':p.prog>0?'翻找 '+Math.floor(p.prog*100)+'%':(isTouch?'停下翻找':'按住 E 翻找')):name;
-    ctx.font='bold 8px system-ui';ctx.textAlign='center';
-    const half=Math.ceil(ctx.measureText(text).width/2)+3;
-    r(-half,-28,2*half,12,dark);ctx.fillStyle=tint;ctx.fillText(text,0,-19);
-    r(-half,-16,Math.round(2*half*(p.prog||1)),1,tint);
+    fieldLabel(near?'action':'pile',text,x,y-22,p.prog||0);
   }
   ctx.restore();
 }
@@ -10575,16 +10744,35 @@ function drawCachePrompt(lens,ox,oy){
   const y=VH/2+dy*scale;
   const label=p.opened?'已开箱':p.prog>0?'开箱 '+Math.floor(p.prog*100)+'%':
     (isTouch?'停下 1.2 秒开箱':'停下 1.2 秒或按住 E');
-  ctx.save();
-  ctx.font='bold 8px system-ui';ctx.textAlign='center';
-  const w=Math.ceil(ctx.measureText(label).width)+10;
-  const left=clamp(Math.round(x-w/2),2,VW-w-2);
-  const top=Math.round(y+32<VH?y+14:y-38);
-  ctx.fillStyle='#040c1df0';ctx.fillRect(left,top,w,13);
-  ctx.fillStyle=p.opened?'#9babbb':'#b6ffff';
-  ctx.fillText(label,left+w/2,top+9);
-  if(!p.opened)ctx.fillRect(left,top+12,Math.round(w*p.prog),1);
-  ctx.restore();
+  const unit=parseFloat(cv.style.width)/VW || 1;
+  const w=(24+label.length*14)/unit,h=24/unit;
+  const left=clamp(x-w/2,0,VW-w);
+  const top=y+14+h<VH?y+14:y-25-h;
+  fieldLabel('action',label,left+w/2,top+h/2,p.opened?0:p.prog||0);
+  return {left,top,w,h};
+}
+// Use the same camera projection as the loot prompt, then draw at screen resolution.
+function syncFieldHp(lens,ox,oy,prompt){
+  const bar=el('fieldHp');
+  if(!P || G.state!=='play' || P.hp<=0 || P.hp>=P.maxhp){
+    if(!bar.hidden)bar.hidden=true;
+    return;
+  }
+  const dx=P.x-G.cam.x+ox-VW/2,dy=P.y-G.cam.y+oy-VH/2;
+  const scale=lens?lens.zoom/(1-lens.k*dy):1;
+  const x=VW/2+(dx+(lens?.slant||0)*dy)*scale;
+  const feet=VH/2+dy*scale;
+  const unit=parseFloat(cv.style.width)/VW || 1;
+  let y=feet+(lens?9:14)*scale;
+  if(y+6/unit>VH || (prompt && x>prompt.left-46/unit && x<prompt.left+prompt.w+46/unit
+      && y>prompt.top-6/unit && y<prompt.top+prompt.h+6/unit)){
+    y=feet-(lens?29:16)*scale;
+  }
+  const hp=P.hp/P.maxhp;
+  if(bar.hidden)bar.hidden=false;
+  bar.classList.toggle('critical',hp<.34);
+  bar.style.transform='translate('+Math.round(x*unit)+'px,'+Math.round(y*unit)+'px) translate(-50%,-50%)';
+  bar.firstElementChild.style.transform='scaleX('+hp+')';
 }
 function drawOffscreenMarkers(lens) {
   for (const m of G.mobs) {
@@ -10601,35 +10789,47 @@ function drawOffscreenMarkers(lens) {
     ctx.restore();
   }
 }
+// The minimap uses its own resolution, independent of the pixel-art render target.
 function drawMinimap() {
-  const mw = 40, mh = Math.round(mw * ARENA.h / ARENA.w);
-  // 触屏时挪到左下、并且离边远一点：右下角是冲刺和开枪按钮的地盘，
-  // 画布铺满屏幕之后这两个位置就重叠了；边距也要躲开圆角。
-  const pad = isTouch ? 11 : 6;
-  const ox = isTouch ? pad : VW - mw - pad, oy = VH - mh - pad;
-  ctx.fillStyle = 'rgba(4,8,18,.6)'; ctx.fillRect(ox, oy, mw, mh);
-  ctx.strokeStyle = 'rgba(69,240,255,.26)'; ctx.lineWidth = 1;
-  ctx.strokeRect(ox + .5, oy + .5, mw - 1, mh - 1);
-  const sx = mw / ARENA.w, sy = mh / ARENA.h;
+  const map=el('miniMap'),c=map.getContext('2d');
+  const w=150,h=Math.round(w*ARENA.h/ARENA.w);
+  if(map.height!==2*h)map.height=2*h;
+  c.setTransform(2,0,0,2,0,0);
+  c.clearRect(0,0,w,h);
+  const sx=(w-12)/ARENA.w,sy=(h-12)/ARENA.h;
+  c.translate(6,6);
+  c.lineWidth=1;
+  c.strokeStyle='#8ecbc51c';
+  c.beginPath();
+  for(let x=0;x<=w-12;x+=15){c.moveTo(x,0);c.lineTo(x,h-12);}
+  for(let y=0;y<=h-12;y+=15){c.moveTo(0,y);c.lineTo(w-12,y);}
+  c.stroke();
+  c.fillStyle='#9ccbd51c';
+  c.strokeStyle='#bce0eb69';
+  c.fillRect(G.cam.x*sx,G.cam.y*sy,VW*sx,VH*sy);
+  c.strokeRect(G.cam.x*sx,G.cam.y*sy,VW*sx,VH*sy);
   if(!fixedRun())for(const p of PROPS){
+    const x=p.x*sx,y=p.y*sy;
     if(p.k==='pile'&&!G.practice&&!pileState(p)?.packed){
-      const x=Math.round(ox+p.x*sx),y=Math.round(oy+p.y*sy);
-      ctx.fillStyle=PILES[p.type][1];
-      ctx.fillRect(x-2,y,5,1);ctx.fillRect(x,y-2,1,5);
+      c.fillStyle='#efc481';c.beginPath();
+      c.moveTo(x,y-4);c.lineTo(x+3,y);c.lineTo(x,y+4);c.lineTo(x-3,y);c.fill();
     }
-    if(p.k!=='cache'||p.opened)continue;
-    ctx.strokeStyle=p.local?ARENA.a.c1:'#a9bfd8';
-    ctx.strokeRect(Math.round(ox+p.x*sx)-.5,Math.round(oy+p.y*sy)-.5,2,2);
+    if(p.k==='cache'&&!p.opened){
+      c.strokeStyle=p.local?'#9de9cf':'#c0cbd6';
+      c.lineWidth=1.4;c.strokeRect(x-2.5,y-2.5,5,5);
+    }
   }
-  // 视野框
-  ctx.strokeStyle = 'rgba(120,150,200,.22)';
-  ctx.strokeRect(ox + G.cam.x * sx, oy + G.cam.y * sy, VW * sx, VH * sy);
-  for (const m of G.mobs) {
-    ctx.fillStyle = MOB[m.type].col;
-    const s = isBoss(m) ? 3 : 1;
-    ctx.fillRect(ox + m.x * sx - s / 2, oy + m.y * sy - s / 2, s + 1, s + 1);
+  for(const m of G.mobs){
+    const x=m.x*sx,y=m.y*sy,boss=isBoss(m);
+    c.fillStyle=boss?'#ff7657':'#e35d64';
+    c.beginPath();c.arc(x,y,boss?4:1.7,0,TAU);c.fill();
+    if(boss){c.lineWidth=1;c.strokeStyle='#ffe0ab';c.stroke();}
   }
-  if (P) { ctx.fillStyle = SKIN.trail; ctx.fillRect(ox + P.x * sx - 1, oy + P.y * sy - 1, 2, 2); }
+  if(P){
+    c.translate(P.x*sx,P.y*sy);c.rotate(P.ang||0);
+    c.fillStyle='#bcfff2';c.strokeStyle='#03242b';c.lineWidth=1.5;
+    c.beginPath();c.moveTo(7,0);c.lineTo(-5,-5);c.lineTo(-3,0);c.lineTo(-5,5);c.closePath();c.fill();c.stroke();
+  }
 }
 
 // 小怪跟主角同一个视角：正面站着、左右翻身。
@@ -10849,7 +11049,19 @@ function bossAssembly(m,phase){
   }
 }
 
-function drawBoss(m,yard) {
+function syncBossGauge(m){
+  const box=el('bossGauge');
+  if(!m){if(!box.hidden)box.hidden=true;return;}
+  if(box.hidden)box.hidden=false;
+  const hp=clamp(m.hp/m.max,0,1), recent=contacts.get(m);
+  const lag=recent&&!REDUCE?clamp(recent.hp/m.max-(G.t-recent.time)*.55,hp,1):hp;
+  const name=MOB[m.type].nm,phase=(m.p2?'狂暴':'首领')+' · '+Math.ceil(hp*100)+'%';
+  if(el('bossName').textContent!==name)el('bossName').textContent=name;
+  if(el('bossPhase').textContent!==phase)el('bossPhase').textContent=phase;
+  el('bossHp').style.transform='scaleX('+hp+')';
+  el('bossLag').style.transform='scaleX('+lag+')';
+}
+function drawBoss(m,yard,primary) {
   const x = m.x - G.cam.x, y = m.y - G.cam.y;
   const p2 = !!m.p2, d = MOB[m.type];
   // 本体走精灵，和四种杂兵同一套画风（原来是程序化画的圆环，画风是断的）
@@ -10910,7 +11122,7 @@ function drawBoss(m,yard) {
   }
   ctx.restore();
   orb(x,y,p2?26:18,line(p2 ? .22 : .15));
-  // 血条：也用它自己的颜色，一眼看出在打谁
+  if(primary)return; // 同场的其他首领保留头顶血条
   const w = 46, hp = clamp(m.hp / m.max, 0, 1);
   const above=yard?Math.ceil(m.r*2.55)+6:28,below=yard?Math.ceil(m.r*1.95):26;
   const overlaps=P && Math.abs(m.x-P.x)<34 && Math.abs(m.y-P.y-above)<18;
@@ -11039,6 +11251,7 @@ function drawYard(ox,oy){
   return visible;
 }
 function render() {
+  labelCount=0;
   const sh = G.shake * OPT.shake;                    // 设置里可以调到 0
   const ox = sh > .05 ? rnd(-sh, sh) : 0, oy = sh > .05 ? rnd(-sh, sh) : 0;
 
@@ -11402,8 +11615,10 @@ function render() {
   }
 
   // 敌人
+  const primaryBoss=G.mobs.find(m=>isBoss(m)&&m.hp>0);
+  syncBossGauge(primaryBoss);
   for (const m of G.mobs) {
-    if (isBoss(m)) { drawBoss(m,yard); continue; }
+    if (isBoss(m)) { drawBoss(m,yard,m===primaryBoss); continue; }
     const x = m.x - G.cam.x, y = m.y - G.cam.y;
     if (x < -30 || y < -30 || x > VW + 30 || y > VH + 30) continue;
     orb(x, y, m.r * 2.5, m.type === 'rusher' ? 'rgba(255,46,166,.24)' : m.type === 'drone' ? 'rgba(164,92,255,.24)' : 'rgba(255,140,50,.24)');
@@ -11514,10 +11729,12 @@ function render() {
         ctx.lineTo(o.x - G.cam.x, o.y - G.cam.y); ctx.stroke();
       }
     }
-    if (m.max > 60) {
-      const w = m.r * 3, hp = clamp(m.hp / m.max, 0, 1);
-      ctx.fillStyle = '#20101a'; ctx.fillRect(x - w / 2, y - m.r - 6, w, 2);
-      ctx.fillStyle = '#ff9d3d'; ctx.fillRect(x - w / 2, y - m.r - 6, w * hp, 2);
+    if (m.elite || (m.max>60 && m.hp<m.max)) {
+      const w=Math.round(m.r*3),left=Math.round(x-w/2);
+      const top=Math.round(y-m.r*(yard?2.2:1)-6+hov);
+      ctx.fillStyle='#17141b';ctx.fillRect(left-1,top-1,w+2,4);
+      ctx.fillStyle=m.elite?'#f8cd75':'#ff7560';
+      ctx.fillRect(left,top,Math.ceil(w*clamp(m.hp/m.max,0,1)),2);
     }
   }
 
@@ -11607,8 +11824,6 @@ function render() {
       ctx.restore();
     }
     orb(x, y, 13, SKIN.trail + '30');                   // 十六进制加两位 = 透明度
-    ctx.strokeStyle = SKIN.trail + '4d'; ctx.lineWidth = 1;
-    ctx.beginPath(); ctx.ellipse(x, y, 10, 5, 0, 0, TAU); ctx.stroke();
     if (P.inv > 0 && ((G.t * 20) | 0) % 2) { /* 受击闪烁 */ }
     else if(!yard) {
       ctx.globalAlpha = .32; ctx.fillStyle = '#000';
@@ -11616,33 +11831,7 @@ function render() {
       ctx.globalAlpha = 1;
       drawPlayer(x, y);
     }
-    // 血量画在玩家身上。HUD 左上角那条谁也不会看 —— 打起来眼睛一直在自己身上。
-    // 满血时不画，免得平时糊一圈；一掉血就出来，越低越显眼。
-    const hf = clamp(P.hp / P.maxhp, 0, 1);
-    if (hf < .999) {
-      const R = 15, low = hf < .34;
-      const pulse = low ? .75 + .25 * Math.sin(G.t * 9) : 1;
-      ctx.save();
-      ctx.lineCap = 'butt';
-      ctx.strokeStyle = 'rgba(6,9,18,.82)'; ctx.lineWidth = low ? 4.4 : 3.4;
-      ctx.beginPath(); ctx.arc(x, y, R, 0, TAU); ctx.stroke();          // 底槽，保证在亮背景上也读得出
-      // 危险时用近白的粉，不用纯红：那时候全屏边缘已经压了一层红，
-      // 同色的话血环正好在最需要读它的时刻消失在背景里（实测就是这样）。
-      ctx.strokeStyle = hf > .6 ? 'rgba(124,255,79,' + pulse + ')'
-        : hf > .34 ? 'rgba(255,179,71,' + pulse + ')'
-        : 'rgba(255,231,236,' + pulse + ')';
-      ctx.lineWidth = low ? 3.2 : 2.4;
-      ctx.beginPath();
-      ctx.arc(x, y, R, -Math.PI / 2, -Math.PI / 2 + TAU * hf);          // 从正上方顺时针
-      ctx.stroke();
-      if (low) {                                                        // 外面再套一圈红边，认得出是血不是别的白圈
-        ctx.strokeStyle = 'rgba(255,59,92,' + (pulse * .9).toFixed(2) + ')';
-        ctx.lineWidth = 1;
-        ctx.beginPath(); ctx.arc(x, y, R + 2.4, -Math.PI / 2, -Math.PI / 2 + TAU * hf); ctx.stroke();
-        ctx.beginPath(); ctx.arc(x, y, R - 2.4, -Math.PI / 2, -Math.PI / 2 + TAU * hf); ctx.stroke();
-      }
-      ctx.restore();
-    }
+
   }
 
   // 粒子
@@ -11677,7 +11866,7 @@ function render() {
     }
   }
 
-  drawNums();                                          // 伤害数字压在粒子上面，泛光之前画（泛光会把它洗亮一点，正好）
+  drawNums(yard?yardLens:null,ox|0,oy|0);                                          // 伤害数字压在粒子上面，泛光之前画（泛光会把它洗亮一点，正好）
   if(yard){
     yardLens.composite(cv);
     ctx.clearRect(-(ox|0),-(oy|0),VW,VH);
@@ -11696,7 +11885,11 @@ function render() {
   // 准心拿掉了：全自动瞄准之后鼠标只管菜单
 
   ctx.restore();
-  drawCachePrompt(yard?yardLens:null,ox|0,oy|0);
+  const prompt=drawCachePrompt(yard?yardLens:null,ox|0,oy|0);
+  for(let i=labelCount;i<fieldLabels.length;i++){
+    if(!fieldLabels[i].hidden)fieldLabels[i].hidden=true;
+  }
+  syncFieldHp(yard?yardLens:null,ox|0,oy|0,prompt);
   drawMinimap();
 
   // ---- bloom ----
@@ -11727,7 +11920,7 @@ function render() {
     ctx.fillRect(0, 0, VW, VH);
   }
 
-  // 低血时四边压一层红。血环在身上，但激战时视线会跟着敌人跑 ——
+  // 低血时四边压一层红。激战时视线会跟着敌人跑 ——
   // 需要一个「不用看也知道」的信号。压在 CRT 之前，所以它也吃扫描线，不出戏。
   if (P && G.state === 'play' && P.hp / P.maxhp < .34) {
     const k = 1 - (P.hp / P.maxhp) / .34;
@@ -11830,14 +12023,22 @@ function syncTags() {
 function syncHud() {
   if (!P) return;
   syncGoalHud();
-  el('hpFill').style.width = clamp(P.hp / P.maxhp * 100, 0, 100) + '%';
+  const hpWidth=clamp(P.hp/P.maxhp*100,0,100)+'%';
+  el('hpFill').style.width=hpWidth;
+  const lag=el('hpLag');
+  if(lag.style.width!==hpWidth){
+    lag.style.transitionDelay=parseFloat(hpWidth)<parseFloat(lag.style.width)?'.18s':'0s';
+    lag.style.width=hpWidth;
+  }
+  el('hpMax').textContent='/ '+Math.ceil(P.maxhp);
+  el('hudL').classList.toggle('danger',P.hp/P.maxhp<.34);
   el('hpTxt').textContent = Math.max(0, Math.ceil(P.hp));
   el('xpFill').style.width = (P.xp / P.need * 100) + '%';
   el('lvTxt').textContent = P.lv;
   el('scoreTxt').textContent = G.score;
   const st = el('scrapTxt');
   if (st) st.textContent = G.scrap;
-  el('waveTag').textContent = 'WAVE ' + String(Math.max(1, G.wave)).padStart(2, '0');
+  el('waveTag').textContent = '第 ' + String(Math.max(1, G.wave)).padStart(2, '0')+' 波';
   syncWepSlots();
   const hf = el('hpFill');
   if (hf) hf.classList.toggle('low', P.hp / P.maxhp < .34);

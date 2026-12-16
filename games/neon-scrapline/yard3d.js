@@ -108,13 +108,17 @@ window.makeScrapYard = function (T, canvas, previewPass) {
   const uniforms=overlay.material.uniforms;
   const textures=new WeakMap();
   function composite(cv){
-    if(!textures.has(cv)){
+    // WebGL2 allocates immutable storage. A resized canvas needs a new texture.
+    let entry=textures.get(cv);
+    if(!entry || entry.width!==cv.width || entry.height!==cv.height){
+      entry?.texture.dispose();
       const texture=new T.CanvasTexture(cv);
       texture.generateMipmaps=false;
       texture.minFilter=T.LinearFilter;
-      textures.set(cv,texture);
+      entry={texture,width:cv.width,height:cv.height};
+      textures.set(cv,entry);
     }
-    uniforms.fx.value=textures.get(cv);
+    uniforms.fx.value=entry.texture;
     uniforms.fx.value.needsUpdate=true;
     renderer.autoClear=false;
     renderer.render(overlay,camera);
