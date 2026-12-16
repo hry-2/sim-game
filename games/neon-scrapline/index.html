@@ -932,13 +932,18 @@ img{max-width:100%}[hidden]{display:none!important}</style>
   body.touch #hqBox .chip{min-height:40px;padding:11px 20px}
 
   /* 存档列表：跟工作台共用一屏的观感 */
-  #saveBox{width:100%;max-width:520px}
+  #saveBox{width:100%;max-width:520px;margin:auto;overflow-y:auto;align-content:start;grid-template-columns:minmax(0,1fr);grid-auto-rows:max-content}
+  #saveList{width:100%}
   #saveBox .head{font-family:var(--disp);font-size:13px;color:var(--cyan);letter-spacing:.2em;margin-bottom:6px}
   #saveBox .hint{font-size:10px;color:#6b7ca3;margin-bottom:14px}
   #saveBox .srow2{display:flex;align-items:stretch;gap:6px;margin-bottom:8px}
   #saveBox .si{display:flex;flex-direction:column;gap:4px;flex:1;padding:10px 12px;
     border:1px solid #1d2b4a;background:rgba(10,16,30,.9);color:#cfe8ff;font:inherit;font-size:11px;text-align:left;cursor:pointer}
   #saveBox .srow2 .del{color:#ff8ecb;background:#0a1020;border:1px solid #1d2b4a;padding:0 10px;cursor:pointer;font:inherit;font-size:10px}
+  #saveBox section{margin-bottom:16px}
+  #saveBox [data-profile]{border-color:#287c82;background:#092130}
+  #saveBox [data-profile] b,#saveBox [data-profile] small{color:var(--cyan)}
+  #saveBox section .srow2 + .srow2{margin-left:16px}
   #saveBox .si:hover{border-color:var(--cyan)}
   #saveBox .si .top{display:flex;justify-content:space-between;gap:10px}
   #saveBox .si b{color:#eaf6ff}
@@ -1388,7 +1393,7 @@ img{max-width:100%}[hidden]{display:none!important}</style>
 
   <div id="hqBox">
     <div id="hqTopSpacer" style="height:30px;width:100%;flex:0 0 auto"></div>
-    <div class="head">据 点</div>
+    <div class="head" id="hqTownTitle">据 点</div>
     <div class="hint hqbar">
       <button class="hqback" id="hqBack2">‹ 返 回</button>
       <div class="hqres">
@@ -1631,6 +1636,7 @@ const Store = (() => {
   return {
     init,
     flush,
+    keys() { return Object.keys(mem); },
     getItem(k) { return Object.prototype.hasOwnProperty.call(mem, k) ? mem[k] : null; },
     setItem(k, v) { mem[k] = String(v); schedule(); },
     removeItem(k) { delete mem[k]; schedule(); }
@@ -4445,6 +4451,14 @@ function runReport() {
 /* ================= 成长：义体档案 =================
    据点经营与战斗共用货箱、名声和废钢。 */
 const PROF_KEY = 'ns.prof';
+// 旧版未加后缀的据点和战斗都归入一号档，原数据无需搬移。
+let townId = Number(Store.getItem('ns.activeTown')) || 1;
+const townKey = (key,id=townId) => id===1 ? key : key+'.'+id;
+function townIds(){
+  const ids=Store.keys().filter(k=>/^ns\.prof\.\d+$/.test(k)).map(k=>Number(k.split('.').pop()));
+  if(Store.getItem(PROF_KEY)||Store.getItem(RUN_KEY)||Store.getItem(SAVES_KEY))ids.push(1);
+  return ids.sort((a,b)=>b-a);
+}
 const PROF_DEF = { block: {day:1, jobs:[1,1,1], price:1, stock:0, home:0, shop:0, sign:0, plan:'home', last:''}, scrap: 0, scrapTotal: 0, kills: 0, runs: 0, bestWave: 0, wins: 0, coreKills: 0, seen: {},
   pet: null, dogPart: null,
   parts: {}, price: {}, fame: 60, fameMax: 60, mkt: null, sold: 0, earned: 0, orders: [], ordDone: 0, kit: {},
@@ -4453,18 +4467,18 @@ const PROF_DEF = { block: {day:1, jobs:[1,1,1], price:1, stock:0, home:0, shop:0
   // 危险档解锁门槛改按波数：bestWave 由 bankRun 更新
   bestDays: {}, bestNights: 0, bestHighNights: 0,
   bossKills: 0, tankKills: 0, unlocked: {}, bought: {}, wep: 'pulse', chassis: 'std', skin: 'std' };
-function loadProf() {
+function loadProf(id=townId) {
   // 必须深拷。Object.assign 是浅的 —— 存档里缺哪个键（旧存档、新加的字段、
   // 无痕模式读不出来），PROF 的那个字段就【直接是 PROF_DEF 里的同一个对象】，
   // 之后往 PROF.unlocked / PROF.parts 里写东西会把默认值本身改掉。
   // 抓到它是因为一条断言：清空档案之后，没解锁的磁轨枪居然买得下来 ——
   // 上一个用例写进 PROF.unlocked 的东西留在 PROF_DEF 里了。
   const def = JSON.parse(JSON.stringify(PROF_DEF));
-  try { return Object.assign(def, JSON.parse(Store.getItem(PROF_KEY)) || {}); }
+  try { return Object.assign(def, JSON.parse(Store.getItem(townKey(PROF_KEY,id))) || {}); }
   catch (e) { return def; }
 }
 function saveProf() {
-  try { Store.setItem(PROF_KEY, JSON.stringify(PROF)); return true; } catch (e) { return false; }
+  try { Store.setItem(townKey(PROF_KEY), JSON.stringify(PROF)); return true; } catch (e) { return false; }
 }
 const PROF = loadProf();
 /* ---- 观感设置 ----
@@ -4545,14 +4559,23 @@ function saveValid(r) {
   if (r.mode === 'weekly' && r.week !== weekNum()) return false; // 上周的挑战同理
   return true;
 }
-function loadSaves() {
+function loadSaves(town=townId) {
   try {
-    const a = JSON.parse(Store.getItem(SAVES_KEY));
+    const a = JSON.parse(Store.getItem(townKey(SAVES_KEY,town)));
     return Array.isArray(a) ? a.filter(saveValid) : [];
   } catch (e) { return []; }
 }
-function putSaves(list) {
-  try { Store.setItem(SAVES_KEY, JSON.stringify(list)); return true; } catch (e) { return false; }
+function putSaves(list,town=townId) {
+  try { Store.setItem(townKey(SAVES_KEY,town), JSON.stringify(list)); return true; } catch (e) { return false; }
+}
+// 早期版本可能只存了单份战斗，先补入原据点的列表，避免开始下一趟时丢失。
+if(!Store.getItem(SAVES_KEY)){
+  const old=loadRun(null,1);
+  if(old){
+    old.saveId ||= 'legacy-'+old.seed;
+    putSaves([old],1);
+    Store.setItem(RUN_KEY,JSON.stringify(old));
+  }
 }
 function saveRun() {
   if (!P || G.state !== 'play') return false;
@@ -4562,23 +4585,23 @@ function saveRun() {
     week: MODE === 'weekly' ? weekNum() : null, dg: dangerIdx(),
     seed: RUN_SEED, arena: ARENA_I, rng: [RNG.fx.s, RNG.wave.s, RNG.card.s], G: g, P: p, at: Date.now() };
   try {
-    Store.setItem(RUN_KEY, JSON.stringify(r));      // 活跃存档照旧写一份，旧代码/测试都读它
+    Store.setItem(townKey(RUN_KEY), JSON.stringify(r));      // 活跃存档照旧写一份，旧代码/测试都读它
     const list = loadSaves().filter(x => x.saveId !== r.saveId);
     list.push(r); putSaves(list);
     return true;
   } catch (e) { return false; }
 }
-function loadRun(id) {
+function loadRun(id,town=townId) {
   try {
     // 不传 id 时读活跃存档（兼容旧调用）；传 id 时从列表里挑那一份
-    const r = id ? loadSaves().find(x => x.saveId === id)
-      : JSON.parse(Store.getItem(RUN_KEY));
+    const r = id ? loadSaves(town).find(x => x.saveId === id)
+      : JSON.parse(Store.getItem(townKey(RUN_KEY,town)));
     return saveValid(r) ? r : null;
   } catch (e) { return null; }
 }
 function clearRun() {
   try {
-    Store.removeItem(RUN_KEY);
+    Store.removeItem(townKey(RUN_KEY));
     if (G.saveId) putSaves(loadSaves().filter(x => x.saveId !== G.saveId));
   } catch (e) {}
 }
@@ -4827,6 +4850,7 @@ function projectText(g) {
   return g.label + (g.ready ? ' · 可以扩建' : ' · 还差 '+missing.join('、'));
 }
 // 预估和实际营业走同一遍推演。先生产，再分餐，最后才接客。
+const canWork = p => p.energy>=12;
 function dayPlan() {
   const b = PROF.block, n = residents();
   const [event,traffic,spending] = MARKETS[(b.day-1)%MARKETS.length];
@@ -4836,7 +4860,7 @@ function dayPlan() {
   const work = DUTIES.map(()=>0);
   let workers = 0;
   b.people.forEach((p,i)=>{
-    if (p.job<0 || p.energy<12) return;
+    if (p.job<0 || !canWork(p)) return;
     workers++;
     const units = capacity[p.job] + (skilled(p,i) ? (p.job===3?2:1) : 0);
     work[p.job] += p.mood<35 ? Math.max(1,Math.floor(units/2)) : units;
@@ -4886,7 +4910,7 @@ function dayPlan() {
   const people = b.people.map((p,i)=>{
     const place = (i+b.day-1)%n;
     const hungry = place>=n-missing, hot = place<fedHot;
-    const rest = p.job<0 || p.energy<12;
+    const rest = p.job<0 || !canWork(p);
     const energy = clamp(p.energy+(rest?55:-12),0,100);
     const practiced = !rest && p.job===PEOPLE[i].job;
     let dressed = p.dressed || 0;
@@ -4961,9 +4985,11 @@ function storyActive(b){
   return b.storyStarted || b.stage>=2 || (b.firstHarvest && b.lessonOff);
 }
 function chapterOf(b){
-  if(b.stage>=3)return 5;
   if(b.stage===0)return 0;
-  if(b.stage===1)return b.cafe && b.firstSupper ? 2 : 1;
+  // 提前扩建可以晋级，但首次开火必须实际完成。
+  if(!b.cafe || !b.firstSupper)return 1;
+  if(b.stage===1)return 2;
+  if(b.stage>=3)return 5;
   return b.inn && residents()>=6 ? 4 : 3;
 }
 function storyPlan(b,d){
@@ -4972,13 +4998,19 @@ function storyPlan(b,d){
   const chapter=chapterOf(b),n=residents(),mood=meanMood(d.people);
   if(chapter===5)return task('下城区有了自己的小镇','连续三晚，家家有饭，街上有灯。旅店每位客人多付 12 废钢。接下来可以经营服装店、发电站，完成街坊们的心愿。','查看街坊手记','diary','#townDiary');
   if(fixedRun())return task('回自由局推进小镇建设','挑战模式不带回经营原料，已有的主线进度会保留。','切换自由局','free');
+  const restDay=()=>day('轮班休息一天','体力不足的居民会自动休息，明天再安排生产。');
+  const available=b.people.filter(canWork);
+  if(!available.length)return restDay();
   const assign=(job,title,why)=>{
-    // 先用待命者，再调动重复岗位或非必需岗位。保留种植和掌勺各一人。
-    const score=(p,i)=> (p.job<0?100:b.jobs[p.job]>1?60:[3,4].includes(p.job)?-100:0)
-      +(p.energy>=12?30:0)+(PEOPLE[i].job===job?20:0)+p.energy/100-([0,5].includes(p.job)?12:0);
-    const who=b.people.reduce((best,p,i)=>p.job===job?best:
-      best<0||score(p,i)>score(b.people[best],best)?i:best,-1);
-    if(who<0)return day('轮班休息一天','体力不足的居民会自动休息，明天再安排生产。');
+    // 只调动今天能上班的人，保留最后一位能种植、掌勺的居民。
+    const active=role=>available.filter(p=>p.job===role).length;
+    const score=(p,i)=>(p.job<0?100:active(p.job)>1?60:0)
+      +(PEOPLE[i].job===job?20:0)+p.energy/100-([0,5].includes(p.job)?12:0);
+    const who=b.people.reduce((best,p,i)=>{
+      if(!canWork(p)||p.job===job||([3,4].includes(p.job)&&active(p.job)===1))return best;
+      return best<0||score(p,i)>score(b.people[best],best)?i:best;
+    },-1);
+    if(who<0)return restDay();
     const person=b.people[who],name=PEOPLE[who].name;
     return task(title,why+' '+name+'目前'+(person.job<0?'待命':'负责'+DUTIES[person.job])+'。','让'+name+DUTIES[job],'staff:'+who+':'+job,'[data-town=people]');
   };
@@ -5018,10 +5050,11 @@ function storyPlan(b,d){
   if(n<6&&!b.jobs[5]&&b.jobs[4]<2&&!d.meals&&!d.lunches)return assign(4,'给旅客多煮一锅','街坊先吃饭，旅店有余饭才能接客。再安排一位厨师，每多煮一锅就多三份饭。');
   if(n<6&&!b.jobs[5])return assign(5,'安排旅店接待','留足街坊的饭，每位旅客再吃一份，房费可以补贴扩建。');
   if(n<6){
-    const dorm=projectGoal('home');
-    return dorm?.ready || (dorm?.pk==='core' && dorm.count>=dorm.need) ?
-      build('home','你已带回核心碎片，扩建宿舍可以迎接第 6 位居民。'):
-      build('inn','旅店升到二级会有新居民搬来。也可以自行把宿舍升到三级。');
+    // 两项扩建都能增加一人。先选能立即开工的，再比较材料和造价。
+    const options=[projectGoal('home'),projectGoal('inn')].filter(Boolean);
+    const rank=g=>g.ready?0:g.count>=g.need?1:2;
+    const best=options.sort((a,b)=>rank(a)-rank(b)||a.steel-b.steel)[0];
+    return build(best.id,best.name+'升到 '+(b[best.id]+1)+' 级，就能迎接第 6 位居民。');
   }
   if(d.missing){
     if(!b.garden)return task('今晚缺 '+d.missing+' 份饭','窗台菜每天可以免费补足三人的餐食。','启用窗台菜','policy:garden','[data-policy=garden]');
@@ -5047,7 +5080,7 @@ function storyPlan(b,d){
 function renderStory(box,b,d){
   if(b.storyFold){
     box.classList.add('folded');
-    box.innerHTML='<button data-teach="expand">◇ '+(b.stage===3?'小镇纪念册':'继续主线 · '+STORY_TITLES[chapterOf(b)])+'</button>';
+    box.innerHTML='<button data-teach="expand">◇ '+(chapterOf(b)===5?'小镇纪念册':'继续主线 · '+STORY_TITLES[chapterOf(b)])+'</button>';
     return;
   }
   box.classList.remove('folded');
@@ -5063,7 +5096,7 @@ function renderStory(box,b,d){
     <div class="lessonBody"><div><strong>${q.title}</strong><p>${q.body}</p><span class="completed"></span></div>
     <button data-teach="${q.action}">${q.label} ›</button></div>
     ${current===4?`<div class="nightStatus">连续 ${b.streak}/3 晚 · 今晚${d.missing?'缺餐 '+d.missing:'吃饱'} · ${d.light?'亮灯':'缺灯'} · 心情 ${meanMood(d.people)}/70${b.streak&&!d.streak?' · 现在营业会中断':''}</div>`:''}
-    <details ${box.querySelector('details')?.open?'open':''}><summary>建镇路线 · ${current===5?'霓虹小镇已建成':'下次晋级奖励　'+TOWN_PERKS[b.stage+1]}</summary>
+    <details ${box.querySelector('details')?.open?'open':''}><summary>建镇路线 · ${b.stage>=3?'霓虹小镇已建成':'下次晋级奖励　'+TOWN_PERKS[b.stage+1]}</summary>
     ${goals.map((goal,i)=>`<div class="${i===current?'current':''}">${i<current?'✓':i===current?'▶':'○'} ${STORY_TITLES[i]} · ${goal}</div>`).join('')}</details>`;
   if(b.lessonNote)box.querySelector('.completed').textContent='✓ '+b.lessonNote;
   if(q.highlight)document.querySelector('#hqBox '+q.highlight)?.classList.add('lessonMark');
@@ -10793,7 +10826,7 @@ function start(seedOverride, rs, practice=false,lampTrip=false) {
     saveProf(); DAILY = loadDaily(); WEEKLY = loadWeekly();
   } else {
     // 新局不再清掉别的存档：每趟有自己的槽，旧的留在「选择存档」里
-    try { Store.removeItem(RUN_KEY); } catch (e) {}
+    try { Store.removeItem(townKey(RUN_KEY)); } catch (e) {}
   }
   // 种子必须在生成场景之前定下来，场景装饰也走刷怪流
   const urlSeed = (() => {
@@ -12466,6 +12499,7 @@ function togglePity(id) {
 function showHQ(on) {
   const b = el('hqBox');
   if (!b) return;
+  if (on) el('hqTownTitle').textContent='据 点 '+townId;
   if (on) { const gone = syncOrders(); DAY = null; syncHQ(); syncProf(); syncHQSurvival(); syncPity(); syncPet(); syncStore(); syncOrd(gone); syncKit(); syncDeal(); const c = el('hqChain'); if (c) c.innerHTML = chainText(); }
   else { stopStore(); stopView(); }                    // 关了据点就别让那个 rAF 循环一直跑
   b.classList.toggle('show', !!on);
@@ -12506,10 +12540,10 @@ function syncBest() {
 function syncCont() {
   const b = el('contBtn'), s = el('startBtn');
   if (!b || !s) return;
-  newArm = false;
+
   b.hidden = false;
-  const n = loadSaves().length;
-  b.textContent = n ? '选 择 存 档 · ' + n + ' 份' : '选 择 存 档';
+  const n = townIds().length;
+  b.textContent = n ? '选 择 存 档 · ' + n + ' 个据点' : '选 择 存 档';
   s.textContent = '开 始 新 游 戏';
 }
 syncBest();
@@ -12623,33 +12657,58 @@ el('howBtn').onclick = () => showHow(true);
 el('howBack').onclick = () => showHow(false);
 el('hqBack').onclick = el('hqBack2').onclick = () => {
   const b = el('hqLaunch'); if (b) b.hidden = true;
-  showHQ(false); syncProf(); syncBest();
+  showHQ(false); syncProf(); syncBest(); syncCont();
 };
 // 开局从据点出发：标题页的「接入神经索」和结算屏的「重新接入」都先落到据点，
 // 玩家看完委托、选好起手，再点「出发搜刮」才真的开局。
 /* ---- 存档列表 ---- */
+function enterTown(id){
+  const changed=id!==townId || !Store.getItem(townKey(PROF_KEY,id));
+  if(changed){
+    const next=loadProf(id);
+    townId=id;
+    // 保持 PROF 引用稳定，同时清掉默认档中不存在的可选字段。
+    for(const key of Object.keys(PROF))delete PROF[key];
+    Object.assign(PROF,next);
+    settleTown(PROF.block);
+    MODE=['daily','weekly'].includes(PROF.mode)?PROF.mode:'free';
+    applySkin(PROF.skin);
+    DAY=null; frontDoor=''; blockTab='work'; HQSEL='stall';
+    Object.assign(G,{saveId:null,hunger:100,thirst:100,rad:0,inv:{food:0,water:0,radkit:0,med:0,parts:0}});
+    profSay('');
+  }
+  Store.setItem('ns.activeTown',townId);
+  saveProf();
+  syncBest();
+}
+function battleRow(r){
+  const g = r.G || {};
+  const mode = r.mode === 'daily' ? '每日局 ' + (r.day || '') : r.mode === 'weekly' ? '每周挑战' : '自由局';
+  const dn = (DANGER[r.dg | 0] || DANGER[0]).n.replace(/ /g, '');
+  const d = new Date(r.at || 0);
+  const when = isNaN(d.getTime()) ? '' : (d.getMonth() + 1) + '/' + d.getDate() + ' '
+    + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+  return '<div class="srow2"><button class="si" data-save="' + r.saveId + '">'
+    + '<span class="top"><b>第 ' + ((g.wave | 0) || 1) + ' 波</b><small>' + when + '</small></span>'
+    + '<small>' + mode + ' · ' + dn + ' · LV' + ((r.P && r.P.lv) | 0) + '</small></button>'
+    + '<button class="del" data-del="' + r.saveId + '">删</button></div>';
+}
 function syncSaves() {
-  const box = el('saveList'); if (!box) return;
-  const list = loadSaves().sort((a, b) => (b.at | 0) - (a.at | 0));
-  const hint = el('saveHint');
-  if (hint) hint.textContent = list.length ? '挑一份接着玩，或者开新游戏。每局自动存，互不覆盖。'
-    : '还没有存档 —— 开始新游戏后会自动存。';
-  box.innerHTML = list.length ? list.map(r => {
-    const g = r.G || {};
-    const mode = r.mode === 'daily' ? '每日局 ' + (r.day || '') : r.mode === 'weekly' ? '每周挑战' : '自由局';
-    const dn = (DANGER[r.dg | 0] || DANGER[0]).n.replace(/ /g, '');
-    const d = new Date(r.at || 0);
-    const when = isNaN(d.getTime()) ? '' : (d.getMonth() + 1) + '/' + d.getDate() + ' '
-      + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
-    return '<div class="srow2"><button class="si" data-save="' + r.saveId + '">'
-      + '<span class="top"><b>第 ' + ((g.wave | 0) || 1) + ' 波</b><small>' + when + '</small></span>'
-      + '<small>' + mode + ' · ' + dn + ' · LV' + ((r.P && r.P.lv) | 0) + '</small></button>'
-      + '<button class="del" data-del="' + r.saveId + '">删</button></div>';
-  }).join('') : '<div class="phint">暂无存档</div>';
+  const box=el('saveList'), ids=townIds();
+  el('saveHint').textContent=ids.length?'点据点继续经营，或选择下方的战斗续玩。删除战斗会保留据点。':'开始新游戏后会自动保存据点。';
+  box.innerHTML=ids.map(id=>{
+    const p=loadProf(id), b=p.block;
+    const list=loadSaves(id).sort((a,b)=>b.at-a.at);
+    return '<section data-town-slot="'+id+'"><div class="srow2"><button class="si" data-profile="'+id+'">'
+      +'<span class="top"><b>据点 '+id+' · '+TOWN_NAMES[b.stage|0]+'</b><small>'+(id===townId?'上次游玩':'继续经营')+'</small></span>'
+      +'<span>第 '+(b.day|0)+' 天 · '+(p.scrap|0)+' 废钢 · '+(b.people?.length||3+(b.home|0))+' 人</span></button></div>'
+      +list.map(battleRow).join('')+'</section>';
+  }).join('');
 }
 function openSaves() {
   syncSaves();
   el('saveBox').classList.add('show');
+  el('saveBox').scrollTop=0;
   el('title').classList.remove('show');
 }
 function closeSaves() {
@@ -12657,17 +12716,22 @@ function closeSaves() {
   el('title').classList.add('show');
 }
 el('saveList').addEventListener('click', e => {
-  const del = e.target.closest && e.target.closest('[data-del]');
+  const idTown=Number(e.target.closest('[data-town-slot]')?.dataset.townSlot);
+  if(!idTown)return;
+  if(e.target.closest('[data-profile]')){
+    closeSaves(); enterTown(idTown); openLaunchHQ(); return;
+  }
+  const del = e.target.closest('[data-del]');
   if (del) {
     const id = del.dataset.del;
-    putSaves(loadSaves().filter(x => x.saveId !== id));
-    try { if ((loadRun() || {}).saveId === id) Store.removeItem(RUN_KEY); } catch (err) {}
+    putSaves(loadSaves(idTown).filter(x => x.saveId !== id),idTown);
+    try { if (loadRun(null,idTown)?.saveId === id) Store.removeItem(townKey(RUN_KEY,idTown)); } catch (err) {}
     syncSaves(); syncCont(); return;
   }
   const b = e.target.closest && e.target.closest('[data-save]');
   if (b) {
-    const r = loadRun(b.dataset.save);
-    if (r) { closeSaves(); start(null, r); }
+    const r = loadRun(b.dataset.save,idTown);
+    if (r) { closeSaves(); enterTown(idTown); start(null, r); }
   }
 });
 el('saveBack').onclick = closeSaves;
@@ -12857,13 +12921,12 @@ el('resumeBtn').onclick = () => setPaused(false);
 el('giveupBtn').onclick = armGiveup;
 el('quitBtn').onclick = quitSave;
 el('rerollBtn').onclick = doReroll;
-// 原来是 onclick = start —— 点击事件被当成 seedOverride 传进去，`事件 >>> 0` 是 0，
-// 于是从标题页点开始的每一局都是同一个种子：同一批怪、同一批三选一。
-// 有存档时「新开一局」要按两次：第一次只提醒会把存档作废。
-let newArm = false;
-el('startBtn').onclick = () => openLaunchHQ();           // 新游戏：先进据点，点「出发搜刮」开局
-el('contBtn').onclick = () => openSaves();                // 选择存档：列出全部槽，点哪份读哪份
-syncCont();                                            // 放在 newArm 声明之后，早了会撞上暂时性死区
+el('startBtn').onclick = () => {
+  enterTown((townIds()[0]||0)+1);
+  openLaunchHQ();
+};
+el('contBtn').onclick = openSaves;
+syncCont();
 // 首次进入直接在据点做任务，图文说明随时可以从标题页重看。
 el('retryBtn').onclick = () => openLaunchHQ();
 // 结算屏原来只有「重新接入」—— 一按就直接开下一局，回不去标题页。

@@ -336,7 +336,8 @@ async function main() {
     await next.click();
     await fresh.click('[data-teach=hide]');
     await fresh.reload({waitUntil:'domcontentloaded'});
-    await fresh.click('#startBtn');
+    await fresh.click('#contBtn');
+    await fresh.click('[data-profile="1"]');
     await fresh.click('[data-teach=resume]');
     assert.equal(await next.getAttribute('data-teach'),'launch');
     for(let i=0;i<24;i++){
@@ -364,7 +365,8 @@ async function main() {
     }));
     await fresh.click('[data-teach=fold]');
     await fresh.reload({waitUntil:'domcontentloaded'});
-    await fresh.click('#startBtn');
+    await fresh.click('#contBtn');
+    await fresh.click('[data-profile="1"]');
     await fresh.click('[data-teach=expand]');
     const town=await fresh.evaluate(()=>{
       const {PROF,G}=NS,b=PROF.block,chapters=new Set();
@@ -396,11 +398,139 @@ async function main() {
       return [saved.stage,saved.streak,chapters.size,saved.storyStarted,lamp];
     });
     assert.deepEqual(town,[3,3,5,true,true]);
+    // 使用同一手机页面，通过实际任务按钮推进边界存档。
+    const edge=await fresh.evaluate(()=>{
+      const {PROF,syncHQ}=NS,b=PROF.block;
+      const button=()=>document.querySelector('.lessonBody button');
+      const chapter=()=>document.querySelector('.lessonTop b').textContent;
+      function setup(jobs,fields={},energy=100){
+        PROF.parts={cap:1};
+        PROF.scrap=0;
+        Object.assign(b,{stage:2,streak:0,firstSupper:true,home:2,inn:2,cafe:1,sign:1,farm:1,
+          stock:0,light:0,meals:20,veg:10,streetlight:true,plan:'inn',...fields});
+        b.people=jobs.map(job=>({job,energy,mood:80,practice:0}));
+        b.jobs=Array.from({length:8},(_,i)=>jobs.filter(j=>j===i).length);
+        syncHQ();
+      }
+      const tired=[{}, {meals:0,veg:0}].map(fields=>{
+        setup([0,1,2,3,4,5],fields,5);
+        const day=b.day,action=button().dataset.teach;
+        button().click();
+        const recovered=b.people.every(p=>p.energy>=12);
+        button().click();
+        return [action,recovered,b.day-day,b.streak];
+      });
+      setup([0,1,2,3,-1],{stage:1,inn:0,firstSupper:false});
+      document.querySelector('#runBlock').click();
+      const early=[b.stage,chapter(),b.firstSupper];
+      button().click();
+      button().click();
+      early.push(NS.loadProf().block.firstSupper,chapter());
+      setup([0,1,3,4,5],{home:1});
+      const route=[button().dataset.teach];
+      button().click();
+      route.push(b.plan);
+      PROF.parts.optic=2;
+      PROF.scrap=320;
+      syncHQ();
+      button().click();
+      route.push(b.home,b.people.length,PROF.scrap,chapter());
+      // 只剩厨师和种植员能上班时，不能把他们调去装灯再调回来。
+      setup([0,1,2,3,4,5],{},5);
+      b.people[3].energy=b.people[4].energy=80;
+      syncHQ();
+      const partial=button().dataset.teach;
+      // 若高价方案已经能直接开工，优先使用现有库存。
+      setup([0,1,3,4,5],{home:1});
+      PROF.parts.core=2;
+      PROF.scrap=980;
+      syncHQ();
+      return {tired,early,route,partial,ready:button().dataset.teach};
+    });
+    assert.deepEqual(edge.tired,[['day',true,2,1],['day',true,2,1]]);
+    assert.equal(edge.partial,'day');
+    assert.equal(edge.ready,'build:inn');
+    assert.deepEqual(edge.early,[2,'主线 1 / 4 · 第一桌热饭',false,true,'主线 3 / 4 · 车站来客']);
+    assert.deepEqual(edge.route,['plan:home','home',2,6,0,'主线 4 / 4 · 三夜灯火']);
     await fresh.click('#hqLaunch');
     assert.equal(await fresh.evaluate(()=>NS.G.practice),false);
     await fresh.close();
+    // 旧版单据点 + 未结算战斗。开新档、刷新，再从选档页直接读旧战斗。
+    const slots=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
+    slots.setDefaultTimeout(5000);
+    slots.on('pageerror',e=>errors.push(e.message));
+    await slots.addInitScript(()=>{
+      if(!localStorage.getItem('ns.bundle.v1'))localStorage.setItem('ns.prof',JSON.stringify({
+        scrap:321,parts:{optic:4},block:{day:12,home:1,farm:1,shop:0,sign:0,price:1,stock:2,
+          stage:1,firstHarvest:true,storyStarted:true,plan:'cafe',jobs:[1,1,1,1],supplies:{food:6}}
+      }));
+    });
+    await slots.goto(page.url(),{waitUntil:'domcontentloaded'});
+    const openTown=async id=>{
+      await slots.click('#contBtn');
+      await slots.click('[data-profile="'+id+'"]');
+    };
+    const snapshot=()=>slots.evaluate(()=>{
+      const {scrap,parts,block:b}=NS.PROF;
+      return [scrap,parts,b.supplies.food,b.day,b.home,b.farm,b.people.map(p=>p.job),b.stage,!!b.storyStarted,NS.loadSaves().length];
+    });
+    await openTown(1);
+    const legacy=[321,{optic:4},6,12,1,1,[0,1,2,3],1,true,0];
+    assert.deepEqual(await snapshot(),legacy);
+    await slots.click('#hqLaunch');
+    await slots.evaluate(()=>{
+      NS.G.loot.optic=2;
+      NS.P.cargo={food:3};
+      if(!NS.saveRun())throw Error('旧战斗未保存');
+      NS.backToTitle();
+    });
+    // 模拟只有 ns.run、尚无多战斗列表的早期版本。
+    await slots.addInitScript(()=>{
+      if(sessionStorage.getItem('singleRunTest'))return;
+      const bundle=JSON.parse(localStorage.getItem('ns.bundle.v1'));
+      if(!bundle['ns.run'])throw Error('缺少旧版战斗记录');
+      delete bundle['ns.saves.v1'];
+      localStorage.setItem('ns.bundle.v1',JSON.stringify(bundle));
+      sessionStorage.setItem('singleRunTest','1');
+    });
+    await slots.reload({waitUntil:'domcontentloaded'});
+    await slots.click('#startBtn');
+    const initial=[0,{},0,1,0,0,[0,1,2],0,false,0];
+    assert.deepEqual(await snapshot(),initial);
+    assert.equal(await slots.getAttribute('.lessonBody button','data-teach'),'day');
+    await slots.click('.lessonBody button');
+    const second=await snapshot();
+    assert.ok(second[0]>0&&second[3]===2);
+    await slots.reload({waitUntil:'domcontentloaded'});
+    await slots.click('#contBtn');
+    assert.equal(await slots.locator('[data-profile]').count(),2);
+    await slots.click('[data-town-slot="1"] [data-save]');
+    await slots.evaluate(()=>NS.endRun());
+    await slots.click('#retryBtn');
+    const returned=await snapshot();
+    assert.ok(returned[0]>=321);
+    assert.deepEqual(returned.slice(1),[{optic:6},9,...legacy.slice(3)]);
+    await slots.click('#hqBack2');
+    await openTown(2);
+    assert.deepEqual(await snapshot(),second);
+    await slots.click('#hqBack2');
+    await slots.click('#startBtn');
+    assert.deepEqual(await snapshot(),initial);
+    for(let i=4;i<=10;i++){
+      await slots.click('#hqBack2');
+      await slots.click('#startBtn');
+      assert.equal(await slots.textContent('#hqScrap'),'0');
+    }
+    await slots.reload({waitUntil:'domcontentloaded'});
+    await openTown(1);
+    assert.deepEqual(await snapshot(),returned);
+    await slots.click('#hqBack2');
+    await openTown(10);
+    assert.deepEqual(await snapshot(),initial);
+    await slots.close();
+
     assert.deepEqual(errors, []);
-    console.log('霓虹废钢线 · 手机新手教学、四章建镇主线、六区搜刮、首领两阶段、技能渲染、战斗建材、基地升级、小镇晋级、居民供餐、产业联动、专精、回收站、续玩、返程结算和固定挑战检查通过');
+    console.log('霓虹废钢线 · 独立据点、旧档续战、跨档结算、手机新手教学、四章建镇主线、疲劳轮休、提前扩建、路线选择、六区搜刮、首领两阶段、技能渲染、战斗建材、基地升级、小镇晋级、居民供餐、产业联动、专精、回收站、续玩、返程结算和固定挑战检查通过');
   } finally { await browser.close(); }
 }
 main().catch(e => { console.error(e); process.exitCode = 1; });
