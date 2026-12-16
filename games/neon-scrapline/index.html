@@ -961,6 +961,13 @@ img{max-width:100%}[hidden]{display:none!important}</style>
   #saveBox .si{display:flex;flex-direction:column;gap:4px;flex:1;padding:10px 12px;
     border:1px solid #1d2b4a;background:rgba(10,16,30,.9);color:#cfe8ff;font:inherit;font-size:11px;text-align:left;cursor:pointer}
   #saveBox .srow2 .del{color:#ff8ecb;background:#0a1020;border:1px solid #1d2b4a;padding:0 10px;cursor:pointer;font:inherit;font-size:10px}
+  #saveBox .srow2 .del{min-height:44px;font-size:12px}
+  #saveDelete{margin:auto;width:min(330px,90vw);padding:20px;background:#09182a;border:1px solid #477484;color:#effaff;font:inherit}
+  #saveDelete::backdrop{background:#020713cf}
+  #saveDelete p{font-size:14px;line-height:1.65;margin:12px 0 20px;color:#c2d3e6}
+  #saveDelete form{display:flex;gap:10px}
+  #saveDelete button{flex:1;min-height:44px;background:#103044;border:1px solid #478794;color:#bcffff;font:inherit}
+  #saveDelete #confirmDelete{background:#40192c;border-color:#d34a72;color:#ffb1cb}
   #saveBox section{margin-bottom:16px}
   #saveBox [data-profile]{border-color:#287c82;background:#092130}
   #saveBox [data-profile] b,#saveBox [data-profile] small{color:var(--cyan)}
@@ -1547,6 +1554,14 @@ img{max-width:100%}[hidden]{display:none!important}</style>
     <div class="sbtns"><button class="chip" id="saveBack">返 回</button></div>
   </div>
 
+  <dialog id="saveDelete" aria-labelledby="deleteTitle" aria-describedby="deleteDetail">
+    <strong id="deleteTitle"></strong>
+    <p id="deleteDetail"></p>
+    <form method="dialog">
+      <button autofocus value="cancel">取消</button>
+      <button id="confirmDelete" value="delete">确认删除</button>
+    </form>
+  </dialog>
   <div class="screen" id="benchBox">
     <div class="head">工 作 台</div>
     <div class="hint" id="benchHint"></div>
@@ -13844,7 +13859,7 @@ el('hqBack').onclick = el('hqBack2').onclick = () => {
 // 开局从据点出发：标题页的「接入神经索」和结算屏的「重新接入」都先落到据点，
 // 玩家看完委托、选好起手，再点「出发搜刮」才真的开局。
 /* ---- 存档列表 ---- */
-function enterTown(id){
+function enterTown(id, persist=true){
   lastBuild=null;
   lastShift=null;
   openStage=-1;
@@ -13862,8 +13877,10 @@ function enterTown(id){
     Object.assign(G,{saveId:null,hunger:100,thirst:100,rad:0,inv:{food:0,water:0,radkit:0,med:0,parts:0}});
     profSay('');
   }
-  Store.setItem('ns.activeTown',townId);
-  saveProf();
+  if(persist){
+    Store.setItem('ns.activeTown',townId);
+    saveProf();
+  }
   syncBest();
 }
 function battleRow(r){
@@ -13876,17 +13893,18 @@ function battleRow(r){
   return '<div class="srow2"><button class="si" data-save="' + r.saveId + '">'
     + '<span class="top"><b>第 ' + ((g.wave | 0) || 1) + ' 波</b><small>' + when + '</small></span>'
     + '<small>' + mode + ' · ' + dn + ' · LV' + ((r.P && r.P.lv) | 0) + '</small></button>'
-    + '<button class="del" data-del="' + r.saveId + '">删</button></div>';
+    + '<button class="del" data-del="' + r.saveId + '">删战斗</button></div>';
 }
 function syncSaves() {
   const box=el('saveList'), ids=townIds();
-  el('saveHint').textContent=ids.length?'点据点继续经营，或选择下方的战斗续玩。删除战斗会保留据点。':'开始新游戏后会自动保存据点。';
+  el('saveHint').textContent=ids.length?'点据点继续经营。删战斗保留据点，删据点会一并删除其全部战斗。':'开始新游戏后会自动保存据点。';
   box.innerHTML=ids.map(id=>{
     const p=loadProf(id), b=p.block;
     const list=loadSaves(id).sort((a,b)=>b.at-a.at);
     return '<section data-town-slot="'+id+'"><div class="srow2"><button class="si" data-profile="'+id+'">'
       +'<span class="top"><b>据点 '+id+' · '+(b.opening==null?TOWN_NAMES[b.stage|0]:b.sites?'开荒中':'未开发空地')+'</b><small>'+(b.business?'继续营业':id===townId?'上次游玩':'继续经营')+'</small></span>'
-      +'<span>第 '+(b.day|0)+' 天 · '+(p.scrap|0)+' 废钢 · '+(b.people?.length??(3+(b.home|0)))+' 人</span></button></div>'
+      +'<span>第 '+(b.day|0)+' 天 · '+(p.scrap|0)+' 废钢 · '+(b.people?.length??(3+(b.home|0)))+' 人</span></button>'
+      +'<button class="del" data-delete-town="'+id+'">删据点</button></div>'
       +(b.business?'<small>打烊后可续玩战斗</small>':list.map(battleRow).join(''))+'</section>';
   }).join('');
 }
@@ -13906,12 +13924,34 @@ el('saveList').addEventListener('click', e => {
   if(e.target.closest('[data-profile]')){
     closeSaves(); enterTown(idTown); openLaunchHQ(); return;
   }
-  const del = e.target.closest('[data-del]');
-  if (del) {
-    const id = del.dataset.del;
-    putSaves(loadSaves(idTown).filter(x => x.saveId !== id),idTown);
-    try { if (loadRun(null,idTown)?.saveId === id) Store.removeItem(townKey(RUN_KEY,idTown)); } catch (err) {}
-    syncSaves(); syncCont(); return;
+  const del=e.target.closest('[data-del],[data-delete-town]');
+  if(del){
+    const whole=del.hasAttribute('data-delete-town'), id=del.dataset.del;
+    const modal=el('saveDelete');
+    el('deleteTitle').textContent=whole?'删除据点 '+idTown+'？':'删除据点 '+idTown+' 的这场战斗？';
+    el('deleteDetail').textContent=whole
+      ?'该据点的废钢、材料、建筑、居民、任务和全部战斗存档都会永久删除。其他据点不受影响。'
+      :'只删除这场战斗的续玩进度，保留据点和其他战斗。此操作无法撤销。';
+    modal.returnValue='';
+    modal.onclose=()=>{
+      if(modal.returnValue!=='delete')return;
+      if(whole){
+        for(const key of [PROF_KEY,RUN_KEY,SAVES_KEY])Store.removeItem(townKey(key,idTown));
+        if(idTown===townId){
+          const next=townIds()[0];
+          // Reset the in-memory profile without recreating an empty slot.
+          enterTown(next||1,false);
+          if(next)Store.setItem('ns.activeTown',next);
+          else Store.removeItem('ns.activeTown');
+        }
+      }else{
+        putSaves(loadSaves(idTown).filter(x=>String(x.saveId)!==id),idTown);
+        if(String(loadRun(null,idTown)?.saveId)===id)Store.removeItem(townKey(RUN_KEY,idTown));
+      }
+      Store.flush();
+      syncSaves();syncCont();
+    };
+    modal.showModal();return;
   }
   const b = e.target.closest && e.target.closest('[data-save]');
   if (b) {
