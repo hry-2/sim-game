@@ -1,0 +1,11 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:,"><title>霓虹废钢线 · 美术试映</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0e1115;color:#efe9db;font:15px/1.6 system-ui;--accent:#e68460}main{max-width:1140px;margin:auto;padding:22px 4vw}header,footer,nav{display:flex;align-items:center;justify-content:space-between;gap:12px}header{margin-bottom:16px;color:#a69e90;letter-spacing:3px;font-size:12px}header b{color:var(--accent);font-family:serif;font-size:18px}figure{margin:0;position:relative;background:#060809;box-shadow:0 12px 45px #0005}canvas{width:100%;display:block;aspect-ratio:16/9}button{color:inherit;cursor:pointer;background:#171b21;border:1px solid #35383d;font:inherit;border-radius:4px;padding:8px 16px}nav{margin:18px 0}nav button{flex:1;text-align:left;font:600 19px/1.5 serif;padding:14px}button:hover,button[aria-pressed=true]{border-color:var(--accent);color:var(--accent);background:#212326}small{font:12px monospace;opacity:.7;margin-right:10px}p{flex:1;margin:0;color:#c4beb1}footer button{white-space:nowrap;font-size:13px}#error{position:absolute;top:40%;left:10%;width:80%}footer{padding-top:4px}@media(max-width:680px){main{padding:16px 10px}nav{gap:5px;margin:10px 0}nav button{font-size:15px;padding:10px 4px;text-align:center}small{display:block;margin:0}header{letter-spacing:1px}footer p{flex-basis:100%}footer{font-size:13px;align-items:start;flex-wrap:wrap}footer button{padding:6px 12px}}
+</style>
+<main><header><b>霓虹废钢线</b><span>美术试映　／　回收街</span></header>
+<figure><canvas id="world" width="1024" height="576"></canvas><p id="error"></p></figure>
+<nav aria-label="画风"><button><small>A</small>朱砂绘卷</button><button><small>B</small>琉璃雨巷</button><button><small>C</small>鎏金傩戏</button><button><small>原版</small>霓虹废市</button></nav>
+<footer><p id="caption" aria-live="polite"></p><button id="focus" aria-pressed="false">模型近景</button><button id="pause">暂停画面</button></footer></main>
+<script src="vendor/three.min.js"></script><script src="yard3d.js"></script><script src="art-demo.js"></script></html>

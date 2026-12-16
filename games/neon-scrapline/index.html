@@ -1876,6 +1876,113 @@ const TAU = Math.PI * 2;
 const PROPS = [], DUST = [], HAZ = [];
 // 真正带碰撞、可破坏的建筑。纯装饰物在 PROPS，这些是有 HP 的实体。
 const STRUCTS = [];
+// Render-only ink marks use the game clock and never consume gameplay RNG.
+const inkFalls=[];
+function markInkFall(m){
+  if(REDUCE)return;
+  const chief=isBoss(m);
+  if(inkFalls.length>=16){
+    const first=inkFalls.findIndex(f=>!f.chief);
+    inkFalls.splice(first<0?0:first,1);
+  }
+  inkFalls.push({x:m.x,y:m.y,start:G.t,chief,duration:chief?.76:m.elite?.51:.36,
+    angle:Math.atan2(m.y-P.y,m.x-P.x),size:chief?26:m.elite?16:clamp(m.r*1.5,8,12)});
+}
+// A broad ink wash with a split dry edge. The tapered end follows the attack.
+function inkArc(ctx,r,span,width,fade){
+  if(r<1||span<.015)return;
+  const steps=Math.max(5,Math.ceil(span*8));
+  const strand=(offset,thick,color,opacity,start,end)=>{
+    ctx.fillStyle=color;ctx.globalAlpha=fade*opacity;ctx.beginPath();
+    for(const edge of [-1,1])for(let j=0;j<=steps;j++){
+      const u=start+(end-start)*(edge===-1?j:steps-j)/steps;
+      const pressure=Math.sqrt(Math.max(0,Math.sin(Math.PI*u)))*(.48+u);
+      const radius=r+width*(offset+pressure*edge*thick+.052*Math.sin(31*u+offset));
+      const a=span*(u-1);
+      ctx.lineTo(Math.cos(a)*radius,Math.sin(a)*radius);
+    }
+    ctx.closePath();ctx.fill();
+  };
+  strand(-.14,.72,'#050814',.84,0,1);
+  strand(.16,.25,'#fff1cf',.97,.09,1);
+  strand(-.55,.11,'#b6dad7',.74,.22,.84);
+  strand(.55,.065,'#fff6dc',.93,.35,.99);
+  strand(-.87,.085,'#ed4333',.88,.46,.93);
+}
+function inkLine(ctx,x,y,dx,dy,weight,fade){
+  const length=Math.hypot(dx,dy);
+  if(length<3)return;
+  ctx.save();ctx.translate(x,y);ctx.rotate(Math.atan2(dy,dx));
+  ctx.scale(length,weight);
+  ctx.globalAlpha=fade*.8;
+  ctx.fillStyle='#090819';ctx.beginPath();
+  ctx.moveTo(0,0);ctx.quadraticCurveTo(.38,-1.7,1,-.24);
+  ctx.lineTo(.79,.08);ctx.lineTo(1,.4);ctx.quadraticCurveTo(.78,.99,0,0);ctx.fill();
+  for(const s of [-1,1]){
+    ctx.fillStyle=s>0?'#ffdf9d':'#f7f7df';
+    ctx.beginPath();ctx.moveTo(.08,0);ctx.quadraticCurveTo(.46,s*1.6,.98,s*.43);
+    ctx.quadraticCurveTo(.51,s*1.18,.08,0);ctx.fill();
+  }
+  ctx.restore();
+}
+function drawInk(ctx){
+  if(REDUCE)return;
+  for(const f of inkFalls){
+    const age=(G.t-f.start)/f.duration;
+    if(age<0||age>=1)continue;
+    const x=f.x-G.cam.x,y=f.y-G.cam.y;
+    if(x<-60||y<-60||x>VW+60||y>VH+60)continue;
+    const fade=1-age*age, spread=1-(1-age)**3;
+    const radius=f.size*(.55+spread*.77);
+    ctx.save();ctx.translate(x,y);ctx.rotate(f.angle);
+    ctx.globalAlpha=.55*fade;ctx.fillStyle='#080818';
+    ctx.beginPath();ctx.ellipse(0,0,radius*.95,radius*.6,0,0,TAU);ctx.fill();
+    const flecks=f.chief?26:11;
+    for(let j=0;j<flecks;j++){
+      const a=j*2.4+f.x*.02;
+      const reach=radius*(.61+(j*17%11)*.105);
+      ctx.globalAlpha=fade*(j%3?.82:.98);
+      ctx.fillStyle=['#f24532','#080818','#ffefc2','#141222'][j%4];
+      ctx.beginPath();
+      ctx.ellipse(Math.cos(a)*reach+spread*4,Math.sin(a)*reach,
+        (.11+(j%4)*.056)*radius*(1-age),.65+j%3*.28,a,0,TAU);
+      ctx.fill();
+    }
+    ctx.rotate(spread*1.6);
+    inkArc(ctx,radius,(f.chief?5.9:3.75)*spread,f.chief?7:3.8,fade);
+    if(f.chief){
+      ctx.rotate(Math.PI);
+      inkArc(ctx,radius*.72,4.7*spread,3,fade*.86);
+      ctx.rotate(-f.angle-spread*1.6-Math.PI);
+      ctx.globalAlpha=fade;ctx.fillStyle='#bb2821';ctx.fillRect(-8,-8,16,16);
+      ctx.fillStyle='#fff5cf';ctx.font='bold 13px serif';ctx.textAlign='center';ctx.fillText('破',0,5);
+    }
+    ctx.restore();
+  }
+  if(P.dashT>0)inkLine(ctx,P.x-G.cam.x,P.y-G.cam.y,-P.dvx*.079,-P.dvy*.079,6,.85);
+  for(const b of G.beams)if(!b.thin)
+    inkLine(ctx,b.x1-G.cam.x,b.y1-G.cam.y,b.x2-b.x1,b.y2-b.y1,b.cut?6:9,b.cut?.76:clamp(b.t/.16,0,1));
+  for(const a of G.arcs)for(let j=1;j<a.pts.length;j++){
+    const [x,y]=a.pts[j-1],[u,v]=a.pts[j];
+    inkLine(ctx,x-G.cam.x,y-G.cam.y,u-x,v-y,4,clamp(a.t/.13,0,1));
+  }
+  for(const mark of G.parts){
+    if(!mark.ring || !mark.s || mark.s<34)continue;
+    const k=clamp(mark.life/mark.max,0,1);
+    ctx.save();ctx.translate(mark.x-G.cam.x,mark.y-G.cam.y);
+    ctx.rotate(mark.x+2*(1-k));
+    inkArc(ctx,mark.s*(1.2-k),3.5,3.5,k*.72);
+    ctx.restore();
+  }
+  for(const sl of G.slashes){
+    const fade=clamp(sl.t/.17,0,1),p=1-fade;
+    ctx.save();ctx.translate(sl.x-G.cam.x,sl.y-G.cam.y);
+    ctx.rotate(sl.a+sl.half*sl.dir*(2*p-1));ctx.scale(1,sl.dir);
+    inkArc(ctx,sl.reach*(.72+.28*p),sl.half*2*p,8,.6+.4*fade);
+    ctx.restore();
+  }
+}
+
 
 const cv  = document.getElementById('game');
 const ctx = cv.getContext('2d');
@@ -2166,6 +2273,7 @@ function genScenery() {
 }
 // 换场地：清掉残留，把人放到新场地中间
 function setArena(i, announce) {
+  inkFalls.length=0;
   ARENA_I = ((i % ARENAS.length) + ARENAS.length) % ARENAS.length;
   const A = ARENAS[ARENA_I];
   ARENA.a = A; ARENA.w = A.w; ARENA.h = A.h;
@@ -5210,7 +5318,7 @@ function syncRegions(b){
   map.innerHTML=`<header>出发区域 <b style="color:${ARENAS[i].c1}">${SUPPLIES[z.key][1]}</b></header>
     <div>${ARENAS.map((area,j)=>`<button data-area="${j}" style="--accent:${area.c1};--floor:${DISTRICTS[j].floor}" aria-pressed="${i===j}">${area.n}<small>${SUPPLIES[DISTRICTS[j].key][0]} · 存 ${b.supplies[DISTRICTS[j].key]}</small></button>`).join('')}</div>
     <p>${z.enemy} · ${z.trait}<br>首领 ${z.chief} · ${z.skill}</p>
-    <small>${z.tip} · 空心方框是物资箱，停下 1.2 秒开箱。彩色＋是回收点，靠近后${isTouch?'停下':'按住 E'}，先捡废钢，再翻暗格。旧机器可拆出${PART[regionalParts[i]].n.replace(/ /g,'')}。</small>`;
+    <small>${z.tip} · 空心方框是物资箱，停下 1.2 秒开箱。彩色＋是回收点，靠近后${isTouch?'停下':'按住 E'}，先捡废钢，再翻暗格。机关匣可拆出${PART[regionalParts[i]].n.replace(/ /g,'')}。</small>`;
 }
 document.getElementById('territories').onclick=e=>{
   const btn=e.target.closest('[data-area]');
@@ -6935,14 +7043,14 @@ function drawPlayer(x, y) {
    「要不要冒险跑过去捡」就成了一个即时选择。 */
 const BUFFS = {
   // tag 是挂在地上那颗头顶的短句：名字看不出用处，所以直接写它干什么
-  rush:   { n: '超频',  t: 8,  c: '#ffe066', d: '8 秒内所有武器射速翻倍', tag: '射速×2' },
-  ward:   { n: '护壁',  t: 4,  c: '#45f0ff', d: '4 秒内完全不掉血', tag: '无敌' },
-  magnet: { n: '吸附',  t: 10, c: '#7cff4f', d: '10 秒内远处的经验和废钢都会飞过来', tag: '吸经验' },
-  surge:  { n: '磁暴',  t: 0,  c: '#ff2ea6', d: '捡到当场炸开，清掉身边一圈', tag: '炸一圈' },   // t:0 = 即时生效
+  rush:   { seal:'疾', n: '超频',  t: 8,  c: '#ffe066', d: '8 秒内所有武器射速翻倍', tag: '射速×2' },
+  ward:   { seal:'御', n: '护壁',  t: 4,  c: '#45f0ff', d: '4 秒内完全不掉血', tag: '无敌' },
+  magnet: { seal:'聚', n: '吸附',  t: 10, c: '#7cff4f', d: '10 秒内远处的经验和废钢都会飞过来', tag: '吸经验' },
+  surge:  { seal:'雷', n: '磁暴',  t: 0,  c: '#ff2ea6', d: '捡到当场炸开，清掉身边一圈', tag: '炸一圈' },   // t:0 = 即时生效
   // 两个新的。时滞改的是「他们多快」，血偿改的是「杀得值不值」——
   // 都不是给玩家直接加数值。
-  slow:   { n: '时滞',  t: 6,  c: '#a45cff', d: '6 秒内全场敌人慢一半', tag: '敌人减速' },
-  vamp:   { n: '血偿',  t: 7,  c: '#ff6b6b', d: '7 秒内每杀一只回 9 血', tag: '杀怪回血' },
+  slow:   { seal:'缓', n: '时滞',  t: 6,  c: '#a45cff', d: '6 秒内全场敌人慢一半', tag: '敌人减速' },
+  vamp:   { seal:'血', n: '血偿',  t: 7,  c: '#ff6b6b', d: '7 秒内每杀一只回 9 血', tag: '杀怪回血' },
 };
 const BUFF_IDS = Object.keys(BUFFS);
 function grabBuff(id, description) {
@@ -8738,6 +8846,7 @@ function blowUp(m) {
 }
 function killMob(m) {
   if (m.dead) return;
+  markInkFall(m);
   if (m.type === 'bomber' && m.fz !== 0) { m.fz = 0; }   // 打死也会炸，只是不给伤害两次
   m.dead = true;
   const d = MOB[m.type];
@@ -8888,18 +8997,18 @@ function updateSurvival(dt) {
 const CACHE_T = 1.2;
 // 厨房台面上的可拿取吃喝：走过去直接食用/饮用，和箱子是两套东西
 const PICKUPS = {
-  food:    { stat: 'hunger', v: 30, c: '#ffb347', n: '碗装食物' },
-  can:     { stat: 'hunger', v: 45, c: '#c07a55', n: '压缩罐头' },
-  bar:     { stat: 'hunger', v: 20, c: '#ffe066', n: '能量棒' },
-  water:   { stat: 'thirst', v: 35, c: '#45f0ff', n: '瓶装水' },
-  electro: { stat: 'thirst', v: 50, c: '#7cff4f', n: '电解质水' },
-  pure:    { stat: 'thirst', v: 65, c: '#eaf6ff', n: '纯净水' },
+  food:    { stat: 'hunger', v: 30, c: '#ffb347', n: '蒸笼包子' },
+  can:     { stat: 'hunger', v: 45, c: '#c07a55', n: '封坛肉' },
+  bar:     { stat: 'hunger', v: 20, c: '#ffe066', n: '竹叶米糕' },
+  water:   { stat: 'thirst', v: 35, c: '#45f0ff', n: '葫芦泉水' },
+  electro: { stat: 'thirst', v: 50, c: '#7cff4f', n: '竹筒凉茶' },
+  pure:    { stat: 'thirst', v: 65, c: '#eaf6ff', n: '青花瓷瓶水' },
 };
 // 每个区域三种回收点。位置按路口寻找，物品单独播种，不改变战斗随机序列。
 const PILES=[
-  ['废料堆','#ffd079','废钢较多'],
-  ['旧机器','#64f4ff','藏有建材'],
-  ['废弃货车','#ef91ff','当地原料较多']
+  ['铜器篓','#ffd079','废钢较多'],
+  ['机关匣','#64f4ff','藏有建材'],
+  ['旧镖车','#ef91ff','当地原料较多']
 ];
 const regionalParts=['cap','fuse','optic','spore','plate','servo'];
 function placePiles(A){
@@ -9027,28 +9136,32 @@ function drawPile(p,x,y,yard=false){
   const r=(a,b,w,h,c)=>{ctx.fillStyle=c;ctx.fillRect(a,b,w,h);};
   const iron='#506880',dark='#080e1e',silver='#9baabd';
   if(!yard){
-  r(-15,5,31,5,'#01061899');
-  if(used)ctx.globalAlpha=.45;
-  else orb(0,0,23,tint+'35',.75);
-  if(p.type===0){
-    for(let i=0;i<6;i++){
-      const u=i*4-12,v=i%3*2-5;
-      r(u,v,6,9,iron);r(u,v,5,2,silver);r(u+1,v+3,3,2,dark);
+    const gold='#e9ae50',wood='#87362b';
+    r(-15,5,31,5,'#01061899');
+    if(used)ctx.globalAlpha=.45;
+    else orb(0,0,23,tint+'35',.75);
+    if(p.type===0){
+      if(!used){
+        for(let j=-2;j<=2;j++)r(j*4-2,j%2*2-6,4,9,j%2?iron:silver);
+        r(1,-9,8,8,gold);r(3,-7,4,4,dark);
+      }
+      r(-12,0,24,9,wood);
+      for(let i=-10;i<12;i+=5)r(i,1,1,7,gold);
+      r(-13,0,26,2,tint);r(-11,7,22,2,gold);
+    }else if(p.type===1){
+      r(-9,-7,18,15,wood);r(-7,-6,14,12,dark);
+      for(let i=0;i<4;i++)r(-4-i*2,-13+i*2,8+i*4,2,iron);
+      r(-12,-7,24,2,gold);r(-11,7,22,2,gold);
+      r(-4,-4,8,8,used?iron:tint);r(-2,-2,4,4,dark);
+    }else{
+      r(-16,-6,30,12,wood);r(7,-4,7,5,tint);
+      if(!used){
+        r(-14,-11,16,4,'#96395b');r(-17,-8,22,8,'#96395b');
+        for(const u of [-14,-7,0])r(u,-10,2,12,gold);
+      }
+      r(-17,3,34,2,tint);
+      for(const u of [-11,9]){r(u-3,3,7,7,dark);r(u-1,5,3,3,gold);}
     }
-    r(-14,0,28,9,dark);r(-13,1,26,6,'#655241');r(-14,0,28,2,tint);
-    for(let i=-10;i<12;i+=6)r(i,3,3,4,iron);
-  }else if(p.type===1){
-    r(-10,-13,20,22,dark);r(-9,-12,18,19,iron);r(-8,-11,16,10,dark);
-    r(-6,-9,12,5,used?iron:tint);r(-5,-8,8,1,'#ddffff');
-    for(let i=1;i<6;i+=2)r(-6,i,8,1,dark);
-    r(5,2,2,3,tint);r(10,-4,3,10,'#e47e44');
-  }else{
-    r(-17,-10,22,16,dark);r(-16,-9,20,12,'#573957');r(-17,-10,22,2,tint);
-    for(let i=-14;i<4;i+=4)r(i,-7,1,9,'#99618d');
-    r(5,-6,9,12,iron);r(7,-4,7,5,'#8ce1f0');r(13,1,4,5,tint);
-    r(-17,4,34,3,dark);
-    for(const u of [-11,9]){r(u-3,3,7,7,dark);r(u-1,5,3,3,silver);}
-  }
   }
   if(!used){
     const text=near?(p.waitExit?'离开再搜':p.prog>0?'翻找 '+Math.floor(p.prog*100)+'%':(isTouch?'停下翻找':'按住 E 翻找')):name;
@@ -9891,6 +10004,8 @@ function update(dt) {
     if (!p.ring) { p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= .93; p.vy *= .93; }
   }
   G.parts = G.parts.filter(p => p.life > 0);
+  for(let i=inkFalls.length-1;i>=0;i--)
+    if(G.t-inkFalls[i].start>=inkFalls[i].duration)inkFalls.splice(i,1);
 
   G.mobs = G.mobs.filter(m => !m.dead);
 
@@ -10334,6 +10449,12 @@ function drawGrid(yard) {
       ctx.strokeRect(lx + .5, ly + .5, bw - 1, bh - 1);
       ctx.fillStyle = p.opened ? 'rgba(91,109,158,.35)' : col;
       ctx.fillRect(lx + 2, ly + 5, bw - 4, 2);
+      if(!p.opened){
+        ctx.fillStyle='#922439';ctx.fillRect(lx+2,ly+2,bw-4,4);
+        ctx.fillStyle='#f4be5b';
+        for(const u of [lx+3,lx+bw-5])ctx.fillRect(u,ly+1,2,bh-2);
+        ctx.fillRect(x-3,y-3,6,6);
+      }
       }
       if (!p.opened) {
         const blink = .5 + .5 * Math.sin(G.t * 3 + p.ph);
@@ -10353,43 +10474,31 @@ function drawGrid(yard) {
         }
       }
     } else if (PICKUPS[p.k]) {
-      // 厨房台面上的可拿取吃喝：六种像素图标，走过去直接食用
+      if(yard||p.opened)continue;
       const spec = PICKUPS[p.k], k = p.k;
       const near = P && len(P.x - p.x, P.y - p.y) < 28;
       const pulse = .6 + .4 * Math.sin(G.t * 3 + p.ph);
       ctx.globalAlpha = near ? 1 : pulse;
-      if(yard)continue;
-      if (k === 'food') {
-        ctx.fillStyle = '#3a2a18'; ctx.fillRect(x - 7, y - 5, 14, 10);
-        ctx.fillStyle = '#ffb347'; ctx.fillRect(x - 6, y - 4, 12, 8);
-        ctx.fillStyle = '#7cff4f'; ctx.fillRect(x - 4, y - 2, 3, 3);
-        ctx.fillStyle = '#ffe066'; ctx.fillRect(x + 1, y - 2, 3, 3);
-        ctx.fillStyle = '#eaf6ff'; ctx.fillRect(x - 5, y - 4, 10, 2);
-      } else if (k === 'can') {
-        ctx.fillStyle = '#8a5a30'; ctx.fillRect(x - 5, y - 6, 10, 12);       // 罐头
-        ctx.fillStyle = '#c07a55'; ctx.fillRect(x - 4, y - 5, 8, 10);
-        ctx.fillStyle = '#eaf6ff'; ctx.fillRect(x - 4, y - 1, 8, 3);         // 标签
-        ctx.fillStyle = '#ffb347'; ctx.fillRect(x - 2, y - 6, 4, 2);
-      } else if (k === 'bar') {
-        ctx.fillStyle = '#8a6a20'; ctx.fillRect(x - 8, y - 3, 16, 6);        // 能量棒
-        ctx.fillStyle = '#ffe066'; ctx.fillRect(x - 7, y - 2, 14, 4);
-        ctx.fillStyle = '#fff2b0'; ctx.fillRect(x - 5, y - 2, 4, 4);
-        ctx.fillRect(x + 1, y - 2, 4, 4);
-      } else if (k === 'water') {
-        ctx.fillStyle = '#45f0ff'; ctx.fillRect(x - 4, y - 7, 8, 14);
-        ctx.fillStyle = '#eaf6ff'; ctx.fillRect(x - 2, y - 9, 4, 3);
-        ctx.fillStyle = 'rgba(255,255,255,.5)'; ctx.fillRect(x - 3, y - 5, 2, 9);
-      } else if (k === 'electro') {
-        ctx.fillStyle = '#7cff4f'; ctx.fillRect(x - 4, y - 7, 8, 14);
-        ctx.fillStyle = '#eaf6ff'; ctx.fillRect(x - 2, y - 9, 4, 3);
-        ctx.fillStyle = '#ffe066'; ctx.fillRect(x - 1, y - 4, 2, 6);         // 闪电标
-        ctx.fillStyle = 'rgba(255,255,255,.4)'; ctx.fillRect(x - 3, y - 5, 2, 8);
-      } else {
-        ctx.fillStyle = '#eaf6ff'; ctx.fillRect(x - 5, y - 8, 10, 16);       // 纯净水大瓶
-        ctx.fillStyle = '#45f0ff'; ctx.fillRect(x - 4, y - 6, 8, 13);
-        ctx.fillStyle = '#fff'; ctx.fillRect(x - 2, y - 10, 4, 3);
-        ctx.fillStyle = 'rgba(255,255,255,.6)'; ctx.fillRect(x - 3, y - 5, 2, 10);
+      ctx.save();ctx.translate(x,y);
+      const rect=(x,y,w,h,c)=>{ctx.fillStyle=c;ctx.fillRect(x,y,w,h);};
+      const gold='#efb855',red='#df3642';
+      if(k==='food'){
+        rect(-7,-2,14,7,'#a86532');rect(-7,1,14,2,gold);
+        for(const side of [-1,1])rect(side*3-2,-5,5,4,'#fff2da');
+      }else if(k==='bar'){
+        rect(-6,-4,12,8,'#3c8a45');rect(-6,2,12,2,spec.c);
+        rect(-1,-4,2,8,gold);rect(-6,-1,12,2,gold);
+      }else if(k==='electro'){
+        rect(-4,-7,8,14,'#327344');
+        for(const v of [-7,-1,5])rect(-4,v,8,2,spec.c);
+      }else{
+        rect(-5,-2,10,7,spec.c);rect(-3,5,6,2,spec.c);
+        rect(-3,-6,6,5,spec.c);
+        rect(-3,-8,6,2,k==='pure'?'#2859da':red);
+        rect(-5,1,10,2,k==='pure'?'#2859da':gold);
+        if(k==='can')rect(-2,-1,4,5,red);
       }
+      ctx.restore();
       ctx.globalAlpha = 1;
       if (!p.opened) {
         ctx.strokeStyle = spec.c; ctx.globalAlpha = .35;
@@ -10788,8 +10897,9 @@ function drawBoss(m,yard) {
   orb(x,y,p2?26:18,line(p2 ? .22 : .15));
   // 血条：也用它自己的颜色，一眼看出在打谁
   const w = 46, hp = clamp(m.hp / m.max, 0, 1);
-  const overlaps=P && Math.abs(m.x-P.x)<34 && Math.abs(m.y-P.y-27)<18;
-  const barY=Math.round((overlaps||y<29)&&y+30<VH?y+26:y-28);
+  const above=yard?Math.ceil(m.r*2.55)+6:28,below=yard?Math.ceil(m.r*1.95):26;
+  const overlaps=P && Math.abs(m.x-P.x)<34 && Math.abs(m.y-P.y-above)<18;
+  const barY=Math.round((overlaps||y<above+4)&&y+below+5<VH?y+below:y-above);
   ctx.fillStyle = '#080b18'; ctx.fillRect(x-w/2-1,barY-1,w+2,5);
   const recent=contacts.get(m);
   if(recent){
@@ -10807,11 +10917,11 @@ function drawBoss(m,yard) {
 function drawStrikes() {
   // 近战挥出去的那道弧：从一侧扫到另一侧，看得见才叫挥击
   for (const sl of G.slashes) {
-    const k = sl.t / .17, p = 1 - k;                    // p: 0→1 挥的进度
+    const k = clamp(sl.t / .17,0,1), p = 1 - k;                    // p: 0→1 挥的进度
     const from = sl.a - sl.half * sl.dir;
     const cur = from + sl.half * 2 * sl.dir * p;
     const x0 = sl.x - G.cam.x, y0 = sl.y - G.cam.y;
-    for (const [w, al] of [[7, .22 * k], [2.5, .85 * k]]) {
+    for (const [w, al] of [[4, .14 * k], [1.4, .65 * k]]) {
       ctx.strokeStyle = 'rgba(' + sl.col + ',' + al.toFixed(2) + ')'; ctx.lineWidth = w;
       ctx.beginPath();
       ctx.arc(x0, y0, sl.reach * (.72 + .28 * p), Math.min(from, cur), Math.max(from, cur));
@@ -10819,11 +10929,11 @@ function drawStrikes() {
     }
     // 刃尖比刃尾亮，内弧只保留一小段余像。
     ctx.save();ctx.translate(x0,y0);ctx.rotate(cur);ctx.scale(1,sl.dir);
-    ctx.fillStyle='rgba('+sl.col+','+(.42*k)+')';
+    ctx.fillStyle='rgba('+sl.col+','+(.17*k)+')';
     ctx.beginPath();
     const radius=sl.reach*(.72+.28*p), sweep=Math.min(1.3,2*sl.half*p);
-    ctx.arc(0,0,radius,-sweep,0);ctx.lineTo(radius*.68,0);
-    ctx.arc(0,0,radius*.68,0,-sweep,true);ctx.fill();
+    ctx.arc(0,0,radius,-sweep,0);ctx.lineTo(radius*.8,0);
+    ctx.arc(0,0,radius*.8,0,-sweep,true);ctx.fill();
     ctx.strokeStyle='rgba(255,255,245,'+k+')';ctx.lineWidth=1.5;
     ctx.beginPath();ctx.arc(0,0,radius,-sweep*.55,0);ctx.stroke();
     ctx.restore();
@@ -10883,6 +10993,7 @@ const yardRoofs = [];
 function underRoof(p){
   return yardRoofs.some(t=>Math.abs(p.x-t.x)<t.w/2 && Math.abs(p.y-t.y)<t.h/2);
 }
+const brushLayer=document.createElement('canvas');
 const yardView = document.getElementById('yardView');
 let yardFrame, yardFailed = false;
 const yardLens = {};
@@ -10903,7 +11014,7 @@ function drawYard(ox,oy){
       yardLens.zoom=1+.28*depth;
       yardLens.k=.36*depth/VH;
       yardLens.slant=Math.min(.20,.095*VW/VH)*depth;
-      visible = yardFrame({lens:yardLens,REDUCE,G,P,VW,VH,ARENA,PROPS,STRUCTS,HAZ,PILES,isBoss,ox,oy,yardRoofs,underRoof,MOB,BUFFS,PART,PICKUPS,region:ARENA_I});
+      visible = yardFrame({lens:yardLens,REDUCE,bloom:OPT.bloom,G,P,VW,VH,ARENA,PROPS,STRUCTS,HAZ,PILES,isBoss,ox,oy,yardRoofs,underRoof,MOB,BUFFS,PART,PICKUPS,region:ARENA_I});
     } catch(error) {
       yardFailed = true;
       console.warn('战斗已切回像素画面',error);
@@ -10924,6 +11035,20 @@ function render() {
   ctx.translate(ox | 0, oy | 0);
 
   drawGrid(yard);
+  if(!yard)drawInk(ctx);
+  else if(!REDUCE && (inkFalls.length || P.dashT>0 || G.slashes.length || G.beams.length ||
+      G.arcs.length || G.parts.some(p=>p.ring && p.s>=34))){
+    // Extra resolution for the fine brush hairs. Skip this upload on quiet frames.
+    const k=3;
+    if(brushLayer.width!==VW*k || brushLayer.height!==VH*k){
+      brushLayer.width=VW*k;brushLayer.height=VH*k;
+    }
+    const brush=brushLayer.getContext('2d');
+    brush.setTransform(k,0,0,k,0,0);brush.clearRect(0,0,VW,VH);
+    brush.translate(ox|0,oy|0);
+    drawInk(brush);
+    yardLens.composite(brushLayer);
+  }
 
   // 据点核心：全程在场。一根有血量的柱子，血环就是当前耐久。
   if (G.core) {
@@ -10970,17 +11095,20 @@ function render() {
     }
     if (d.kind === 'hp') {
       orb(x, y, 8, 'rgba(255,46,166,.8)', b);
-      ctx.fillStyle = '#ff8ecb'; ctx.fillRect(x - 2, y - 1, 5, 2); ctx.fillRect(x - .5, y - 2.5, 2, 5);
+      ctx.fillStyle='#d0274b';
+      ctx.fillRect(x-2,y-6,4,4);ctx.fillRect(x-4,y-2,8,7);
+      ctx.fillStyle='#ffca68';ctx.fillRect(x-2,y-3,4,1);
+      ctx.fillStyle='#fff';ctx.fillRect(x-2,y+1,5,1);ctx.fillRect(x,y-1,1,5);
     } else if (BUFFS[d.kind]) {
-      // 增益：原来六种都是「转着的方框」只靠颜色分，玩家看不出哪个是哪个、捡了有什么用。
-      // 现在每种一个图标，画的就是它干的事：闪电 = 射速、盾 = 无敌、磁铁 = 吸、爆星 = 炸、沙漏 = 减速、心 = 回血
-      const c = BUFFS[d.kind].c, by = y - 1 + Math.sin(G.t * 3 + d.t * 5) * 1.2;
-      orb(x, y, 10, c + '99', b);
-      ctx.fillStyle = 'rgba(5,7,13,.85)';
-      ctx.beginPath(); ctx.arc(x, by, 5.5, 0, TAU); ctx.fill();
-      ctx.strokeStyle = c; ctx.lineWidth = 1;
-      ctx.beginPath(); ctx.arc(x, by, 5.5, 0, TAU); ctx.stroke();
-      blit(SPR['i_' + d.kind][0], x, by);
+      const c=BUFFS[d.kind].c, by=y-1+Math.sin(G.t*3+d.t*5)*1.2;
+      orb(x,y,12,c+'99',b);
+      ctx.save();
+      ctx.fillStyle='#1c0d1a';ctx.fillRect(x-6,by-7,12,14);
+      ctx.strokeStyle=c;ctx.lineWidth=1;ctx.strokeRect(x-6,by-7,12,14);
+      ctx.fillStyle=c;ctx.textAlign='center';ctx.font='bold 10px serif';
+      ctx.fillText(BUFFS[d.kind].seal,x,by+3);
+      ctx.fillStyle='#ff4255';ctx.fillRect(x-1,by+8,2,3);
+      ctx.restore();
       if (d.timed) {
         ctx.save();
         ctx.lineWidth = 2;
@@ -11017,7 +11145,7 @@ function render() {
       ctx.fillStyle = '#ffb347';
       ctx.beginPath(); ctx.ellipse(x, y, w, 3.6, 0, 0, TAU); ctx.fill();
       ctx.fillStyle = '#4a2f0c';
-      if (w > 1.6) { ctx.beginPath(); ctx.ellipse(x, y, w * .42, 1.5, 0, 0, TAU); ctx.fill(); }
+      if(w>1.6)ctx.fillRect(x-w*.4,y-1.4,w*.8,2.8);
       if ((d.v || 1) > 2) {                            // 大额的套一圈亮边
         ctx.strokeStyle = '#ffe066'; ctx.lineWidth = 1;
         ctx.beginPath(); ctx.ellipse(x, y, w + 1.6, 5.2, 0, 0, TAU); ctx.stroke();
@@ -11029,7 +11157,7 @@ function render() {
       ctx.fillStyle = '#7cff4f';
       ctx.beginPath(); ctx.moveTo(0, -3.2); ctx.lineTo(3.2, 0); ctx.lineTo(0, 3.2); ctx.lineTo(-3.2, 0);
       ctx.closePath(); ctx.fill();
-      ctx.fillStyle = '#eaffe0'; ctx.fillRect(-.5, -.5, 1, 1);
+      ctx.fillStyle = '#0a452c'; ctx.fillRect(-1, -1, 2, 2);
       ctx.restore();
     }
   }
@@ -11545,7 +11673,7 @@ function render() {
       if(Math.abs(dx)>VW/2+40||Math.abs(dy)>VH/2+40)continue;
       const scale=yardLens.zoom/(1-yardLens.k*dy);
       drawPile(p,Math.round(VW/2+(dx+yardLens.slant*dy)*scale)-(ox|0),
-        Math.round(VH/2+dy*scale)-(oy|0),true);
+        Math.round(VH/2+(dy-[5,10,6][p.type])*scale)-(oy|0),true);
     }
   }
   drawOffscreenMarkers(yard?yardLens:null);
@@ -11597,6 +11725,7 @@ function render() {
   }
 
   // ---- CRT overlay ----
+  if(!yard){
   ctx.drawImage(OVL, 0, 0);
   // 移动扫描带
   const band = (G.t * 60) % (VH + 60) - 30;
@@ -11605,6 +11734,7 @@ function render() {
   gg.addColorStop(.5, 'rgba(190,235,255,.045)');
   gg.addColorStop(1, 'rgba(255,255,255,0)');
   ctx.fillStyle = gg; ctx.fillRect(0, band, VW, 30);
+  }
 
   // 暂停整个交给 DOM 那层（#pauseBox）。画布上再写一遍会跟构筑面板叠在一起，
   // 而且 DOM 里的字能用真字体、能排版、在各种分辨率下都清楚。

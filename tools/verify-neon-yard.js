@@ -24,10 +24,13 @@ const assert=require('node:assert/strict');
         const check=(ok,label)=>{if(!ok)throw Error(label);};
         const canvas=document.getElementById('yardView');
         const make=window.makeScrapYard;
-        let covered,lens,modelsOnly=false;
+        let covered,lens,modelsOnly=false,layers=0;
         window.makeScrapYard=(...args)=>{
           const frame=make(...args);
-          return state=>{covered=state.underRoof;lens=state.lens;const active=frame(state);if(modelsOnly)lens.composite=()=>{};return active;};
+          return state=>{covered=state.underRoof;lens=state.lens;const active=frame(state);layers=0;
+            const emit=lens.composite;
+            lens.composite=cv=>{if(!modelsOnly){layers++;emit(cv);}};
+            return active;};
         };
         NS.showHQ(false);
         NS.start(77);
@@ -216,6 +219,8 @@ const assert=require('node:assert/strict');
         const base={x:P.x-6,y:P.y+8,t:0};
         for(const [list,items] of [
           [G.drops,['coin','hp','xp','part','rush','magnet','ward','slow','vamp','surge'].map(kind=>({kind,pk:NS.PART_IDS[0]}))],
+          [G.drops,NS.PART_IDS.map(pk=>({kind:'part',pk}))],
+          [NS.PROPS,[0,1,2].map(type=>({k:'pile',type,id:type}))],
           [NS.PROPS,['food','water','can','electro','bar','pure'].map(k=>({k}))],
           [G.escorts,[{a:0,fx:0}]],
           [G.mines,[{arm:1,r:20}]],
@@ -248,6 +253,21 @@ const assert=require('node:assert/strict');
         const before=pixels();
         boss.p2=true;
         check(pixels()!==before,'boss phase');
+        NS.setArena(0,false);
+        G.parts.length=G.slashes.length=G.beams.length=G.arcs.length=0;
+        P.dashT=0;
+        NS.render();check(layers===1,'idle frame');
+        G.parts.push({ring:true,x:P.x,y:P.y,s:48,c:'#ffbbbb',life:.3,max:.4});
+        NS.render();check(layers===2,'ink blast');
+        G.parts.length=0;
+        NS.spawn('grunt');
+        const victim=G.mobs.at(-1);
+        Object.assign(victim,{x:P.x-20,y:P.y});
+        NS.killMob(victim);
+        G.parts.length=0;
+        NS.render();check(layers===2,'ink fall');
+        NS.setArena(0,false);
+        NS.render();check(layers===1,'clear ink on arena change');
         NS.setOpt('yard',0);NS.render();
         check(canvas.hidden,'pixel option');
         NS.setOpt('yard',1);pixels();
