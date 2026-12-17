@@ -93,17 +93,99 @@ window.makeScrapYard = function (T, canvas, previewPass) {
     };
   }
   const night=previewPass?null:nightPass();
-  // Project the existing combat effects through the same lens as the ground.
-  const overlay=new T.Mesh(new T.PlaneGeometry(2,2),new T.ShaderMaterial({
-    transparent:true, depthTest:false, depthWrite:false,
-    uniforms:{fx:{value:null},zoom:{value:1},bend:{value:0},slant:{value:0}},
-    vertexShader:`varying vec2 pos;
-      void main(){pos=uv-.5;gl_Position=vec4(position.xy,0.,1.);}`,
-    fragmentShader:`varying vec2 pos;
-      uniform sampler2D fx;
-      uniform float zoom,bend,slant;
-      void main(){gl_FragColor=texture2D(fx,.5+vec2(pos.x+slant*pos.y,pos.y)/(zoom-bend*pos.y));}`
+  // The street, wet reflections and attack overlay share the same triangulation.
+  // Each building column sits on one level. Fade out the rise in crowded columns
+  // where the original map generator put a house across the main street.
+  let land=null,anchor=null;
+  function makeLand(w,h,structures,region){
+    const mid=h/2,homes=structures.filter(t=>!t.barrier);
+    const blocked=homes.filter(t=>Math.abs(t.y-mid)<t.h/2+36);
+    const rise=previewPass || !structures.length?0:[18,24,16,20,13,22][region];
+    const bands=[[mid-36,mid-12,rise],[mid+18,mid+36,rise*.76]];
+    const north=Math.min(mid-84,...homes.map(t=>t.y-t.h/2))-22;
+    const south=Math.max(mid+84,...homes.map(t=>t.y+t.h/2))+22;
+    if(north>68)bands.unshift([north-42,north,rise*1.2]);
+    if(h-south>68)bands.push([south,south+42,rise*1.2]);
+    const walls=structures.filter(t=>t.barrier);
+    const ys=[0,...bands.flatMap(([a,b])=>[a,b]),mid-41,mid-37,h].sort((a,b)=>a-b);
+    const xs=[0,w];
+    for(const t of walls)xs.push(t.x-40,t.x-34,t.x+34,t.x+40);
+    // Merge overlapping footprints before placing transitions. Both edges
+    // of every floor must share a height, even for a skewed street layout.
+    const columns=[];
+    for(const t of homes.slice().sort((a,b)=>a.x-a.w/2-(b.x-b.w/2))){
+      const left=t.x-t.w/2-4,right=t.x+t.w/2+4;
+      const last=columns[columns.length-1];
+      if(last && left<=last.right+16){
+        last.right=Math.max(last.right,right);
+        if(blocked.includes(t))last.gain=0;
+      }else columns.push({left,right,gain:blocked.includes(t)?0:1});
+    }
+    const ramps=[];
+    columns.forEach(({left,right,gain},i)=>{
+      if(gain)return;
+      const lo=Math.max(columns[i-1]?.right??0,left-54);
+      const hi=Math.min(columns[i+1]?.left??w,right+54);
+      xs.push(lo,left,right,hi);
+      ramps.push(x=>Math.max((left-x)/(left-lo),(x-right)/(hi-right)));
+    });
+    const X=[...new Set(xs.filter(x=>x>=0&&x<=w))].sort((a,b)=>a-b);
+    const gain=X.map(x=>Math.max(0,Math.min(1,...ramps.map(r=>r(x)))));
+    function profile(y){
+      let z=0;
+      for(const [a,b,d] of bands)z+=d*(Number(a<mid)-Math.max(0,Math.min(1,(y-a)/(b-a))));
+      return z;
+    }
+    const Z=ys.map(y=>X.map((x,j)=>{
+      const wall=walls.some(t=>Math.abs(t.x-x)<=34);
+      return gain[j]*(wall && y>=mid-37 && y<mid ? 0 : profile(y));
+    }));
+    const geometry=new T.PlaneGeometry(1,1,X.length-1,ys.length-1);
+    const {position,uv}=geometry.attributes;
+    for(let i=0;i<ys.length;i++)for(let j=0;j<X.length;j++){
+      const k=i*X.length+j;
+      position.setXYZ(k,X[j],Z[i][j],ys[i]);
+      uv.setXY(k,X[j]/w,1-ys[i]/h);
+    }
+    geometry.computeVertexNormals();
+    function height(x,y){
+      let i=0,j=0;
+      while(i<ys.length-2 && y>ys[i+1])i++;
+      let hi=X.length-1;
+      while(hi>j+1){
+        const k=(j+hi)>>1;
+        if(x>X[k])j=k;else hi=k;
+      }
+      const u=Math.max(0,Math.min(1,(x-X[j])/(X[j+1]-X[j])));
+      const v=Math.max(0,Math.min(1,(y-ys[i])/(ys[i+1]-ys[i])));
+      // PlaneGeometry splits each cell from bottom left to top right.
+      const b=Z[i][j+1],c=Z[i+1][j];
+      return u+v<=1 ? Z[i][j]*(1-u-v)+b*u+c*v
+        : Z[i+1][j+1]*(u+v-1)+b*(1-v)+c*(1-u);
+    }
+    return {height,geometry,bands,region,first:structures[0],w,h};
+  }
+  const elevation=(x,y)=>land.height(x,y);
+  const footing=(x,y)=>anchor??elevation(x,y);
+  // Use the ground mesh again for the transparent canvas. Projecting the
+  // original world UVs keeps aim lines, bullets and ink on the same slope.
+  const overlay=new T.Mesh(new T.BufferGeometry(),new T.ShaderMaterial({
+    transparent:true,depthTest:false,depthWrite:false,
+    uniforms:{fx:{value:null},windowRect:{value:new T.Vector4()}},
+    vertexShader:`varying vec2 pos;uniform vec4 windowRect;
+      void main(){
+        pos=(position.xz-windowRect.xy)/windowRect.zw;
+        pos.y=1.-pos.y;
+        gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+      }`,
+    fragmentShader:`varying vec2 pos;uniform sampler2D fx;
+      void main(){
+        if(any(lessThan(pos,vec2(0.)))||any(greaterThan(pos,vec2(1.))))discard;
+        gl_FragColor=texture2D(fx,pos);
+      }`
   }));
+  overlay.matrixAutoUpdate=false;
+  let effectView;
   overlay.frustumCulled=false;
   const uniforms=overlay.material.uniforms;
   const textures=new WeakMap();
@@ -121,7 +203,7 @@ window.makeScrapYard = function (T, canvas, previewPass) {
     uniforms.fx.value=entry.texture;
     uniforms.fx.value.needsUpdate=true;
     renderer.autoClear=false;
-    renderer.render(overlay,camera);
+    renderer.render(overlay,effectView);
     renderer.autoClear=true;
   }
   const lamp = new T.PointLight(0x29eaff,1250,65);
@@ -137,7 +219,7 @@ window.makeScrapYard = function (T, canvas, previewPass) {
     root.add(mesh);
     return (x,y,z,w,d,h,tint,a=0,tilt=0)=>{
       if(mesh.count>=limit)return;
-      dummy.position.set(x,z,y);
+      dummy.position.set(x,z+footing(x,y),y);
       dummy.scale.set(w,h,d);
       dummy.rotation.set(tilt,a,0,'YXZ');
       dummy.updateMatrix();
@@ -282,7 +364,7 @@ window.makeScrapYard = function (T, canvas, previewPass) {
       if(o.y<y-120 || o.y>y+55 || o.dead)return;
       const radius=o===P?19:o.r*1.5+7;
       const height=o===P?11:o.type==='drone'?13:o.r;
-      point.set(o.x,height,o.y).applyMatrix4(root.matrix).project(view);
+      point.set(o.x,height+elevation(o.x,o.y),o.y).applyMatrix4(root.matrix).project(view);
       if(Math.abs(point.x)>1.4 || Math.abs(point.y)>1.4)return;
       const x=(point.x+1)*mask.width/2,v=(1-point.y)*mask.height/2;
       const scale=radius*mask.height/VH;
@@ -367,7 +449,7 @@ window.makeScrapYard = function (T, canvas, previewPass) {
   makeSign('机巧工坊','造','#ff9d72');
   function billboard(x,y,z,w,i,group=signs){
     const m=group[i%group.length];
-    dummy.position.set(x,z,y);
+    dummy.position.set(x,z+footing(x,y),y);
     dummy.scale.set(w,w/4.8,1);dummy.rotation.set(0,0,0);
     dummy.updateMatrix();m.setMatrixAt(m.count++,dummy.matrix);
   }
@@ -457,6 +539,23 @@ window.makeScrapYard = function (T, canvas, previewPass) {
       if(!base.barrier)continue;
       const {x,w,h:depth}=base;
       if(Math.abs(x-cx)>VW/2+70)continue;
+      // Anchor the gate on the upper street. Its solid base contains the
+      // vertical drop, leaving both adjacent stairways clear.
+      anchor=elevation(x,y);
+      const fall=anchor-elevation(x,y+6);
+      if(fall>1){
+        box(x,y+2,-fall/2,70,6,fall,0x142533);
+        for(let k=-3;k<=3;k++){
+          const u=x+k*10;
+          box(u,y+5,-fall/2,9.6,1,fall-.6,k%2?0x263546:0x344358);
+          for(const z of [-fall+2,-3])box(u,y+5.6,z,9.8,.8,1,0x785133);
+          if(k%3===0){
+            box(u,y+5.7,-fall/2,4,2,fall,0x152334);
+            light(u,y+6.8,-fall/2,1,1,fall*.58,districts[district].trim);
+          }else for(let b=0;b<3;b++)box(u,y+5.6,-fall/2-2+b*2,6,.6,.9,dark);
+        }
+        light(x,y+6,-fall+.4,64,.6,.52,districts[district].trim);
+      }
       box(x,y,3,w,depth,6,dark);
       box(x,y,7,w,depth-1,2,steel);
       for(let j=5;j<w;j+=8){
@@ -470,6 +569,16 @@ window.makeScrapYard = function (T, canvas, previewPass) {
         for(const k of [-1,1])light(x+side*(w/2+18)+k*2,y,.6,1.3,6,.4,0x6dffb5,-k*.76);
       }
       const i=x/120,style=districts[district];
+      if(!previewPass){
+        // The ropes and lanterns stay on the solid shopfronts, never across
+        // an open stairway or in front of a combatant.
+        for(let j=-3;j<=3;j++){
+          const offset=j*10;
+          const high=11+.003*offset*offset;
+          girder(x+offset,y+7,high,10.5,.55,.5,0x331624,0,0);
+          if(!(j%2))lantern(x+offset,y+7,high-2.8,time);
+        }
+      }
       if(!previewPass){
         const side=i%2?-1:1,signX=x+side*34;
         const name=(i+district)%shopSigns.length;
@@ -485,6 +594,20 @@ window.makeScrapYard = function (T, canvas, previewPass) {
       glow(x,y+6,.8,124,41,1,style.lamp);
       billboard(x,y+4.2,19,58,district?district+2:i%2?1:0,streetSigns);
       eaves(x,y,27,98,13,10,true);
+      if(!previewPass){
+        // Timber upper galleries use the same player cutaway mask as the gate.
+        for(let level=0;level<1+i%2;level++){
+          const z=39+level*17,span=64-level*13;
+          girder(x,y,z,span,9,13,0x311828);
+          for(let b=-3;b<=3;b++){
+            const u=x+b*(span/8);
+            beacon(u,y+4.7,z,span/10,.6,7,b%2?0xffbe6e:0xf77a3a);
+            girder(u,y+5.1,z,.65,.6,9,lacquer);
+          }
+          girder(x,y+5.2,z,span,.5,.6,brass);
+          eaves(x,y,z+6,span+18,15,6,true);
+        }
+      }
       for(let j=-11;j<=11;j++){
         const u=j*4,lift=Math.pow(Math.abs(u/49),7)*10.8;
         girder(x+u,y+5.5,26+lift,2.7,2.4,2.4,0x203857);
@@ -498,6 +621,7 @@ window.makeScrapYard = function (T, canvas, previewPass) {
         for(let j=0;j<4;j++)girder(x+side*32,y+4.7,14+j*2,4,1,1,brass);
         lantern(x+side*39,y+6,18,time);
       }
+      anchor=null;
     }
   }
   function shed(t,P,time,index,open){
@@ -1031,7 +1155,7 @@ window.makeScrapYard = function (T, canvas, previewPass) {
     const scarf=new T.Mesh(geo,new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide}));
     scarf.frustumCulled=false;root.add(scarf);
     return (x,y,z,a,time,speed)=>{
-      scarf.position.set(x,z,y);scarf.rotation.y=a;
+      scarf.position.set(x,z+footing(x,y),y);scarf.rotation.y=a;
       for(let j=0;j<=18;j++){
         const f=j/18,t=time*5.8-f*5;
         for(let k=0;k<5;k++){
@@ -1191,13 +1315,97 @@ window.makeScrapYard = function (T, canvas, previewPass) {
       }
     }
   }
-  return function frame({lens,REDUCE,bloom=1,G,P,VW,VH,ARENA,PROPS,STRUCTS,HAZ,PILES,isBoss,ox,oy,yardRoofs,underRoof,MOB,BUFFS,PART,PICKUPS,region}){
+  // Broad bluestone flights alternate with smooth cargo ramps. Trim is flush
+  // with the paving, so the existing barrier gaps remain fully traversable.
+  function terraces(cx,cy,VW,VH,w,theme){
+    if(previewPass){
+      for(const s of [-1,1]){
+        const v=land.h/2+s*27;
+        box(w/2,v,0,w,3,.4,dark);
+        for(let i=8;i<w;i+=24)if(Math.abs(i-cx)<VW/2+20){
+          box(i,v,.3,16,1.5,.4,0xcd8138);
+          if(i%96===8)light(i,v+s*3,.3,9,1,.5,cyan);
+        }
+      }
+      return;
+    }
+    for(const [start,end] of land.bands){
+      if(start>cy+VH*.65+38||end<cy-VH*.65-38)continue;
+      const depth=end-start,rows=depth/3;
+      for(let j=-Math.ceil(w/120);j<=Math.ceil(w/120);j++){
+        const x=(start===land.h/2-36?Math.round(w/240)*120:w/2)+j*60;
+        if(x<0||x>w||Math.abs(x-cx)>VW*.7+48)continue;
+        for(let s=-1;s<=1;s++){
+          const u=x+s*20;
+          if(u<0||u>w)continue;
+          const upper=start===land.h/2-36;
+          if(upper && s && j%2!==0)continue;
+          const dz=elevation(u,start)-elevation(u,end);
+          if(dz<1)continue;
+          // Keep rigid tread panels out of the tapered ends of a ramp.
+          const half=upper?19:10;
+          if([start,end].some(v=>Math.abs(elevation(u-half,v)-elevation(u+half,v))>1))continue;
+          const tilt=Math.atan(dz/depth),len=Math.hypot(depth,dz);
+          const y=(start+end)/2;
+          if(j%2===0){
+            if(upper)continue;
+            // Leave the wet paving visible between brass guide strips.
+            if(s)light(u+s*7,y,.28,.55,len,.24,theme.trim,0,tilt);
+            else for(const off of [-5,5]){
+              for(const side of [-1,1])light(u+side*2.6,y+off,.42,6,1,.4,theme.trim,-side*.45,tilt);
+            }
+          }else{
+            const width=upper?38:19.9;
+            for(let i=0;i<rows;i++){
+              const v=start+(i+.5)*3;
+              box(u,v,-.6,width,3,1.7+dz/rows,i%2?0x344353:0x3b4958);
+              box(u,v+1.4,.08,width,.5,dz/rows,0x172535);
+              if(upper)for(const sign of [-1,1]){
+                box(u+sign*17,v,1,3.2,3,3.1,0x88603b);
+                light(u+sign*17,v,2.6,.7,3,.4,theme.trim);
+              }
+              if(s && !(i%2))light(u+s*7,v+1.51,.12,3,.4,.56,theme.trim);
+            }
+          }
+          for(const edge of [start,end])box(u,edge,.25,upper?38:19.9,1.3,.8,0x977154);
+        }
+      }
+    }
+  }
+  let models;
+  const projected=new T.Vector3();
+  // Use a real pitched camera for the open combat decks. The DOM labels and
+  // transparent attack layer share its exact projection, including shake.
+  function deckView(kind,view,lens,cx,cy,w,h,VW,VH){
+    const bridge=kind==='bridge',x=cx-w/2,y=cy-h/2;
+    const pitch=bridge?.57:.81,angle=bridge?.21:.12;
+    const distance=Math.min(365,Math.max(222,VH*1.14));
+    view.fov=2*Math.atan(VH*(VW<VH?.43:.54)/distance)*180/Math.PI;
+    view.near=2;view.far=distance+1450;
+    view.aspect=VW/VH;view.updateProjectionMatrix();
+    view.position.set(x+Math.sin(angle)*distance*Math.cos(pitch),distance*Math.sin(pitch),y+Math.cos(angle)*distance*Math.cos(pitch));
+    view.lookAt(x,0,y);view.updateMatrixWorld();
+    root.matrix.makeTranslation(-w/2,.7,-h/2);
+    root.matrixWorldNeedsUpdate=true;
+    overlay.matrix.copy(root.matrix);overlay.matrixWorldNeedsUpdate=true;
+    lens.project=(dx,dy)=>{
+      projected.set(x+dx,.7,y+dy).project(view);
+      const px=(1+projected.x)*VW/2,py=(1-projected.y)*VH/2;
+      projected.set(x+dx+1,.7,y+dy).project(view);
+      return {x:px,y:py,scale:(1+projected.x)*VW/2-px};
+    };
+    sun.position.set(x+90,200,y+95);sun.target.position.set(x,0,y);
+    pink.position.set(cx+44,34,cy-39);
+  }
+  return function frame({lens,stageSize,REDUCE,bloom=1,G,P,VW,VH,ARENA,PROPS,STRUCTS,HAZ,PILES,isBoss,ox,oy,yardRoofs,underRoof,MOB,BUFFS,PART,PICKUPS,region}){
     if(renderer.getContext().isContextLost())return false;
     const scale=Math.min(4,1440/Math.max(VW,VH));
     const width=Math.round(VW*scale),height=Math.round(VH*scale);
     if(canvas.width!==width||canvas.height!==height)renderer.setSize(width,height,false);
     const cx=G.cam.x+VW/2-ox,cy=G.cam.y+VH/2-oy;
-    const view=lens.k>1e-6?camera:parallel;
+    if(!previewPass && !models && window.makeTerrainModels)models=window.makeTerrainModels(T,scene,stageSize);
+    const special=!!(G.terrain && models);
+    const view=(special||lens.k>1e-6)?camera:parallel;
     const distance=view===camera?cos/(sin*lens.k):1800;
     if(view===camera){
       camera.fov=2*Math.atan(VH/(2*distance*lens.zoom))*180/Math.PI;
@@ -1208,12 +1416,35 @@ window.makeScrapYard = function (T, canvas, previewPass) {
     view.position.set(cx,distance*sin,cy/sin+distance*cos);
     view.lookAt(cx,0,cy/sin);
     // The diagonal street axis and the projected effect layer share this shear.
+    root.matrix.set(1,-.065,0,0, 0,1,0,0, 0,0,1/sin,0, 0,0,0,1);
     root.matrix.elements[8]=lens.slant;
     root.matrix.elements[12]=-cy*lens.slant;
+    const {w,h,a:theme}=ARENA;
+    if(!land||land.first!==STRUCTS[0]||land.region!==region||land.w!==w||land.h!==h){
+      const next=makeLand(w,h,STRUCTS,region);
+      for(const g of new Set([floor.geometry,wet.geometry,overlay.geometry]))g.dispose();
+      floor.geometry=wet.geometry=overlay.geometry=next.geometry;
+      land=next;
+    }
+    // Compress only the north/south axis around the camera. Near the arena
+    // limits ease back to the old framing, which keeps corner exits visible.
+    const depthScale=previewPass?1:1-.29*Math.min(1,lens.k*VH/.36);
+    root.matrix.elements[10]=depthScale/sin;
+    root.matrix.elements[14]=(1-depthScale)*cy/sin;
+    const baseZ=elevation(cx,cy);
+    root.matrix.elements[13]=-baseZ;
+    root.matrix.elements[12]+=.065*baseZ;
     root.matrixWorldNeedsUpdate=true;
-    uniforms.slant.value=lens.slant*VH/VW;
-    uniforms.zoom.value=lens.zoom;
-    uniforms.bend.value=lens.k*VH;
+    overlay.matrix.copy(root.matrix);
+    overlay.matrixWorldNeedsUpdate=true;
+    effectView=view;
+    uniforms.windowRect.value.set(cx-VW/2,cy-VH/2,VW,VH);
+    lens.height=elevation;
+    lens.project=(dx,dy)=>{
+      const z=elevation(cx+dx,cy+dy)-baseZ;
+      const scale=lens.zoom/(1-lens.k*(dy*depthScale+z*sin*sin/cos));
+      return {x:VW/2+(dx+lens.slant*dy-.065*z)*scale,y:VH/2+(dy*depthScale-cos*z)*scale,scale};
+    };
     lens.composite=composite;
     const range=Math.min(640,Math.max(VW*.65,VH));
     sun.position.set(cx-300,550,cy/sin+250);
@@ -1221,45 +1452,54 @@ window.makeScrapYard = function (T, canvas, previewPass) {
     Object.assign(sun.shadow.camera,{left:-range,right:range,top:range,bottom:-range,near:1,far:1600});
     sun.shadow.camera.updateProjectionMatrix();
     pink.position.set(cx+42,26,cy/sin-47);
-    lamp.position.set(P.x,19,P.y);
-    const visible=(o,pad=50)=>Math.abs(o.x-cx)<VW/2+pad && Math.abs(o.y-cy)<VH/2+pad;
+    lamp.position.set(P.x,19+elevation(P.x,P.y),P.y);
+    const visible=(o,pad=50)=>special||Math.abs(o.x-cx)<VW/2+pad && Math.abs(o.y-cy)<VH*.72+pad;
     for(const mesh of meshes)mesh.count=0;
-    const {w,h,a:theme}=ARENA;
     district=region;
     floor.material.color.set([0xffffff,0xff9977,0x90ccff,0x79ffc0,0x89d4ed,0xf59adc][region]);
     pink.color.set(theme.c1);
     rim.color.set(theme.c2);
     const time=REDUCE?0:G.t;
-    wet.scale.set(w,1,h);wet.position.set(w/2,.04,h/2);
+    floor.visible=wet.visible=!special;
+    if(special){
+      deckView(G.terrain,view,lens,cx,cy,w,h,VW,VH);
+      models.show(G.terrain==='well'?2:1,time);
+    }else if(models){
+      models.district(root,STRUCTS,yardRoofs,elevation,districts[region]);
+    }
+    wet.position.y=.04;
     wet.material.uniforms.paper.value.set(districts[region].lamp);
     wet.material.uniforms.strip.value.set(districts[region].trim);
     wet.material.uniforms.clock.value=time;
     wet.material.uniforms.avenue.value=h/2;
     for(const sign of panels)sign.count=0;
-    if(!previewPass&&!REDUCE)streetRain(cx,cy,VW,VH,time);
+    if(!special&&!previewPass&&!REDUCE)streetRain(cx,cy,VW,VH,time);
     viaduct(cx,cy,VW,VH,STRUCTS,h,P,G.mobs,time,view);
-    floor.position.set(w/2,-.5,h/2);floor.scale.set(w,1,h);map.repeat.set(w/256,h/256);
-    for(const s of [-1,1]){
-      const v=h/2+s*27;
-      box(w/2,v,0,w,3,.4,dark);
-      for(let i=8;i<w;i+=24)if(Math.abs(i-cx)<VW/2+20){
-        box(i,v,.3,16,1.5,.4,0xcd8138);
-        if(i%96===8)light(i,v+s*3,.3,9,1,.5,cyan);
-      }
-    }
+    floor.position.y=-.5;map.repeat.set(w/256,h/256);
+    if(!special)terraces(cx,cy,VW,VH,w,districts[region]);
     for(const b of HAZ){
       if(b.gone||!visible(b,150))continue;
       if(b.k!=='belt'){if(!underRoof(b))hazard(b,theme,time);continue;}
-      const horizontal=b.w>b.h,span=Math.max(b.w,b.h),depth=Math.min(b.w,b.h);
-      box(b.x,b.y,0,b.w,b.h,1,dark);
-      for(let j=-span/2+4;j<span/2;j+=8)
-        box(b.x+(horizontal?j:0),b.y+(horizontal?0:j),1,7,depth-4,1,steel,horizontal?0:Math.PI/2);
+      // Split the conveyor at the grade changes so a single long slab
+      // cannot float above the lower street.
+      const horizontal=b.w>b.h;
+      const nx=Math.ceil(b.w/8),ny=Math.ceil(b.h/8);
+      const dx=b.w/nx,dy=b.h/ny;
+      for(let row=0;row<ny;row++)for(let col=0;col<nx;col++){
+        const x=b.x-b.w/2+dx*(col+.5),y=b.y-b.h/2+dy*(row+.5);
+        const dz=elevation(x,y-dy/2)-elevation(x,y+dy/2);
+        const tilt=Math.atan2(dz,dy),span=Math.hypot(dy,dz);
+        box(x,y,.2,dx,span,1,dark,0,tilt);
+        box(x,y,1,dx-(horizontal?1:0),span-(horizontal?0:1),1,steel,0,tilt);
+      }
     }
     STRUCTS.forEach((t,i)=>{if(!t.barrier && visible(t,Math.max(t.w,t.h)/2+50))shed(t,P,G.t,i,!yardRoofs.includes(t));});
     for(const p of PROPS)if(visible(p)&&!underRoof(p)){
+      anchor=elevation(p.x,p.y);
       if(p.k==='pile'&&!G.practice)salvage(p,P.pileRecords?.[p.id]?.packed,PILES[p.type][1]);
       if(PICKUPS[p.k]&&!p.opened)provisions(p,PICKUPS[p.k].c);
       if(p.k==='cache')salvage(p,p.opened,p.c||0x7cff4f);
+      anchor=null;
     }
     if(G.core){
       const {x,y}=G.core;
@@ -1268,11 +1508,20 @@ window.makeScrapYard = function (T, canvas, previewPass) {
       for(let j=0;j<4;j++)light(x,y,10+j*5,15,15,2,cyan,G.t);
       glow(x,y,27,55,55,1,cyan);
     }
-    for(const m of G.mobs)if(visible(m,80))actor(m,false,isBoss(m),time,P,MOB[m.type].col);
+    for(const m of G.mobs)if(visible(m,80)){
+      anchor=elevation(m.x,m.y);
+      actor(m,false,isBoss(m),time,P,MOB[m.type].col);
+    }
+    anchor=elevation(P.x,P.y);
     actor(P,true,false,time,P);
+    anchor=null;
     allies(G,time);
     effects(G,visible,time);
-    for(const d of G.drops)if(visible(d))drop(d,time,BUFFS[d.kind],PART[d.pk]);
+    for(const d of G.drops)if(visible(d)){
+      anchor=elevation(d.x,d.y);
+      drop(d,time,BUFFS[d.kind],PART[d.pk]);
+      anchor=null;
+    }
     for(const p of G.parts)if(visible(p)&&p.life>0){
       if(p.flash||p.flare)glow(p.x,p.y,12,28,28,1,amber);
       else if(!p.ring && p.vx && p.max)light(p.x,p.y,3+10*Math.sin(Math.PI*p.life/p.max),1,3,1,amber,Math.atan2(p.vx,p.vy));

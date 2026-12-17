@@ -194,10 +194,21 @@ const assert=require('node:assert/strict');
         ctx.fillStyle='#00ff00';
         ctx.fillRect(NS.VW/2+dx-2,NS.VH/2+dy-2,4,4);
         lens.composite(probe);
-        const scale=lens.zoom/(1-lens.k*dy);
+        const {x:px,y:py}=lens.project(dx,dy);
+        check(py>lens.project(dx,12).y+12,'lower street perspective');
+        check(lens.height(P.x,P.y)===0 && lens.height(P.x,P.y-42)>0 &&
+          lens.height(P.x,P.y+36)<0,'three walkable elevations');
+        const stairX=P.x-60;
+        let lastZ=0;
+        for(let i=12;i<=36;i++){
+          const z=lens.height(stairX,P.y-i);
+          check(z>=lastZ && z-lastZ<1.1,'continuous stairs '+i);
+          lastZ=z;
+        }
+        check(lastZ===lens.height(P.x,P.y-42),'upper landing');
         const pixel=new Uint8Array(4);
-        gl.readPixels(canvas.width*(.5+(dx+lens.slant*dy)*scale/NS.VW),
-          canvas.height*(.5-dy*scale/NS.VH),1,1,gl.RGBA,gl.UNSIGNED_BYTE,pixel);
+        gl.readPixels(canvas.width*px/NS.VW,
+          canvas.height*(1-py/NS.VH),1,1,gl.RGBA,gl.UNSIGNED_BYTE,pixel);
         check(pixel[1]>240 && pixel[0]<16 && pixel[2]<16,'ground effect projection');
         P.x=NS.ARENA.w-12;P.y=NS.ARENA.h-12;
         G.cam.x=NS.ARENA.w-NS.VW;G.cam.y=NS.ARENA.h-NS.VH;
@@ -246,6 +257,13 @@ const assert=require('node:assert/strict');
           NS.spawn(['boss','boss2','boss3'][i%3]);
           Object.assign(G.mobs.at(-1),{x:P.x+22,y:P.y,region:i});
           pixels();
+          for(const t of NS.STRUCTS.filter(t=>!t.barrier)){
+            const z=lens.height(t.x,t.y);
+            for(const side of [-1,1])for(const edge of [-1,1]){
+              const corner=lens.height(t.x+side*t.w/2,t.y+edge*t.h/2);
+              check(Math.abs(corner-z)<.001,'level foundation '+i);
+            }
+          }
         }
         check(regions.size===6,'distinct districts');
         NS.setArena(0,false);

@@ -1863,7 +1863,8 @@ img{max-width:100%}[hidden]{display:none!important}</style>
 </dialog>
 
 <script src="./vendor/three.min.js"></script>
-<script src="./yard3d.js?v=7e970507281e"></script>
+<script src="./terrain-models.js?v=a3c1b23b3eb2"></script>
+<script src="./yard3d.js?v=29ab8a278122"></script>
 <script>
 (async () => {
 'use strict';
@@ -2323,6 +2324,44 @@ function wallSweep(x,y,dx,dy,r=0){
   }
   return hit;
 }
+// Dedicated combat floors use the same world coordinates in WebGL and pixel mode.
+// Keep the district index intact for loot tables, local bosses and the next route.
+const STAGE_SIZE={radius:108,halfWidth:46,halfLength:172};
+function confine(o,r=0){
+  if(!G.terrain)return false;
+  const x=ARENA.w/2,y=ARENA.h/2;
+  if(G.terrain==='well'){
+    const dist=len(o.x-x,o.y-y),limit=STAGE_SIZE.radius-r;
+    if(dist<=limit)return false;
+    o.x=x+(o.x-x)*limit/dist;o.y=y+(o.y-y)*limit/dist;
+    return true;
+  }
+  const w=STAGE_SIZE.halfLength-r,h=STAGE_SIZE.halfWidth-r;
+  const a=clamp(o.x,x-w,x+w),b=clamp(o.y,y-h,y+h);
+  const hit=a!==o.x||b!==o.y;
+  o.x=a;o.y=b;
+  return hit;
+}
+function enterFloor(kind,resume=false){
+  G.terrain=kind;
+  G.openingDelay=0;
+  G.drops=G.drops.filter(d=>!d.timed);
+  STRUCTS.length=HAZ.length=PROPS.length=DUST.length=inkFalls.length=0;
+  for(const fx of [G.parts,G.nums,G.beams,G.arcs,G.slashes,G.mines,G.discs,G.zones,G.bullets,G.ebullets,G.orbs]){
+    if(fx)fx.length=0;
+  }
+  if(!resume){
+    P.x=ARENA.w/2-(kind==='well'?46:64);
+    P.y=ARENA.h/2;
+    P.dashT=P.vx=P.vy=0;
+    P.ang=0;
+  }
+  confine(P,P.r);
+  for(const d of G.drops)confine(d,12);
+  if(G.pet)Object.assign(G.pet,{x:P.x-12,y:P.y});
+  for(const e of G.escorts)Object.assign(e,{x:P.x,y:P.y});
+  G.cam.x=P.x-VW/2;G.cam.y=P.y-VH/2;
+}
 function moveSolid(actor,dx,dy,slide=true,pad=actor.r){
   if(!dx && !dy)return false;
   const hit=wallSweep(actor.x,actor.y,dx,dy,actor.r);
@@ -2333,7 +2372,7 @@ function moveSolid(actor,dx,dy,slide=true,pad=actor.r){
     const rest=1-fraction;
     moveSolid(actor,hit.vertical?0:dx*rest,hit.vertical?dy*rest:0,false,pad);
   }
-  return !!hit;
+  return confine(actor,pad)||!!hit;
 }
 // 子弹/爆炸打建筑
 function hurtWall(t, w, dmg, bx, by) {
@@ -2447,6 +2486,7 @@ function genScenery() {
 }
 // 换场地：清掉残留，把人放到新场地中间
 function setArena(i, announce) {
+  G.terrain=null;
   inkFalls.length=0;
   ARENA_I = ((i % ARENAS.length) + ARENAS.length) % ARENAS.length;
   const A = ARENAS[ARENA_I];
@@ -4849,6 +4889,20 @@ function spawn(type,region=null) {
     if (!PROF.seen) PROF.seen = {};
     if (!PROF.seen[type]) { PROF.seen[type] = 1; saveProf(); }
   }
+  if(G.terrain){
+    // Spawn at the perimeter on the side away from the player.
+    const cx=ARENA.w/2,cy=ARENA.h/2;
+    if(G.terrain==='well'){
+      const angle=Math.atan2(y-ay,x-ax);
+      const sign=(P.x-cx)*Math.cos(angle)+(P.y-cy)*Math.sin(angle)>0?-1:1;
+      m0.x=cx+(d.boss?47:sign*Math.cos(angle)*(STAGE_SIZE.radius-m0.r));
+      m0.y=cy+(d.boss?-8:sign*Math.sin(angle)*(STAGE_SIZE.radius-m0.r));
+    }else{
+      const side=x<ax?-1:1;
+      m0.x=cx+(Math.abs(cx+side*STAGE_SIZE.halfLength-ax)<85?-side:side)*(STAGE_SIZE.halfLength-m0.r);
+      m0.y=cy+Math.sin(m0.phase)*(STAGE_SIZE.halfWidth-m0.r);
+    }
+  }
   G.mobs.push(m0);
 }
 
@@ -5006,7 +5060,7 @@ let WEEKLY = loadWeekly();
    续上的时候从那一波的开头接着打 —— 打到一半关掉，这一波重来。 */
 const RUN_KEY = 'ns.run';                                  // 活跃存档（兼容旧代码）
 const SAVES_KEY = 'ns.saves.v1';                           // 全部存档槽，标题页列出来给玩家选
-const RUN_G = ['score', 'kills', 'wave', 'wepDmg', 'bossKills', 'coreKills', 'tankKills', 'eliteKills',
+const RUN_G = ['terrain','waveT','score', 'kills', 'wave', 'wepDmg', 'bossKills', 'coreKills', 'tankKills', 'eliteKills',
   'seen', 'seenAff', 'rerolls', 'pityDone', 'scrap', 'scrapGot', 'bought', 'loot', 'stacks', 'escorts', 'reacts', 'route', 'routes', 'items', 'shelf',
   'shelfRolls', 'drops', 'kit', 'hunger', 'thirst', 'rad',
   'day', 'nights', 'dayPhase', 'dayT', 'core', 'phase', 'inv', 'storm']; // 地上没捡的也存：换场地时会被扫进来，少了它续上之后升级发的牌就不一样了
@@ -6370,7 +6424,8 @@ function syncGoalHud() {
   const tag=el('areaHud'),z=DISTRICTS[ARENA_I];
   tag.hidden=fixedRun();
   if(!tag.hidden){
-    const label=ARENA.a.n+' · '+SUPPLIES[z.key][0]+' ×'+(P?.cargo?.[z.key]||0);
+    const area=G.terrain==='well'?'天机深井':G.terrain==='bridge'?'云海悬桥':ARENA.a.n;
+    const label=area+' · '+SUPPLIES[z.key][0]+' ×'+(P?.cargo?.[z.key]||0);
     if(tag.textContent!==label){tag.textContent=label;}
   }
   const node = el('goalHud'), g = !fixedRun() && runGoal();
@@ -7323,27 +7378,16 @@ function tickPath(dt) {
 }
 const EVAC_NEED = 40, EVAC_R = 30;
 const EVAC_BAG = ['grunt', 'grunt', 'rusher', 'rusher', 'drone', 'shieldbot', 'tank', 'bomber', 'splitter', 'hauler'];
-function evacSpot() {
-  // 优先放在玩家可直达的街面，避开建筑与环境伤害。
-  for (const rr of [110, 76, 44]) for (let k = 0; k < 16; k++) {
-    const dx = Math.cos(k * TAU / 16) * rr, dy = Math.sin(k * TAU / 16) * rr;
-    const x = P.x + dx, y = P.y + dy;
-    if (x < EVAC_R || y < EVAC_R || x > ARENA.w-EVAC_R || y > ARENA.h-EVAC_R || probeWall(x,y,0,0,EVAC_R)) continue;
-    if (HAZ.some(h => !h.gone && len(h.x-x,h.y-y) < EVAC_R + (h.k === 'tank' ? h.blast : h.r))) continue;
-    let clear = true;
-    for (let j=1;j<=20;j++) if (probeWall(P.x,P.y,dx*j/20,dy*j/20,P.r+1)) { clear=false; break; }
-    if (clear) return {x,y};
-  }
-  return {x:P.x,y:P.y};
-}
+function evacSpot(){return {x:ARENA.w/2+46,y:ARENA.h/2};}
 function startEvac() {
   if (!checkpoint() || G.phase !== 'shop' || G.state !== 'play') return;
   saveRun();
   closeShop(true);
   G.phase = 'evac'; G.mod = null;
+  enterFloor('bridge');
   G.evac = { ...evacSpot(), r: EVAC_R, t: 0, need: liftNeed(), away: 20, on: 0 };
   G.spawnT = 1.2;
-  banner('货 梯 到 了', '进入金色光圈 · 守住 ' + G.evac.need + ' 秒');
+  banner('云 海 悬 桥', '进入金色光圈 · 守住 ' + G.evac.need + ' 秒');
   Sfx.wave(); syncHud();
 }
 /* ---- 选路 ----
@@ -7393,7 +7437,11 @@ function pickRoute(i) {
   G.route = { id: c.id, arena: c.arena, from: G.wave };
   G.routes = null;
   const b = el('routeBox'); if (b) b.classList.remove('show');
-  G.phase = 'break'; G.waveT = .5;
+  G.phase = 'break'; G.waveT = fixedRun() ? .5 : 2.4;
+  if(!fixedRun()){
+    enterFloor('bridge');
+    banner('云 海 悬 桥','前往 '+ARENAS[c.arena].n);
+  }
   Sfx.swap();
   return true;
 }
@@ -7682,9 +7730,10 @@ function nextWave() {
       spawn(bt);
       banner(MOB[bt].nm+' 接 入','WAVE '+G.wave+' · BOSS');
     }else{
+      enterFloor('well');
       spawnLocal(true);
       const z=DISTRICTS[ARENA_I];
-      banner(z.chief,ARENA.a.n+' · '+z.skill);
+      banner(z.chief,'天机深井 · '+z.skill);
     }
   }
   else if (G.mod) banner(G.mod.n, G.mod.d);
@@ -8907,12 +8956,15 @@ function fieldLabel(kind,text,x,y,progress=0,opacity=1){
   const px=clamp(Math.round(x*unit),half,VW*unit-half);
   tag.style.transform='translate('+px+'px,'+Math.round(y*unit)+'px) translate(-50%,-50%)';
 }
+function groundPoint(lens,dx,dy){
+  return lens?.project ? lens.project(dx,dy) : {x:VW/2+dx,y:VH/2+dy,scale:1};
+}
 function drawNums(lens,ox,oy) {
   for (const n of G.nums) {
     if (n.label) {
       const dx=n.x-G.cam.x+ox-VW/2,dy=n.y-G.cam.y+oy-n.t*15-VH/2;
-      const scale=lens?lens.zoom/(1-lens.k*dy):1;
-      fieldLabel('gain',n.label,VW/2+(dx+(lens?.slant||0)*dy)*scale,VH/2+dy*scale-4,0,clamp((.7-n.t)*5,0,1));
+      const {x,y}=groundPoint(lens,dx,dy);
+      fieldLabel('gain',n.label,x,y-4,0,clamp((.7-n.t)*5,0,1));
       continue;
     }
     const str = String(Math.max(1, Math.round(n.v)));
@@ -9569,7 +9621,9 @@ function update(dt) {
   }
   TC.dash = 0; PAD.dash = 0;                          // 冷却里按的不排队，直接丢掉
 
-  if (P.dashT > 0) { P.vx = P.dvx; P.vy = P.dvy; }
+  if(G.terrain==='bridge' && G.phase==='break' && !il && !P.dashT){
+    P.vx=55;P.vy=0;P.ang=0;P.walk+=dt*11;
+  }else if (P.dashT > 0) { P.vx = P.dvx; P.vy = P.dvy; }
   else { P.vx = ix * P.speed; P.vy = iy * P.speed; }
 
   if(moveSolid(P,P.vx*dt,P.vy*dt,true,10)){
@@ -9924,7 +9978,15 @@ function update(dt) {
     b.px = b.x; b.py = b.y;
     b.x += b.vx * dt; b.y += b.vy * dt;
     b.life -= dt;
-    if (b.x < 0 || b.y < 0 || b.x > ARENA.w || b.y > ARENA.h) {
+    if(G.terrain){
+      const x=b.x,y=b.y;
+      if(confine(b)){
+        if(b.bounce>0){
+          const dx=x-b.x,dy=y-b.y,reflect=2*(dx*b.vx+dy*b.vy)/(dx*dx+dy*dy);
+          b.vx-=dx*reflect;b.vy-=dy*reflect;b.bounce--;b.hits.length=0;
+        }else b.life=0;
+      }
+    }else if (b.x < 0 || b.y < 0 || b.x > ARENA.w || b.y > ARENA.h) {
       // 折返弹：撞墙反弹，弹完记一次。给的是「打墙角」这个位置玩法，不是数值。
       if (b.bounce > 0) {
         if (b.x < 0 || b.x > ARENA.w) { b.vx = -b.vx; b.x = clamp(b.x, 1, ARENA.w - 1); }
@@ -10114,7 +10176,7 @@ function update(dt) {
   for (const b of G.ebullets) {
     const px=b.x,py=b.y;
     b.x += b.vx * dt; b.y += b.vy * dt; b.life -= dt;
-    if (b.x < 0 || b.y < 0 || b.x > ARENA.w || b.y > ARENA.h) b.life = 0;
+    if (b.x < 0 || b.y < 0 || b.x > ARENA.w || b.y > ARENA.h || confine(b)) b.life = 0;
     const wall=wallSweep(px,py,b.x-px,b.y-py);
     if(wall && b.life>0){
       hurtWall(wall.t,wall.w,b.dmg*.5,px+(b.x-px)*wall.f,py+(b.y-py)*wall.f);
@@ -10157,6 +10219,7 @@ function update(dt) {
     else if (d.t > 2.5) { d.vx += dx / dd * 70 * dt; d.vy += dy / dd * 70 * dt; }
     d.vx *= .94; d.vy *= .94;
     d.x += d.vx * dt; d.y += d.vy * dt;
+    confine(d,4);
     if (dd < 8) {
       d.gone = true;
       if (d.kind === 'hp') { P.hp = Math.min(P.maxhp, P.hp + 18); }
@@ -10196,6 +10259,7 @@ function update(dt) {
   G.shake *= Math.pow(.02, dt);
   G.hitFlash = Math.max(0, G.hitFlash - dt);
   if (G.comboT > 0) { G.comboT -= dt; if (G.comboT <= 0) G.combo = 0; }
+  confine(P,P.r);
   if (pushOutStruct(P, P.r)) {                        // 兜底：所有位移之后再推出一次，墙一定拦得住
     G.shake = Math.max(G.shake, 1.2);
     if (RNG.fx() < .15) burstFx(P.x, P.y, 1, '#8fa4c6', 50);
@@ -10739,9 +10803,7 @@ function drawCachePrompt(lens,ox,oy){
   const p=target || PROPS.find(o=>o.k==='cache' && o.opened && len(P.x-o.x,P.y-o.y)<28);
   if(p?.k!=='cache')return;
   const dx=p.x-G.cam.x+ox-VW/2,dy=p.y-G.cam.y+oy-VH/2;
-  const scale=lens?lens.zoom/(1-lens.k*dy):1;
-  const x=VW/2+(dx+(lens?.slant||0)*dy)*scale;
-  const y=VH/2+dy*scale;
+  const {x,y}=groundPoint(lens,dx,dy);
   const label=p.opened?'已开箱':p.prog>0?'开箱 '+Math.floor(p.prog*100)+'%':
     (isTouch?'停下 1.2 秒开箱':'停下 1.2 秒或按住 E');
   const unit=parseFloat(cv.style.width)/VW || 1;
@@ -10759,9 +10821,7 @@ function syncFieldHp(lens,ox,oy,prompt){
     return;
   }
   const dx=P.x-G.cam.x+ox-VW/2,dy=P.y-G.cam.y+oy-VH/2;
-  const scale=lens?lens.zoom/(1-lens.k*dy):1;
-  const x=VW/2+(dx+(lens?.slant||0)*dy)*scale;
-  const feet=VH/2+dy*scale;
+  const {x,y:feet,scale}=groundPoint(lens,dx,dy);
   const unit=parseFloat(cv.style.width)/VW || 1;
   let y=feet+(lens?9:14)*scale;
   if(y+6/unit>VH || (prompt && x>prompt.left-46/unit && x<prompt.left+prompt.w+46/unit
@@ -10776,8 +10836,7 @@ function syncFieldHp(lens,ox,oy,prompt){
 }
 function drawOffscreenMarkers(lens) {
   for (const m of G.mobs) {
-    const scale = lens ? lens.zoom/(1-lens.k*(m.y-G.cam.y-VH/2)) : 1;
-    const x=VW/2+(m.x-G.cam.x-VW/2+(lens?.slant||0)*(m.y-G.cam.y-VH/2))*scale, y=VH/2+(m.y-G.cam.y-VH/2)*scale;
+    const {x,y}=groundPoint(lens,m.x-G.cam.x-VW/2,m.y-G.cam.y-VH/2);
     if (x >= -8 && y >= -8 && x <= VW + 8 && y <= VH + 8) continue;
     const cx = clamp(x, 6, VW - 6), cy = clamp(y, 6, VH - 6);
     const a = Math.atan2(y - VH / 2, x - VW / 2);
@@ -10792,11 +10851,13 @@ function drawOffscreenMarkers(lens) {
 // The minimap uses its own resolution, independent of the pixel-art render target.
 function drawMinimap() {
   const map=el('miniMap'),c=map.getContext('2d');
-  const w=150,h=Math.round(w*ARENA.h/ARENA.w);
+  const bridge=G.terrain==='bridge',well=G.terrain==='well';
+  const w=150,h=well?108:bridge?60:Math.round(w*ARENA.h/ARENA.w);
   if(map.height!==2*h)map.height=2*h;
   c.setTransform(2,0,0,2,0,0);
   c.clearRect(0,0,w,h);
-  const sx=(w-12)/ARENA.w,sy=(h-12)/ARENA.h;
+  const stageScale=bridge?(w-12)/(2*STAGE_SIZE.halfLength):(h-12)/(2*STAGE_SIZE.radius);
+  const sx=G.terrain?stageScale:(w-12)/ARENA.w,sy=G.terrain?stageScale:(h-12)/ARENA.h;
   c.translate(6,6);
   c.lineWidth=1;
   c.strokeStyle='#8ecbc51c';
@@ -10806,8 +10867,23 @@ function drawMinimap() {
   c.stroke();
   c.fillStyle='#9ccbd51c';
   c.strokeStyle='#bce0eb69';
-  c.fillRect(G.cam.x*sx,G.cam.y*sy,VW*sx,VH*sy);
-  c.strokeRect(G.cam.x*sx,G.cam.y*sy,VW*sx,VH*sy);
+  if(G.terrain){
+    c.translate((w-12-ARENA.w*sx)/2,(h-12-ARENA.h*sy)/2);
+    const mx=ARENA.w*sx/2,my=ARENA.h*sy/2;
+    c.beginPath();
+    if(well)c.arc(mx,my,STAGE_SIZE.radius*sx,0,TAU);
+    else c.rect(mx-STAGE_SIZE.halfLength*sx,my-STAGE_SIZE.halfWidth*sy,
+      2*STAGE_SIZE.halfLength*sx,2*STAGE_SIZE.halfWidth*sy);
+    c.fill();c.stroke();
+    if(bridge&&G.phase==='evac'&&G.evac){
+      const e=G.evac;
+      c.strokeStyle=e.on?'#82ffaf':'#ffd578';
+      c.beginPath();c.arc(e.x*sx,e.y*sy,e.r*sx,0,TAU);c.stroke();
+    }
+  }else{
+    c.fillRect(G.cam.x*sx,G.cam.y*sy,VW*sx,VH*sy);
+    c.strokeRect(G.cam.x*sx,G.cam.y*sy,VW*sx,VH*sy);
+  }
   if(!fixedRun())for(const p of PROPS){
     const x=p.x*sx,y=p.y*sy;
     if(p.k==='pile'&&!G.practice&&!pileState(p)?.packed){
@@ -11238,10 +11314,10 @@ function drawYard(ox,oy){
       // Ease back to a parallel view at map edges to keep the player in frame.
       const edge=Math.max(Math.abs(P.x-G.cam.x-VW/2)/VW,Math.abs(P.y-G.cam.y-VH/2)/VH);
       const depth=clamp(1-edge*2.5,0,1);
-      yardLens.zoom=1+.28*depth;
+      yardLens.zoom=1+.09*depth;
       yardLens.k=.36*depth/VH;
-      yardLens.slant=Math.min(.20,.095*VW/VH)*depth;
-      visible = yardFrame({lens:yardLens,REDUCE,bloom:OPT.bloom,G,P,VW,VH,ARENA,PROPS,STRUCTS,HAZ,PILES,isBoss,ox,oy,yardRoofs,underRoof,MOB,BUFFS,PART,PICKUPS,region:ARENA_I});
+      yardLens.slant=Math.min(.26,.13*VW/VH)*depth;
+      visible = yardFrame({lens:yardLens,stageSize:STAGE_SIZE,REDUCE,bloom:OPT.bloom,G,P,VW,VH,ARENA,PROPS,STRUCTS,HAZ,PILES,isBoss,ox,oy,yardRoofs,underRoof,MOB,BUFFS,PART,PICKUPS,region:ARENA_I});
     } catch(error) {
       yardFailed = true;
       console.warn('战斗已切回像素画面',error);
@@ -11263,6 +11339,15 @@ function render() {
   ctx.translate(ox | 0, oy | 0);
 
   drawGrid(yard);
+  if(G.terrain&&!yard){
+    const x=ARENA.w/2-G.cam.x,y=ARENA.h/2-G.cam.y;
+    const {radius,halfLength:w,halfWidth:h}=STAGE_SIZE;
+    ctx.save();ctx.beginPath();
+    if(G.terrain==='well')ctx.arc(x,y,radius,0,TAU);
+    else ctx.rect(x-w,y-h,2*w,2*h);
+    ctx.lineWidth=2;ctx.strokeStyle=G.terrain==='well'?'#ff9966':'#72e9eb';ctx.stroke();
+    ctx.rect(-10,-10,VW+20,VH+20);ctx.fillStyle='#040d1ae0';ctx.fill('evenodd');ctx.restore();
+  }
   if(!yard)drawInk(ctx);
   else if(!REDUCE && (inkFalls.length || P.dashT>0 || G.slashes.length || G.beams.length ||
       G.arcs.length || G.parts.some(p=>p.ring && p.s>=34))){
@@ -11875,9 +11960,8 @@ function render() {
       if(p.k!=='pile'||underRoof(p))continue;
       const dx=p.x-G.cam.x+(ox|0)-VW/2,dy=p.y-G.cam.y+(oy|0)-VH/2;
       if(Math.abs(dx)>VW/2+40||Math.abs(dy)>VH/2+40)continue;
-      const scale=yardLens.zoom/(1-yardLens.k*dy);
-      drawPile(p,Math.round(VW/2+(dx+yardLens.slant*dy)*scale)-(ox|0),
-        Math.round(VH/2+(dy-[5,10,6][p.type])*scale)-(oy|0),true);
+      const {x,y,scale}=yardLens.project(dx,dy);
+      drawPile(p,Math.round(x),Math.round(y-[5,10,6][p.type]*scale),true);
     }
   }
   drawOffscreenMarkers(yard?yardLens:null);
@@ -12013,9 +12097,9 @@ function syncTags() {
     e.style.color = info.c;
     const dx=d.x-G.cam.x-VW/2,dy=d.y-G.cam.y-VH/2;
     const lens=yardView.hidden?null:yardLens;
-    const scale=lens?lens.zoom/(1-lens.k*dy):1;
-    const left=50+(dx+(lens?.slant||0)*dy)*scale/VW*100;
-    const top=50+(dy*scale-(lens?18:d.timed?16:9))/VH*100;
+    const {x,y}=groundPoint(lens,dx,dy);
+    const left=x/VW*100;
+    const top=(y-(lens?18:d.timed?16:9))/VH*100;
     e.style.left = d.timed ? 'clamp(76px,' + left + '%,100% - 76px)' : left + '%';
     e.style.top = d.timed ? 'max(28px,' + top + '%)' : top + '%';
   }
@@ -12231,6 +12315,7 @@ function start(seedOverride, rs, practice=false,lampTrip=false) {
     Object.assign(G, rs.G);
     G.saveId = rs.saveId || G.saveId;                      // 续哪份就写回哪份，别另开一个槽
     Object.assign(P, rs.P, { vx: 0, vy: 0, dashT: 0, inv: 1.2 });   // 刚续上给一秒多无敌，别一落地就挨打
+    if(!fixedRun() && (G.terrain==='well'||G.terrain==='bridge'))enterFloor(G.terrain,true);
     pushOutStruct(P,P.r);
     if (!P.wtier || P.wtier.length !== P.owned.length) P.wtier = P.owned.map(() => 1);   // 加品阶之前的存档
     RNG.fx.s = rs.rng[0]; RNG.wave.s = rs.rng[1]; RNG.card.s = rs.rng[2];

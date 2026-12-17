@@ -33,7 +33,9 @@ async function main() {
         click('[data-exit=lift]');
         ok(G.phase === 'shop', '呼叫需要确认');
         click('[data-exit=lift]');
-        ok(G.phase === 'evac', '进入守梯战');
+        ok(G.phase === 'evac' && G.terrain==='bridge', '进入悬桥守梯战');
+        ok(Math.abs(G.evac.x-NS.P.x)===110 && G.evac.y===NS.P.y,'守梯目标在桥面前方');
+        NS.render();
       }
       ok(NS.PROF.fame === 67 && NS.PROF.block.day === 1, '旧档保留原数据');
       shop(5);
@@ -308,7 +310,8 @@ async function main() {
         want(NS.P.cargo[key]===4 && Object.keys(NS.P.cargo).length===1,'区域开箱 '+key);
         G.mobs=[];G.wave=4;nextWave();
         const boss=G.mobs.find(NS.isBoss);
-        want(boss?.region===i,'首领 '+key);
+        want(boss?.region===i && G.terrain==='well','深井首领 '+key);
+        want(!NS.STRUCTS.length&&!NS.HAZ.length&&!NS.PROPS.length,'清除原区碰撞 '+key);
         Object.assign(boss,{x:NS.P.x+64,y:NS.P.y,hp:boss.max*.45});
         update(.016);render();
         want(boss.p2 && G.mobs.filter(NS.isBoss).length===1,'二阶段 '+key);
@@ -319,10 +322,13 @@ async function main() {
         want(G.phase==='route','第五波选路');
         const route=G.routes.findIndex(r=>r.arena===(i+1)%6);
         document.querySelector('[data-route="'+route+'"]').click();
-        want(G.phase==='break','选路后继续');
+        want(G.phase==='break'&&G.terrain==='bridge','选路后进入悬桥');
+        const from=NS.P.x;
+        update(.016);render();
+        want(NS.P.x>from,'悬桥自动前进');
         G.waveT=.001;
         update(.016);render();
-        want(NS.ARENA_I===(i+1)%6 && NS.P.cargo[key]===8,'换区保留背包 '+key);
+        want(!G.terrain && NS.STRUCTS.length && NS.ARENA_I===(i+1)%6 && NS.P.cargo[key]===8,'换区保留背包 '+key);
       }
       for(const mode of ['weekly','daily']){
         setMode(mode);start(77);

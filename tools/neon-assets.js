@@ -8,8 +8,9 @@ const game='games/neon-scrapline/';
 function versionNeonAssets(write=false){
   // Process the entry link last so its hash includes the updated script URLs.
   for(const [page,assets] of [
-    [game+'index.html',['./yard3d.js']],
+    [game+'index.html',['./terrain-models.js','./yard3d.js']],
     [game+'art-demo.html',['yard3d.js','art-demo.js']],
+    [game+'terrain-demo.html',['terrain-models.js','yard3d.js','terrain-demo.js']],
     ['index.html',[game+'index.html']],
   ]){
     const file=path.resolve(root,page);
