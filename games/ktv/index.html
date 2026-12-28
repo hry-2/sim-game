@@ -1,0 +1,52 @@
+<!doctype html><html lang=zh-CN><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>一起点歌</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;max-width:680px;background:#f8f5ed;color:#193d36;font:16px/1.5 system-ui;padding:18px}header,nav,article,footer{display:flex;align-items:center;gap:8px}header,article{justify-content:space-between}h1{font: bold 30px serif;margin:12px 0}button,input,select{font:inherit;color:inherit;border:none;padding:10px;border-radius:10px;background:white;min-width:0}button{cursor:pointer;font-weight:600}nav{position:sticky;top:0;background:#f8f5ed;padding:12px 0}input,article button:first-child{flex:1}article{border-bottom:1px solid #deddd2}article button:first-child{text-align:left;background:none;overflow-wrap:anywhere}small{display:block;color:#687b72;font-weight:400}nav button,footer button:last-child{background:#194d40;color:white}article button:last-child{color:#ac4328}dialog{border:none;border-radius:18px;color:inherit;width:min(92%,410px)}dialog::backdrop{background:#112d2899}dialog input,dialog select{border:1px solid #ccc;width:100%;margin-bottom:14px}footer{justify-content:end}#del{color:#ac4328;margin-right:auto}img{display:block;margin:auto;width:80%;padding:15px;background:white}#url{font-size:14px}
+</style>
+<header><h1>一起点歌</h1><small>仅本机保存</small></header>
+<small id=info>正在载入歌单…</small>
+<nav><input type=search id=q placeholder="歌名、歌手、谁唱"><select id=f><option value="">全部</option><option>待点</option><option>已点</option><option>已唱</option><option>新加</option></select><button id=add>＋ 加歌</button></nav>
+<main></main>
+<dialog id=d><form><h2>点歌信息</h2>歌名<input id=t required maxlength=120>歌手<input id=a maxlength=120>谁唱<input id=w maxlength=120 placeholder="昵称或合唱">状态<select id=s><option>待点</option><option>已点</option><option>已唱</option></select><footer><button type=button id=del>删除</button><button type=button id=cancel>取消</button><button id=save>保存</button></footer></form></dialog>
+
+<script>
+const $=x=>document.querySelector(x),states=['待点','已点','已唱']
+let rows=[],current
+function draw(){
+ const query=$('#q').value.trim().toLowerCase(),f=$('#f').value
+ const list=rows.filter(r=>[r.title,r.artist,r.who].join(' ').toLowerCase().includes(query)&&(!f||(f==='新加'?r.id.includes('-'):states[r.state]===f)))
+ $('main').replaceChildren(...list.map(r=>{
+ const el=document.createElement('article'),b=document.createElement('button'),sub=document.createElement('small'),st=document.createElement('button')
+ b.textContent=r.title
+ sub.textContent=[r.artist,r.who&&'演唱 · '+r.who].filter(Boolean).join(' / ')
+ b.append(sub);b.onclick=()=>edit(r)
+ st.textContent=states[r.state];st.onclick=()=>post({...r,state:(r.state+1)%3})
+ el.append(b,st);return el
+ }))
+ $('#info').textContent=list.length+' / '+rows.length+' 首 · 点歌名编辑，点右侧切换状态'
+}
+function edit(r){
+ current=r;$('#t').value=r.title;$('#a').value=r.artist;$('#w').value=r.who;$('#s').selectedIndex=r.state;$('#del').hidden=!r.id;$('#d').showModal()
+}
+const key='sim-game.ktv.v1'
+function post(r){
+ const next=r.id ? (r.remove ? rows.filter(x=>x.id!==r.id) : rows.map(x=>x.id===r.id?r:x)) : [{...r,id:crypto.randomUUID()},...rows]
+ try{localStorage.setItem(key,JSON.stringify(next))}
+ catch{alert('浏览器无法保存，修改未生效。请检查存储权限。');return}
+ rows=next
+ $('#d').close()
+ if(!r.id){$('#q').value='';$('#f').value='';scrollTo(0,0)}
+ draw()
+}
+$('form').onsubmit=e=>{e.preventDefault();if($('#t').value.trim())post({...current,title:$('#t').value.trim(),artist:$('#a').value.trim(),who:$('#w').value.trim(),state:$('#s').selectedIndex})}
+$('#del').onclick=()=>confirm('从本机歌单里删除这首歌？')&&post({...current,remove:true})
+$('#cancel').onclick=()=>$('#d').close()
+$('#add').onclick=()=>edit({title:'',artist:'',who:'',state:0})
+$('#q').oninput=$('#f').onchange=draw
+const seed=[["想见你想见你想见你", "张杰"], ["他不懂", "张杰"], ["青花", "周传雄"], ["若梦", "en（王翊恩）"], ["听", "张杰"], ["你曾是少年", "泠鸢yousa"], ["春涧", "大头针"], ["烟雨行舟", "司南"], ["沈园外", "阿YueYue"], ["知我", "国风堂"], ["慕夏", "邓寓君（等什么君）"], ["探清水河", "黄诗扶"], ["兰亭序"], ["那时雨"], ["春三月"], ["红颜旧"], ["一程山路"], ["茉莉雨"], ["蝉不知雪", "河图"], ["断墨飞白", "河图"], ["无宁无宁", "少司命"], ["风催雨", "费戚戚"], ["秋风词", "司南"], ["故里逢春", "阿YueYue"], ["如见", "河图"], ["归舟", "谭晶"], ["一半勾留", "河图"], ["良辰夜", "黄诗扶"], ["花雨落", "任然"], ["勾指起誓", "泠鸢yousa"], ["梦一场"], ["泪桥"], ["突然的自我"], ["挪威的森林"], ["晚风", "伍佰"], ["被动", "苏慧伦"], ["不见长安", "河图"], ["风起天阑", "河图"], ["春风一顾", "河图"], ["遇萤", "CRITTY"], ["盗墓笔记·十年人间", "李常超 (Lao乾妈)"], ["晚夜微雨问海棠", "镜予歌"], ["不谓侠", "萧忆情Alex"], ["拜无忧", "萧忆情Alex"], ["关山酒", "张承煜（小魂）"], ["吹梦到西洲", "恋恋故人难"], ["人间不值得", "黄诗扶"], ["九万字", "黄诗扶"], ["倾尽天下"], ["为龙"], ["如花"], ["寒衣调"], ["青花瓷"], ["东风破"], ["侠客行", "肥皂菌丨珉珉的猫咪丨"], ["燃尽人间色", "慕寒"], ["白马入芦花", "河图"], ["明明明月是前身", "河图"], ["永定四十年", "河图"], ["惘然记", "河图"], ["既见沧浪", "河图"], ["忘机歌", "河图"], ["宁作我", "河图"], ["南国无雪落", "河图"], ["青山有剑", "河图"], ["风烟之末", "叶里"], ["红豆"], ["流年"], ["但愿人长久"], ["水中花"], ["清平调"], ["眉间雪"], ["红昭愿", "音阙诗听"], ["出山", "祖娅纳惜"], ["青丝", "邓寓君（等什么君）"], ["壁上观", "龚琳娜"], ["广寒宫", "祖娅纳惜"], ["三拜红尘凉", "黄龄"], ["离人赋", "云汐"], ["青玉恋", "子衿"], ["天若有情", "黄丽玲"], ["不染", "毛不易"], ["桃花诺", "G.E.M.邓紫棋"], ["缘分一道桥", "王力宏"], ["牵丝戏"], ["伯虎说"], ["莫问归期"], ["游山恋"], ["燕无歇"], ["辞九门回忆"], ["山鬼", "黄诗扶"], ["一拜天地", "慕寒"], ["孽海记", "黄诗扶"], ["山有木兮", "伦桑"], ["繁华梦", "黄龄"], ["归寻", "邓寓君（等什么君）"], ["春闺仕女图", "河图"], ["与妻", "河图"], ["悲画扇", "Whyyyy."], ["观音泪", "漆柚"], ["女驸马·她与她的花烛前", "三无Marblue"], ["小城谣", "泥鳅Niko"], ["飘雪", "陈慧娴"], ["三寸天堂"], ["等你的季节"], ["爱的供养"], ["凡人歌"], ["沧海一声笑"], ["天下", "张杰"], ["剑心", "张杰"], ["离骚", "祖娅纳惜"], ["惊鹊", "忘川风华录"], ["祖龙吟", "三无Marblue"], ["山河令", "三无Marblue"], ["将军行", "茶了了"], ["拜云台", "茶了了"], ["临川浮梦", "茶了了"], ["承天", "茶了了"], ["破云来", "茶了了"], ["思华年", "忘川风华录"], ["数风流"], ["问剑春秋"], ["大风起兮", "忘川风华录"], ["刀剑如梦"], ["难念的经"], ["风雨无阻"], ["潮起时", "茶了了"], ["宝船", "DOUDOU"], ["鹰飞牧野", "少司命"], ["始见千秋", "音频怪物"], ["万人敌", "黄诗扶"], ["奈何天", "黄诗扶"], ["万象霜天", "赤羽"], ["楚歌起", "黄诗扶"], ["一剑如故", "河图"], ["天下局", "忘川风华录"], ["冠世一战", "肥皂菌丨珉珉的猫咪丨"], ["栖凰", "三无Marblue"], ["蓝莲花"], ["曾经的你"], ["故乡", "许巍"], ["像风一样自由"], ["旅行", "许巍"], ["生如夏花"], ["一生爱你千百回", "梅艳芳"], ["似是故人来", "梅艳芳"], ["胭脂扣", "梅艳芳"], ["用心良苦", "梅艳芳"], ["夕阳之歌", "梅艳芳"], ["芳华绝代", "梅艳芳"], ["月半小夜曲", "容祖儿"], ["白玫瑰", "容祖儿"], ["心淡", "容祖儿"], ["习惯失恋", "容祖儿"], ["喜帖街", "谢安琪"], ["慕容雪", "薛凯琪"], ["春泥"], ["如果爱忘了"], ["泪海"], ["搁浅"], ["无名的人"], ["我要我们在一起"], ["活着Viva", "谢霆锋"], ["一格格", "卫兰"], ["最爱", "周慧敏"], ["就让这大雨全都落下", "汪苏泷"], ["复刻回忆", "薛凯琪"], ["蘇州河", "薛凯琪"], ["借过一下", "陈小春"], ["万千花蕊慈母悲哀", "祖娅纳惜"], ["问情", "陈亦洺"], ["真相是真", "蔡明希（不才）"], ["无人知晓", "田馥甄"], ["悬日", "田馥甄"], ["说好的幸福呢"], ["安静"], ["黑色幽默"], ["轨迹"], ["枫"], ["一路向北"], ["Lemon", "茶理理"], ["Let It Go", "Idina Menzel"], ["Into the Unknown", "Idina Menzel"], ["Speechless", "Naomi Scott"], ["皆可", "田馥甄"], ["她本身", "肥皂菌丨珉珉的猫咪丨"], ["镜花", "河图"], ["无人诗", "以冬"], ["一笑相逢在翠微", "少司命"], ["我恨明月不照我", "阿YueYue"], ["白驹", "司南"], ["蝶梦", "黄诗扶"], ["星河叹"], ["越人歌"], ["白衣"], ["不良人"], ["伶仃谣"], ["消愁"], ["燕双归", "茶了了"], ["易安难安", "茶了了"], ["不屑相思", "河图"], ["人间应又雪", "忘川风华录"], ["终不还", "河图"], ["涉川", "蔡明希（不才）"], ["好字唯之", "忘川风华录"], ["入梦也", "黄诗扶"], ["金陵谣", "国风堂"], ["知与君同", "河图"], ["怀梦之泽", "泠鸢yousa"], ["簪花人间", "三无MarBlue"], ["光阴的故事"], ["童年"], ["再见", "张震岳"], ["凤凰花开的路口"], ["过千山"], ["春风遇故人"], ["小酒窝"], ["心愿便利贴"], ["珊瑚海"], ["屋顶"], ["广岛之恋"], ["被风吹过的夏天"], ["武家坡2021"], ["新贵妃醉酒"], ["刚好遇见你"], ["清明上河图"], ["万疆"], ["霜雪千年"], ["锦鲤抄"], ["琴师"], ["是风动"], ["典狱司"], ["归去来兮", "花粥"], ["日不落"], ["倒带"], ["说爱你"], ["大艺术家"], ["舞娘"], ["看我72变"], ["恋爱ing"], ["派对动物"], ["离开地球表面"], ["你不是真正的快乐"], ["星空"], ["拥抱"], ["海阔天空", "Beyond"], ["光辉岁月"], ["真的爱你"], ["喜欢你", "Beyond"], ["红日"], ["富士山下"], ["七里香"]]
+rows=seed.map(([title,artist=''],i)=>({id:String(i),title,artist,who:'',state:0}))
+try{
+ const saved=JSON.parse(localStorage.getItem(key))
+ if(Array.isArray(saved))rows=saved
+}catch{}
+draw()
+</script></html>
