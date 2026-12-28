@@ -15,10 +15,16 @@ footer{position:fixed;bottom:0;left:0;right:0;max-width:860px;margin:auto;backgr
 dialog{max-height:90dvh;width:min(94%,440px);border:1px solid #454261;border-radius:20px;background:#19182e;color:inherit}dialog::backdrop{background:#08071acc}dialog input,select{width:100%;margin:4px 0 12px}#del{margin-right:auto;color:#ffa2ad}h2{margin:6px 0 16px}
 #directory{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(145px,45%),1fr));gap:10px}#directory button{overflow-wrap:anywhere;padding:17px 8px}#directory small{display:block}#empty{text-align:center;color:#b2afce;padding:32px 0}
 @media(min-width:640px){nav button{font-size:17px}nav svg{display:inline-block;margin:0 12px 0 0}article{gap:16px}}
+#heading b{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#heading :is(#info,label,button){flex-shrink:0;white-space:nowrap}
+#heading label{font-size:14px;cursor:pointer;padding:10px 0;color:#cbc8df}
+#heading label:has(:checked){color:#79ebdb}
+#pending{width:17px;height:17px;margin:0 5px 0 0;vertical-align:-3px;accent-color:#79ebdb}
+@media(max-width:440px){#back{font-size:0}#back:after{content:'↑';font-size:20px}}
 </style>
 <header><svg viewBox="0 0 28 28" stroke="#ff7897" stroke-width="4" stroke-linecap="round"><path d="M3 12v5M10 4v20M17 8v12M24 11v6"/></svg><h1>麦序 <span>KTV</span></h1><button id="add">＋ 加歌</button></header>
 <input type="search" id="q" placeholder="搜索全部歌曲、歌手、演唱人">
-<nav></nav><div id="filters"></div><div class="row" id="heading"><b></b><span id="info"></span><button id="back">回到顶部 ↑</button></div>
+<nav></nav><div id="filters"></div><div class="row" id="heading"><b></b><span id="info"></span><label><input type="checkbox" id="pending">未点过</label><button id="back" aria-label="回到顶部">回到顶部 ↑</button></div>
 <main></main><footer></footer>
 <dialog id=d><form><h2>点歌信息</h2>歌名<input id=t required maxlength=120>歌手<input id=a maxlength=120>谁唱<input id=w maxlength=120 placeholder="昵称或合唱">曲风<select id="genre"></select>语种<select id="lang"></select>状态<select id=s><option>待点</option><option>已点</option><option>已唱</option></select><div class="row"><button type=button id=del>删除</button><button type=button id=cancel>取消</button><button id=save>保存</button></div></form></dialog>
 
@@ -76,13 +82,16 @@ function draw(){
  main.replaceChildren();filters.replaceChildren()
  Array.from($('nav').children).forEach((b,i)=>b.classList.toggle('active',browse&&mode===i))
  $('footer').replaceChildren(...['曲库','已点','已唱'].map((n,i)=>btn(n+' '+(i?rows.filter(r=>r.state===i).length:rows.length),()=>go(0,'',i),i===tab?'active':'')))
- let list=rows
- if(q)list=rows.filter(r=>[r.title,r.artist,r.who].join(' ').toLowerCase().includes(q))
+ const pending=$('#pending')
+ pending.parentElement.hidden=tab!==0
+ const onlyPending=!tab&&pending.checked
+ let list=onlyPending?rows.filter(r=>r.state===0):rows
+ if(q)list=list.filter(r=>[r.title,r.artist,r.who].join(' ').toLowerCase().includes(q))
  else if(tab)list=rows.filter(r=>r.state===tab).sort((a,b)=>tab===1?(a.order||0)-(b.order||0):(b.order||0)-(a.order||0))
  else if(mode===1){
   if(!tag){
    const counts=new Map()
-   for(const r of rows)for(const name of artists(r))counts.set(name,(counts.get(name)||0)+1)
+   for(const r of list)for(const name of artists(r))counts.set(name,(counts.get(name)||0)+1)
    const grid=el('div','');grid.id='directory'
    for(const [name,n] of [...counts].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0],'zh'))){
     const b=btn(name,()=>go(1,name));b.append(el('small',n+' 首'));grid.append(b)
@@ -90,22 +99,22 @@ function draw(){
    main.append(grid);$('b').textContent='歌手点歌';$('#info').textContent=counts.size+' 位';return
   }
   filters.append(btn('‹ 全部歌手',()=>go(1)))
-  list=rows.filter(r=>artists(r).includes(tag))
+  list=list.filter(r=>artists(r).includes(tag))
  }else{
   const labels=[['抖音热歌',...genres],[],languages,scenes][mode]
-  for(const t of ['',...labels,...(mode===0?['河图','忘川','新加','待点']:[])]){
+  for(const t of ['',...labels,...(mode===0?['河图','忘川','新加']:[])]){
    filters.append(btn(t==='抖音热歌'?'🔥 抖音热歌':t||'全部',()=>go(mode,t),tag===t?'active':''))
   }
   if(tag==='抖音热歌'){
    const rank=new Map(hotIds.map((id,i)=>[normalizeTitle(seed[id][0]),i]))
    const pos=r=>rank.get(normalizeTitle(r.title))
-   list=rows.filter(r=>pos(r)!==undefined).sort((a,b)=>pos(a)-pos(b))
-  }else if(tag)list=rows.filter(r=>tag==='新加'?r.id.includes('-'):tag==='待点'?!r.state:tag==='河图'?artists(r).includes(tag):tag==='忘川'||mode===3?match(r.id,tag):mode===2?r.lang===tag:r.genre===tag)
+   list=list.filter(r=>pos(r)!==undefined).sort((a,b)=>pos(a)-pos(b))
+  }else if(tag)list=list.filter(r=>tag==='新加'?r.id.includes('-'):tag==='河图'?artists(r).includes(tag):tag==='忘川'||mode===3?match(r.id,tag):mode===2?r.lang===tag:r.genre===tag)
  }
  $('b').textContent=q?'搜索结果':tab?['','已点队列','已唱记录'][tab]:tag||'全部歌曲'
  $('#info').textContent=list.length+' 首'
  if(browse&&tag==='抖音热歌')main.append(el('small','按听歌记录精选 · 非实时榜单 · 翻唱和 DJ 版建议搜歌名'))
- if(!list.length){const empty=el('div',tab===1?'还没点歌，去曲库点一首吧':tab===2?'唱完后，在已点队列里点「唱完」':'暂无歌曲，试试其他分类或加歌');empty.id='empty';main.append(empty)}
+ if(!list.length){const empty=el('div',tab===1?'还没点歌，去曲库点一首吧':tab===2?'唱完后，在已点队列里点「唱完」':onlyPending?'没有未点过的歌，取消勾选可查看全部':'暂无歌曲，试试其他分类或加歌');empty.id='empty';main.append(empty)}
  list.forEach((r,i)=>{
   const line=el('article',''),name=btn(r.title,()=>edit(r),'name')
   name.append(el('small',[r.artist||'未填歌手',r.who&&'演唱 · '+r.who].filter(Boolean).join(' · ')))
@@ -140,6 +149,7 @@ $('form').onsubmit=e=>{
 $('#del').onclick=()=>confirm('从本机曲库删除这首歌？')&&save(current,true)
 $('#cancel').onclick=()=>$('#d').close()
 $('#add').onclick=()=>edit({title:$('#q').value,artist:mode===1?tag:'',who:'',state:0,genre:genres.includes(tag)?tag:'流行',lang:languages.includes(tag)?tag:'国语'})
+$('#pending').onchange=()=>{const stuck=$('#heading').getBoundingClientRect().top<=0;draw();if(stuck)$('#heading').previousElementSibling.scrollIntoView({block:'start'})}
 $('#q').oninput=()=>{tab=0;draw()}
 $('#back').onclick=()=>scrollTo(0,0)
 draw()
