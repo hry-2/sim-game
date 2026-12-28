@@ -29,12 +29,31 @@ fieldset button[aria-pressed=true]{background:#79ebdb;color:#142a32}
 dialog .row{background:#19182e;padding:12px 0 18px}
 .meta{color:#91d4cf;font-size:12px;font-weight:400;display:block;margin-top:3px}
 article{content-visibility:auto;contain-intrinsic-size:auto 86px}
+
+#tools{display:flex;gap:6px;flex-wrap:wrap;margin:12px 0}
+#tools button,#combo button,.star{font-size:14px;padding:9px;color:#dedcf7}
+#tools .active,#combo .active,.star.active{color:#ffd38d;background:#483242}
+.star{font-size:21px;background:none!important;padding:7px}
+#combo{background:#201f38;border-radius:14px;padding:12px;margin:8px 0}
+#combo select{width:48%;margin:3px 1%;font-size:14px}
+#combo small{display:block;margin:6px}
+#tools button:disabled{opacity:.45}
+#more{font-size:14px}
+#hiddenSong{width:18px;vertical-align:middle;margin:8px}
+[hidden]{display:none!important}
+@media(max-width:420px){article{gap:4px}article .action{padding:10px}article>small{width:23px}}
 </style>
 <header><svg viewBox="0 0 28 28" stroke="#ff7897" stroke-width="4" stroke-linecap="round"><path d="M3 12v5M10 4v20M17 8v12M24 11v6"/></svg><h1>麦序 <span>KTV</span></h1><button id="add">＋ 加歌</button></header>
-<input type="search" id="q" placeholder="搜索全部歌曲、歌手、演唱人">
-<nav></nav><div id="filters"></div><div class="row" id="heading"><b></b><span id="info"></span><label><input type="checkbox" id="pending">未点过</label><button id="back" aria-label="回到顶部">回到顶部 ↑</button></div>
+<input type="search" id="q" placeholder="歌名、歌手、拼音首字母（如 QJTX）">
+<nav></nav>
+<div id="tools"></div>
+<section id="combo" hidden>
+<small>与当前分类和搜索结果同时生效</small>
+<select id="source" aria-label="来源"><option value="">全部来源</option><option value="cloud">我的网易云</option><option value="hot">抖音热歌</option></select><select id="byGenre" aria-label="曲风"></select><select id="byLang" aria-label="语种"></select><select id="byScene" aria-label="场景"></select>
+<button id="missing">查看搜不到的歌</button> <button id="clear">清除筛选</button>
+</section><div id="filters"></div><div class="row" id="heading"><b></b><span id="info"></span><label><input type="checkbox" id="pending">未点过</label><button id="back" aria-label="回到顶部">回到顶部 ↑</button></div>
 <main></main><footer></footer>
-<dialog id=d><form><h2>点歌信息</h2>歌名<input id=t required maxlength=120>歌手<input id=a maxlength=120>谁唱<input id=w maxlength=120 placeholder="昵称或合唱"><div id="tags"></div>状态<select id=s><option>待点</option><option>已点</option><option>已唱</option></select><div class="row"><button type=button id=del>删除</button><button type=button id=cancel>取消</button><button id=save>保存</button></div></form></dialog>
+<dialog id=d><form><h2>点歌信息</h2>歌名<input id=t required maxlength=120>歌手<input id=a maxlength=120>谁唱<input id=w maxlength=120 placeholder="昵称或合唱"><label><input type="checkbox" id="hiddenSong">KTV 搜不到，隐藏此歌</label><div id="tags"></div>状态<select id=s><option>待点</option><option>已点</option><option>已唱</option></select><div class="row"><button type=button id=del>删除</button><button type=button id=cancel>取消</button><button id=save>保存</button></div></form></dialog>
 
 <script>
 const seed=[["想见你想见你想见你", "张杰"], ["他不懂", "张杰"], ["青花", "周传雄"], ["若梦", "en（王翊恩）"], ["听", "张杰"], ["你曾是少年", "泠鸢yousa"], ["春涧", "大头针"], ["烟雨行舟", "司南"], ["沈园外", "阿YueYue"], ["知我", "国风堂"], ["慕夏", "邓寓君（等什么君）"], ["探清水河", "黄诗扶"], ["兰亭序", "周杰伦"], ["那时雨", "徐良"], ["春三月", "司南"], ["红颜旧", "刘涛"], ["一程山路", "毛不易"], ["茉莉雨", "林俊杰"], ["蝉不知雪", "河图"], ["断墨飞白", "河图"], ["无宁无宁", "少司命"], ["风催雨", "费戚戚"], ["秋风词", "司南"], ["故里逢春", "阿YueYue"], ["如见", "河图"], ["归舟", "谭晶"], ["一半勾留", "河图"], ["良辰夜", "黄诗扶"], ["花雨落", "任然"], ["勾指起誓", "泠鸢yousa"], ["梦一场", "那英"], ["泪桥", "伍佰"], ["突然的自我", "伍佰"], ["挪威的森林", "伍佰"], ["晚风", "伍佰"], ["被动", "苏慧伦"], ["不见长安", "河图"], ["风起天阑", "河图"], ["春风一顾", "河图"], ["遇萤", "CRITTY"], ["盗墓笔记·十年人间", "李常超 (Lao乾妈)"], ["晚夜微雨问海棠", "镜予歌"], ["不谓侠", "萧忆情Alex"], ["拜无忧", "萧忆情Alex"], ["关山酒", "张承煜（小魂）"], ["吹梦到西洲", "恋恋故人难"], ["人间不值得", "黄诗扶"], ["九万字", "黄诗扶"], ["倾尽天下", "河图"], ["为龙", "河图"], ["如花", "河图"], ["寒衣调", "河图"], ["青花瓷", "周杰伦"], ["东风破", "周杰伦"], ["侠客行", "肥皂菌丨珉珉的猫咪丨"], ["燃尽人间色", "慕寒"], ["白马入芦花", "河图"], ["明明明月是前身", "河图"], ["永定四十年", "河图"], ["惘然记", "河图"], ["既见沧浪", "河图"], ["忘机歌", "河图"], ["宁作我", "河图"], ["南国无雪落", "河图"], ["青山有剑", "河图"], ["风烟之末", "叶里"], ["红豆", "王菲"], ["流年", "王菲"], ["但愿人长久", "王菲"], ["水中花", "谭咏麟"], ["清平调", "王菲/邓丽君"], ["眉间雪", "银临"], ["红昭愿", "音阙诗听"], ["出山", "祖娅纳惜"], ["青丝", "邓寓君（等什么君）"], ["壁上观", "龚琳娜"], ["广寒宫", "祖娅纳惜"], ["三拜红尘凉", "黄龄"], ["离人赋", "云汐"], ["青玉恋", "子衿"], ["天若有情", "黄丽玲"], ["不染", "毛不易"], ["桃花诺", "G.E.M.邓紫棋"], ["缘分一道桥", "王力宏"], ["牵丝戏", "银临/Aki阿杰"], ["伯虎说", "伯爵Johnny/唐伯虎Annie"], ["莫问归期", "蒋雪儿"], ["游山恋", "海伦"], ["燕无歇", "蒋雪儿"], ["辞九门回忆", "解忧草"], ["山鬼", "黄诗扶"], ["一拜天地", "慕寒"], ["孽海记", "黄诗扶"], ["山有木兮", "伦桑"], ["繁华梦", "黄龄"], ["归寻", "邓寓君（等什么君）"], ["春闺仕女图", "河图"], ["与妻", "河图"], ["悲画扇", "Whyyyy."], ["观音泪", "漆柚"], ["女驸马·她与她的花烛前", "三无Marblue"], ["小城谣", "泥鳅Niko"], ["飘雪", "陈慧娴"], ["三寸天堂", "严艺丹"], ["等你的季节", "刘诗诗"], ["爱的供养", "杨幂"], ["凡人歌", "李宗盛"], ["沧海一声笑", "许冠杰"], ["天下", "张杰"], ["剑心", "张杰"], ["离骚", "祖娅纳惜"], ["惊鹊", "忘川风华录"], ["祖龙吟", "三无Marblue"], ["山河令", "三无Marblue"], ["将军行", "茶了了"], ["拜云台", "茶了了"], ["临川浮梦", "茶了了"], ["承天", "茶了了"], ["破云来", "茶了了"], ["思华年", "忘川风华录"], ["数风流", "忘川风华录"], ["问剑春秋", "忘川风华录"], ["大风起兮", "忘川风华录"], ["刀剑如梦", "周华健"], ["难念的经", "周华健"], ["风雨无阻", "周华健"], ["潮起时", "茶了了"], ["宝船", "DOUDOU"], ["鹰飞牧野", "少司命"], ["始见千秋", "音频怪物"], ["万人敌", "黄诗扶"], ["奈何天", "黄诗扶"], ["万象霜天", "赤羽"], ["楚歌起", "黄诗扶"], ["一剑如故", "河图"], ["天下局", "忘川风华录"], ["冠世一战", "肥皂菌丨珉珉的猫咪丨"], ["栖凰", "三无Marblue"], ["蓝莲花", "许巍"], ["曾经的你", "许巍"], ["故乡", "许巍"], ["像风一样自由", "许巍"], ["旅行", "许巍"], ["生如夏花", "朴树"], ["一生爱你千百回", "梅艳芳"], ["似是故人来", "梅艳芳"], ["胭脂扣", "梅艳芳"], ["用心良苦", "梅艳芳"], ["夕阳之歌", "梅艳芳"], ["芳华绝代", "梅艳芳"], ["月半小夜曲", "容祖儿"], ["白玫瑰", "容祖儿"], ["心淡", "容祖儿"], ["习惯失恋", "容祖儿"], ["喜帖街", "谢安琪"], ["慕容雪", "薛凯琪"], ["春泥", "庾澄庆"], ["如果爱忘了", "戚薇"], ["泪海", "许茹芸"], ["搁浅", "周杰伦"], ["无名的人", "毛不易"], ["我要我们在一起", "范晓萱"], ["活着Viva", "谢霆锋"], ["一格格", "卫兰"], ["最爱", "周慧敏"], ["就让这大雨全都落下", "汪苏泷"], ["复刻回忆", "薛凯琪"], ["蘇州河", "薛凯琪"], ["借过一下", "陈小春"], ["万千花蕊慈母悲哀", "祖娅纳惜"], ["问情", "陈亦洺"], ["真相是真", "蔡明希（不才）"], ["无人知晓", "田馥甄"], ["悬日", "田馥甄"], ["说好的幸福呢", "周杰伦"], ["安静", "周杰伦"], ["黑色幽默", "周杰伦"], ["轨迹", "周杰伦"], ["枫", "周杰伦"], ["一路向北", "周杰伦"], ["Lemon", "茶理理"], ["Let It Go", "Idina Menzel"], ["Into the Unknown", "Idina Menzel"], ["Speechless", "Naomi Scott"], ["皆可", "田馥甄"], ["她本身", "肥皂菌丨珉珉的猫咪丨"], ["镜花", "河图"], ["无人诗", "以冬"], ["一笑相逢在翠微", "少司命"], ["我恨明月不照我", "阿YueYue"], ["白驹", "司南"], ["蝶梦", "黄诗扶"], ["星河叹", "黄龄"], ["越人歌", "河图"], ["白衣", "河图"], ["不良人", "河图"], ["伶仃谣", "河图"], ["消愁", "毛不易"], ["燕双归", "茶了了"], ["易安难安", "茶了了"], ["不屑相思", "河图"], ["人间应又雪", "忘川风华录"], ["终不还", "河图"], ["涉川", "蔡明希（不才）"], ["好字唯之", "忘川风华录"], ["入梦也", "黄诗扶"], ["金陵谣", "国风堂"], ["知与君同", "河图"], ["怀梦之泽", "泠鸢yousa"], ["簪花人间", "三无Marblue"], ["光阴的故事", "罗大佑"], ["童年", "罗大佑"], ["再见", "张震岳"], ["凤凰花开的路口", "林志炫"], ["过千山", "Yamy郭颖"], ["春风遇故人", "河图"], ["小酒窝", "林俊杰/蔡卓妍"], ["心愿便利贴", "元若蓝/吴忠明"], ["珊瑚海", "周杰伦/Lara"], ["屋顶", "周杰伦/温岚"], ["广岛之恋", "张洪量/莫文蔚"], ["被风吹过的夏天", "林俊杰/金莎"], ["武家坡2021", "小瑞"], ["新贵妃醉酒", "李玉刚"], ["刚好遇见你", "李玉刚"], ["清明上河图", "李玉刚"], ["万疆", "李玉刚"], ["霜雪千年", "银临/双笙"], ["锦鲤抄", "银临/云の泣"], ["琴师", "音频怪物"], ["是风动", "河图/银临"], ["典狱司", "音频怪物"], ["归去来兮", "花粥"], ["日不落", "蔡依林"], ["倒带", "蔡依林"], ["说爱你", "蔡依林"], ["大艺术家", "蔡依林"], ["舞娘", "蔡依林"], ["看我72变", "蔡依林"], ["恋爱ing", "五月天"], ["派对动物", "五月天"], ["离开地球表面", "五月天"], ["你不是真正的快乐", "五月天"], ["星空", "五月天"], ["拥抱", "五月天"], ["海阔天空", "Beyond"], ["光辉岁月", "Beyond"], ["真的爱你", "Beyond"], ["喜欢你", "Beyond"], ["红日", "李克勤"], ["富士山下", "陈奕迅"], ["七里香", "周杰伦"], ["精卫", "一颗狼星", "舞曲"], ["画离弦", "沉虞CHENY", "古风"], ["落了白", "moonlight", "古风"], ["西楼别序", "尹昔眠", "古风"], ["苏幕遮", "安苒ANRAN", "戏腔"], ["弱水三千", "苏熠鸣", "古风"], ["寂寞烟火", "DJ阿易", "流行"], ["秋殇别恋", "DJ小辞", "流行"], ["如果呢", "奶芙小杨.", "流行"], ["忘不掉的你", "DJ阿智", "流行"], ["毒药", "SN", "流行"], ["海屿你", "雷米克斯", "流行"], ["游京", "平生不晚", "古风"], ["牡丹亭", "浅影阿", "戏腔"], ["青衣", "尘ah.", "戏腔"], ["春不晚", "郑浩Z-Hao", "古风"], ["琵琶曲", "郑浩Z-Hao", "古风"], ["相思遥", "魏玉慧", "古风"], ["西厢寻他", "DJ德朋", "古风"], ["念琵琶", "魏玉慧", "古风"], ["众里寻他", "DJ大大怪", "古风"], ["我本将心向明月", "楚山", "古风"], ["八千里路明月照", "泽国同学", "古风"], ["咏春", "DJ阿布", "古风"], ["纵此生", "泽国同学", "戏腔"], ["万重山", "平生不晚", "古风"], ["他朝与君同淋雪", "平生不晚", "古风"], ["戏文说", "叫宝宝", "戏腔"], ["空探枝", "祥嘞嘞", "古风"], ["等归人", "祥嘞嘞", "古风"], ["探故知", "吉泽树", "古风"], ["赶三关", "龍猛寺寬度", "戏腔"], ["君不还", "一只白羊", "古风"], ["两相欢", "音阙诗听", "古风"], ["青梅晃", "王书渝", "古风"], ["生死相随", "王贰浪", "古风"], ["闻君", "浅影阿", "流行"], ["独留人间照不透", "小时姑娘", "流行"], ["幻昼4.0", "渡川", "舞曲"], ["雨纷纷 旧故里", "悠悠", "古风"], ["孤身踏长路", "M.R.Y麦尔彦", "古风"], ["想要去拥抱未成真的梦", "Tasty荷包蛋", "舞曲"], ["若如初见", "夏娃Mix", "流行"], ["无关风月", "Raye_", "古风"], ["念想有时", "赧然", "古风"], ["填不满我心中的海", "野无忧", "流行"], ["清风不问烟雨", "DJ阿玄", "古风"], ["鸿门旋律", "DJ YiXiu", "舞曲"], ["仙尊悔而我不悔", "蜡笔小兴", "流行"], ["白云喝了人间酒", "一颗狼星", "流行"], ["若生如野草", "张德伊玲", "流行"], ["落笔无题", "祥嘞嘞", "流行"]]
@@ -3474,10 +3493,54 @@ function upgradeTags(r){
 rows.forEach(upgradeTags)
 const modes=['曲风','歌手','语种','场景']
 const icons=['M9 19V6l12-3v13M9 10l12-3M9 19a3.5 3 0 1 1-7 0a3.5 3 0 1 1 7 0M21 16a3.5 3 0 1 1-7 0a3.5 3 0 1 1 7 0','M8 12V6a4 4 0 018 0v6a4 4 0 01-8 0M5 10v2a7 7 0 0014 0v-2M12 19v3M9 22h6','M22 12a10 10 0 11-20 0a10 10 0 1120 0M2 12h20M12 2q-9 10 0 20q9-10 0-20','M10 3Q10 12 2 13Q10 14 10 22Q11 14 19 13Q11 12 10 3M19 2v6M16 5h6M19 18v4M17 20h4']
+const initials={}
+for(const [letter,chars] of Object.entries({"c":"潮此初催程畅凑魑创策除传菜残承澄宠辞蔡春愁抄城藏偿沉车吃辰寸成翠词吹曾晨橙出馋采瓷朝丑船沧川场楚尘村裁超册赤串趁苍草曹纯常侧处查陈唱茶才慈冲刺从蝉储存崔厂称","a":"奥安暧爱哀谙阿按埃愛案黯岸","w":"忘无纬窝舞惘吴微雯问位王屋温卫威薇伍误吾玩为蛙晚物武文唯五未妄网往娃望尾谓伪巫蔚巍亡魏闻魍维汪吻万蚊乌煨完惟我外","k":"客刻块哭开葵颗苦口柯空克看阔寬库扣凯可窟狂卡快","z":"指赵造战针遮绽澤照葬篆祝吒做炸作烛竹震醉折止周州卓皂斋着枝粘織脂辗早置智真祖这钟至知中自紫尊姿座芝足镇子忠粥在盏只贞甄最值郑昭灼奏志重转章坐斩众昼争暂正织终租舟樽执梓主宗枕者丶砖长再种札纵资组之阻峥邹洲张泽诛状左纸朱這字簪","j":"局绝寄吉鏡就姫家惊晶酒境皆嘉爵欅浚即建经剑街辑交己景皎结静杰间娟记降佳酱江金计精今鲸繼捷霁解将驹敬加纪机椒菌九借渐集界蒋既教橘节旧及尽疆叫居见健君姐寂見鞠军久诀津囧京尖姬劫婧靓季迹伽进衿举锦笺涧俊净禁镜氿焦","d":"典顶凋道单第动点戴调定胆德的地肚杜雕懂仃掉笛独导读得带敌淡东端嘟大当多呆对度段董盗断队刁敦毒等但代丹邓都蛋沌冬豆抖底兜斗弹刀蝶到渡倒待电迪岛灯","f":"枫服绯凡繁凤菲纷芳封芙覆锋浮费放讽赋赴复馥霏烽符分翻樊逢拂富负范方扶房风風驸肥非飞饭法妃福","y":"摇樱虞英韵奕莹一蝇扬牙岳以柚养渝辕延异狱引芽云遇衣应缘彦鸢忆胭祎原绎應映屿鹰阴阳滟勇伊谣御讠由移易尹鸦有用影遗幽忧音友郁与庾意亦叶媛耀姚羊愿义因野逸妖言砚颜萤嫣月游晏烟艺元欲涯姻遥宴药芸钰桜银永演越瑶优佑鱼雨议寓娅远拥玥要粤艳罂悠隐妍园眼予吟颖杨熠样羽咏又翊严渊也夭已燕煜玉语盈依夜烨","g":"贵哥刚龚勾瑰规改告故共闺广官高冠归怪骨果搁轨郭根光惯个龟公鬼过滚姑工歌孤供古跟赶沽关恭顾观宫瓜甘弓国丨格","x":"销象夕叙娴信星霞悬迅腥兴修席香侠巷曦希喧轩歇乡休辛笑徐项像相晓序习杏寻萱息选湘消下血响醒屑萧旋新雪邪弦厢炫幸昔系心汐喜玄向驯鸮兮衔虚響仙行谢学想性西惜戏逍许雄旭骁欣小鲜夏嫌薛鞋祥先","l":"莉魉录莲粒洛赖绫澜漏珑泷璐芦陵缕露淋琳裂浪瀘类留琉潦岚朗乐利蜡令怜灵来懒龍岭亮里萝狼磊量流林恋鲤立联龙龄麟老蓮律伶乱漓雷戾鹿玲泠刘梨笠旅良零凉嘞泪了离丽罗伦李力揽吕临兰蕾列路璃蓝连理六落柳两阑楼","o":"欧哦偶","p":"蘋片婆撇泼瓶平派盘朴破鹏琶琵拼坡飘判篷潘频排仆品朋","h":"化活汉红还划荷鹤黄慧混虎绘喝灰洪湖淮画火华魂好荒悔海戸凰回和杭虹憾话欢晃瑚辉横花后煌河忽寒很紅浩祸谎嗨胡恨赫怀或狐何黑嬅幻豪号宏鸿合","r":"如日热嵘容让入瑞人燃若弱荣蕊茹戎任苒染润然柔","m":"盟幂茅牡幕莓酶梅穆门妈陌麦曼母珉民面墓名末眠魅盲漫么冥梦毛猫们茗明洺満魔鸣满咪妹牧妙玫米喵猛慕命昧孟迷马敏萌墨默闽弥眉埋没麻木寞茉漠莫","t":"图檀听昙涛同婷团透她霆填台叹他提塔桃探添突头贪亭踏铜贴徒谭土庭淘挑潼堂棠途唐推题啼童态特偷滩彤帖田天","q":"去桥腔鳅乾鹊乔琪千勤取庆契崎倩谦权球穷群求齐卿器弃蔷曲溱迁骑祈青栖全起其琴妻圈清绮嵌戚七期囚裘泣棋阙情气牵茜穹秋前潜且奇轻漆秦晴倾浅","n":"能逆纳泥拟你楠宁女暖闹念奶娜年溺鸟弄赧南鳥凝诺难孽奈呢牛囊那倪柠娘脑挪昵哪怒","s":"矢师上樹粟昇沈索树杀室水首抒珊柿搜殊婶師死谁伸手收舒时私事山骚生善竖刹誓十枢说守随顺殇术实霜失烧莎少松色尚娑深伤石笙楒删始身森碎岁是砂盛市神蘇宿涉射社世沙桑视识仕斯声司傻素刷嵩三什苏似双寺丝书赛数闪蛇祀觞锁士诗四思受试狩扇","e":"恩贰二尔而儿恶","b":"坂八表毕半冰壁百布被菠伴病悲吧遍兵标槟碑般碧编笔辨白佰部斌辈伯榜不辩板宝包别卑杯步北变波便比本爆版柏抱巴霸保拜贝班奔"}))for(const ch of chars)initials[ch]=letter
+function spell(text){
+ return [...text.toLowerCase().replaceAll('周杰伦','zjl').replaceAll('长安','ca').replaceAll('重庆','cq').replaceAll('音乐','yy').replaceAll('乐正绫','yzl')].map(c=>initials[c]||c).join('').replace(/[^a-z0-9]/g,'')
+}
+const selects=['#source','#byGenre','#byLang','#byScene']
+let favorites=false,missing=false,randomMode=false,batch=[],historyRows=[]
+function endBatch(){randomMode=false;batch=[]}
+function refresh(){endBatch();draw()}
+for(const [id,items,title] of [['#byGenre',genres,'曲风'],['#byLang',languages,'语种'],['#byScene',scenes,'场景']]){
+ $(id).add(new Option('全部'+title,''))
+ for(const item of items)$(id).add(new Option(item,item))
+}
+for(const id of selects)$(id).onchange=refresh
+$('#missing').onclick=()=>{missing=!missing;refresh()}
+$('#clear').onclick=()=>{
+ for(const id of selects)$(id).value=''
+ missing=favorites=$('#pending').checked=false
+ go()
+}
+function tools(){
+ const bar=$('#tools'),box=$('#combo')
+ bar.replaceChildren()
+ box.hidden=tab!==0||!expanded
+ const button=(name,fn,on=false)=>bar.append(btn(name,fn,on?'active':''))
+ if(!tab){
+  const n=selects.filter(id=>$(id).value).length
+  button('筛选'+(n?' '+n:'')+(expanded?' ▴':' ▾'),()=>{expanded=!expanded;tools()},expanded||n)
+  button('★ 收藏',()=>{favorites=!favorites;refresh()},favorites)
+  if(missing)button('已隐藏 ×',()=>{missing=false;refresh()},true)
+  $('#missing').textContent=missing?'恢复正常浏览':'查看搜不到的歌'
+  $('#missing').className=missing?'active':''
+  if(!missing&&(mode!==1||tag||$('#q').value.trim())){
+   button(randomMode?'换一批':'随机 10 首',()=>{randomMode=true;batch=[];draw()},randomMode)
+   if(randomMode)button('退出随机',refresh)
+  }
+ }
+ const undo=btn('撤销',()=>{if(historyRows.length&&write(historyRows.at(-1),false)){historyRows.pop();refresh()}})
+ undo.disabled=!historyRows.length;bar.append(undo)
+ if(tab)button('重置本场',()=>{
+  if(confirm('将已点和已唱全部恢复为待点？收藏、隐藏和歌曲修改会保留。')&&write(rows.map(r=>({...r,state:0,order:0}))))go()
+ })
+}
+let expanded=false
 let mode=0,tag='',tab=0,current
 function el(name,text,cls=''){const x=document.createElement(name);x.textContent=text;x.className=cls;return x}
 function btn(text,fn,cls){const b=el('button',text,cls);b.onclick=fn;return b}
-function go(m=0,t='',v=0){mode=m;tag=t;tab=v;$('#q').value='';draw();scrollTo(0,0)}
+function go(m=0,t='',v=0){endBatch();mode=m;tag=t;tab=v;$('#q').value='';draw();scrollTo(0,0)}
 modes.forEach((label,i)=>{
  const b=btn(label+'点歌',()=>go(i))
  b.style.setProperty('--c',['#ff88a2','#79ebdb','#bba2ff','#ffd38d'][i])
@@ -3486,6 +3549,7 @@ modes.forEach((label,i)=>{
 })
 function artists(r){return (r.artist||'未填歌手').split('/').map(x=>x.trim())}
 function draw(){
+ tools()
  const q=$('#q').value.trim().toLowerCase(),browse=!tab&&!q
  const main=$('main'),filters=$('#filters')
  main.replaceChildren();filters.replaceChildren()
@@ -3495,7 +3559,13 @@ function draw(){
  pending.parentElement.hidden=tab!==0
  const onlyPending=!tab&&pending.checked
  let list=onlyPending?rows.filter(r=>r.state===0):rows
- if(q)list=list.filter(r=>[r.title,r.artist,r.who].join(' ').toLowerCase().includes(q))
+ if(!tab){
+  const [source,g,l,c]=selects.map(id=>$(id).value)
+  const hot=new Set(hotIds.map(i=>normalizeTitle(seed[i][0])))
+  list=list.filter(r=>!!r.hiddenSong===missing&&(!favorites||r.favorite)&&(!g||r.genres.includes(g))&&(!l||r.langs.includes(l))&&(!c||r.scenes.includes(c))&&
+   (!source||(source==='cloud'?Number.isInteger(r.cloud):!r.id.startsWith('cloud')&&hot.has(normalizeTitle(r.title)))))
+ }
+ if(q)list=list.filter(r=>[r.title,r.artist,r.who].some(v=>v&&(v.toLowerCase().includes(q)||(/^[a-z0-9]+$/.test(q)&&spell(v).includes(q)))))
  else if(tab)list=rows.filter(r=>r.state===tab).sort((a,b)=>tab===1?(a.order||0)-(b.order||0):(b.order||0)-(a.order||0))
  else if(mode===1){
   if(!tag){
@@ -3522,32 +3592,55 @@ function draw(){
    list=list.filter(r=>!r.id.startsWith('cloud')&&pos(r)!==undefined).sort((a,b)=>pos(a)-pos(b))
   }else if(tag)list=list.filter(r=>tag==='新加'?r.id.includes('-'):tag==='河图'?artists(r).includes(tag):tag==='忘川'||mode===3?r.scenes.includes(tag):mode===2?r.langs.includes(tag):r.genres.includes(tag))
  }
- $('b').textContent=q?'搜索结果':tab?['','已点队列','已唱记录'][tab]:tag||'全部歌曲'
+ if(randomMode&&!tab){
+  const pool=list.filter(r=>!r.state&&!r.hiddenSong)
+  if(!batch.length){
+   for(let i=pool.length-1;i>0;i--){
+    const j=Math.floor(Math.random()*(i+1))
+    ;[pool[i],pool[j]]=[pool[j],pool[i]]
+   }
+   batch=pool.slice(0,10).map(r=>r.id)
+  }
+  list=batch.map(id=>pool.find(r=>r.id===id)).filter(Boolean)
+ }
+ $('b').textContent=randomMode?'随机待点':q?'搜索结果':tab?['','已点队列','已唱记录'][tab]:tag||'全部歌曲'
  $('#info').textContent=list.length+' 首'
  if(browse&&tag==='我的网易云')main.append(el('small','按导入时的歌单顺序排列 · 点歌名可编辑本机版本'))
  if(browse&&tag==='抖音热歌')main.append(el('small','按听歌记录精选 · 非实时榜单 · 翻唱和 DJ 版建议搜歌名'))
- if(!list.length){const empty=el('div',tab===1?'还没点歌，去曲库点一首吧':tab===2?'唱完后，在已点队列里点「唱完」':onlyPending?'没有未点过的歌，取消勾选可查看全部':'暂无歌曲，试试其他分类或加歌');empty.id='empty';main.append(empty)}
+ if(!list.length){const empty=el('div',tab===1?'还没点歌，去曲库点一首吧':tab===2?'唱完后，在已点队列里点「唱完」':onlyPending?'没有未点过的歌，取消勾选可查看全部':randomMode?'没有更多待点歌曲，试试换一批或退出随机':'暂无歌曲，试试其他分类或清除筛选');empty.id='empty';main.append(empty)}
  list.forEach((r,i)=>{
   const line=el('article',''),name=btn(r.title,()=>edit(r),'name')
   name.append(el('small',[r.artist||'未填歌手',r.who&&'演唱 · '+r.who].filter(Boolean).join(' · ')))
   name.append(el('span',[...r.genres,...r.langs,...r.scenes].join(' · '),'meta'))
   line.append(el('small',String(i+1).padStart(2,'0')),name)
+  if(!tab){
+   const star=btn(r.favorite?'★':'☆',()=>save({...r,favorite:!r.favorite}),r.favorite?'star active':'star')
+   star.title=r.favorite?'取消收藏':'收藏歌曲'
+   line.append(star)
+  }
   const action=(label,state)=>btn(label,()=>save({...r,state,order:Date.now()}),'action'+(r.state?' on':''))
   if(tab===1){
    if(i)line.append(btn('置顶',()=>save({...r,order:(list[0].order||0)-1}),'action'))
    line.append(action('移除',0),action('唱完',2))
-  }else line.append(r.state===1?btn('已点 ✓',()=>go(0,'',1),'action on'):action(r.state?'重唱':'＋ 点歌',1))
+  }else if(missing&&!tab)line.append(btn('恢复',()=>save({...r,hiddenSong:false}),'action'))
+  else line.append(r.state===1?btn('已点 ✓',()=>go(0,'',1),'action on'):action(r.state?'重唱':'＋ 点歌',1))
   main.append(line)
  })
 }
 function save(r,remove=false){
  const next=remove?rows.filter(x=>x.id!==r.id):rows.some(x=>x.id===r.id)?rows.map(x=>x.id===r.id?r:x):[r,...rows]
+ if(write(next)){$('#d').close();draw()}
+}
+function write(next,remember=true){
  try{localStorage.setItem(key,JSON.stringify(next))}catch{alert('本机存储不可用，修改未保存');return}
- rows=next;$('#d').close();draw()
+ if(remember){historyRows.push(rows);if(historyRows.length>30)historyRows.shift()}
+ rows=next
+ return true
 }
 let draft
 function edit(r){
  current=r
+ $('#hiddenSong').checked=!!r.hiddenSong
  draft={}
  $('#tags').replaceChildren()
  for(const [field,options] of Object.entries(groups)){
@@ -3576,14 +3669,14 @@ $('form').onsubmit=e=>{
  const title=$('#t').value.trim(),state=$('#s').selectedIndex
  if(!title)return
  const adding=!current.id
- save({...current,id:current.id||crypto.randomUUID(),title,state,artist:$('#a').value.trim(),who:$('#w').value.trim(),genres:[...draft.genres],langs:[...draft.langs],scenes:[...draft.scenes],order:state!==current.state?Date.now():current.order})
- if(adding&&!$('#d').open)go(0,'新加')
+ save({...current,hiddenSong:$('#hiddenSong').checked,id:current.id||crypto.randomUUID(),title,state,artist:$('#a').value.trim(),who:$('#w').value.trim(),genres:[...draft.genres],langs:[...draft.langs],scenes:[...draft.scenes],order:state!==current.state?Date.now():current.order})
+ if(adding&&!$('#d').open){$('#clear').onclick();missing=$('#hiddenSong').checked;go(0,'新加')}
 }
 $('#del').onclick=()=>confirm('从本机曲库删除这首歌？')&&save(current,true)
 $('#cancel').onclick=()=>$('#d').close()
 $('#add').onclick=()=>edit({title:$('#q').value,artist:mode===1?tag:'',who:'',state:0,genres:[genres.includes(tag)?tag:'流行'],langs:[languages.includes(tag)?tag:'国语'],scenes:[scenes.includes(tag)?tag:'独唱']})
 $('#pending').onchange=()=>{const stuck=$('#heading').getBoundingClientRect().top<=0;draw();if(stuck)$('#heading').previousElementSibling.scrollIntoView({block:'start'})}
-$('#q').oninput=()=>{tab=0;draw()}
+$('#q').oninput=()=>{tab=0;refresh()}
 $('#back').onclick=()=>scrollTo(0,0)
 draw()
 </script></html>
