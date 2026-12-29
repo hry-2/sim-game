@@ -1,0 +1,49 @@
+<!doctype html><html lang="zh"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,viewport-fit=cover">
+<title>盐风公路 · 拾荒远征</title>
+<link rel="stylesheet" href="trip.css">
+<body id="trip">
+<svg style="display:none" xmlns="http://www.w3.org/2000/svg">
+<symbol id="flag" viewBox="0 0 24 24"><path d="M5 22V3m0 1c4-4 9 4 15 0v11c-6 4-11-4-15 0" /></symbol>
+<symbol id="box" viewBox="0 0 24 24"><path d="m12 2 10 5v10l-10 5-10-5V7zM2 7l10 5 10-5m-10 5v10M7 5l10 5v4"/></symbol>
+<symbol id="tool" viewBox="0 0 24 24"><path d="M21 5a6 6 0 0 1-7 8L6 21a2.6 2.6 0 0 1-3-4l8-8a6 6 0 0 1 8-7l-4 4 3 3z"/></symbol>
+<symbol id="arrow" viewBox="0 0 24 24"><path d="m5 13 7-7 7 7m-14 6 7-7 7 7"/></symbol>
+<symbol id="nut" viewBox="0 0 24 24"><path d="M6 3h12l5 9-5 9H6L1 12z"/><circle cx="12" cy="12" r="4"/></symbol>
+<symbol id="aim" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><path d="M2 12h5m10 0h5M12 2v5m0 10v5"/></symbol>
+</svg>
+<canvas id="cv"></canvas>
+<div id="hud"><span id="homeGuide" hidden></span>
+<header>
+<section class="plate route">
+<div class="row"><svg><use href="#flag"/></svg><b>盐湖营地</b><small id="dist"></small></div>
+<div class="track"><i id="progress"></i></div>
+<span id="goal"></span>
+</section>
+<div class="right">
+<button id="garage" class="plate"><svg><use href="#tool"/></svg>改装<kbd>E</kbd></button>
+<div class="resources plate" title="车斗货位 · 拆解材料"><svg><use href="#box"/></svg><span id="load"></span><em></em><svg><use href="#nut"/></svg><span id="metal"></span></div>
+<button id="mapBtn" hidden>路线 <kbd>M</kbd></button><button id="turbo" hidden></button><button id="auto" hidden></button><button id="houseBtn">生活车厢 <kbd>H</kbd></button><button id="resetCam" title="恢复跟车视角" aria-label="恢复跟车视角"><svg><use href="#aim"/></svg></button>
+</div></header><button id="exitTruck">下车 <kbd>Q</kbd></button><button id="salvageMark" hidden></button><div id="walkPad" hidden><b></b></div>
+<button id="focus" hidden><span id="target"></span> <small id="distance"></small></button>
+<div class="dial"><svg viewBox="0 0 136 136"><circle cx="68" cy="68" r="58" stroke-dasharray="273 365"/><circle class="ticks" cx="68" cy="68" r="49" stroke-dasharray="1.4 7.15"/><circle id="arc" cx="68" cy="68" r="58" stroke-dasharray="0 365"/></svg><strong id="speed">0</strong><small>KM/H</small><b id="gear">N</b></div>
+<main><button id="pick" class="gold" hidden></button><output id="hint"></output><div id="work" hidden><i></i></div></main>
+<footer>
+<div class="steer"><button data-key="a" aria-label="左转"><svg><use href="#arrow"/></svg><kbd>A</kbd></button><button data-key="d" aria-label="右转"><svg><use href="#arrow"/></svg><kbd>D</kbd></button></div>
+<div class="pedals"><button data-key="s">倒车<kbd>S</kbd></button><button data-key=" ">刹车<kbd>空格</kbd></button><button data-key="w" id="gas" class="gold"><svg><use href="#arrow"/></svg>油门<kbd>W</kbd></button></div>
+</footer>
+</div>
+<dialog id="shop">
+<div class="row"><h2><svg><use href="#tool"/></svg>停车改装</h2><a href="outfit.html" target="_blank" rel="noopener" style="color:var(--gold);text-decoration:none;margin-left:10px">衣橱 ↗</a><button id="close" aria-label="关闭改装">×</button></div>
+<div id="installed"></div>
+<div class="row"><b>车斗</b><small id="summary"></small></div>
+<div id="parts"></div>
+<div id="info"><div id="spec"></div>
+<div id="actions"><button id="fit" class="gold">安装</button><button id="merge">合成</button><button id="breakup">拆解</button></div></div>
+<div class="row build"><span>焊接货架　<b>+2 货位</b></span><button id="build"></button></div>
+<div class="row feedback"><p id="note" role="status"></p><button id="undo" hidden>撤销</button></div><button id="back">继续驾驶　<kbd>E</kbd></button>
+</dialog>
+<dialog id="atlas"><div class="row"><h2 id="runCode"></h2><button id="mapClose">关闭</button></div><p>点一站追踪，再点取消。进屋找家具，沿途挑改装件。</p><div id="stops"></div></dialog>
+<dialog id="partChoice"><div class="row"><h2 id="choiceTitle"></h2><button id="choiceClose">稍后</button></div><p>只能带走一件，吊装后打开改装安装。</p><div id="offers"></div></dialog>
+<dialog id="end"><h2>抵达盐湖营地</h2><p id="result"></p><button onclick="location.reload()">重新出发</button> <button class="gold" id="more">继续探索 →</button></dialog>
+<script src="../../assets/vendor/three.min.js"></script><script src="../../assets/vendor/cannon.min.js"></script>
+<script src="road.js"></script><script src="scavenger.js"></script><script src="growth.js"></script><script src="scenery.js"></script><script src="furnishings.js"></script><script src="journey.js"></script><script src="trip.js"></script><script src="cottage.js"></script><script src="onfoot.js"></script><script src="cabin-life.js"></script><script src="cabin.js"></script>
+</body></html>

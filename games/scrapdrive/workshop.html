@@ -1,0 +1,839 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>废土车队 · 3D 改装车间</title>
+<style>
+*{box-sizing:border-box;touch-action:none;user-select:none;-webkit-user-select:none}
+body{margin:0;background:#282624;color:#fff0d2;font:15px system-ui,sans-serif;overflow:hidden}
+main{height:100dvh;display:flex;flex-direction:column}
+header,footer{background:linear-gradient(160deg,#423e39,#201f1e 67%);padding:11px max(12px,calc((100vw - 690px)/2));border-block:2px solid #776454}
+header,.row{display:flex;justify-content:space-between;gap:7px;align-items:center}
+header strong{font-size:19px;letter-spacing:2px}
+button,a{font:inherit;font-weight:650;color:inherit;background:#262526;border:1px solid #766758;border-radius:9px;text-decoration:none;padding:9px 13px;cursor:pointer;box-shadow:0 2px 2px #16141290}
+button:hover,a:hover{border-color:#ffc058}
+button:disabled{opacity:.45;cursor:default}
+section{flex:1;min-height:0;position:relative;overflow:hidden}
+canvas{display:block;width:100%;height:100%}
+#tags{position:absolute;inset:0;pointer-events:none}
+.tag{pointer-events:auto;position:absolute;transform:translate(-50%,-50%);padding:7px 9px;border:1px dashed #ffe7b5;background:#221d19ca;font-size:13px;white-space:nowrap}
+.tag.focus,.active{background:#61391b;border:2px solid #ffc556;box-shadow:0 0 15px #ffbd4388}
+.tag.hot,.go{border-color:#ffe3a0;color:#332112;background:linear-gradient(#ffda7c,#ffa726);box-shadow:0 3px #ae601e}
+#tip,#info{position:absolute;left:50%;transform:translateX(-50%);pointer-events:none;white-space:nowrap;text-align:center;background:#211a15cf;padding:6px 12px;border-radius:8px}
+#tip{bottom:9px;font-size:13px}#info{top:8px;color:#ffdc82}
+#info:empty{display:none}
+#parts{display:flex;gap:7px;margin:10px 0}
+#parts button{flex:1;padding:7px 1px;min-width:0;font-size:14px}
+#parts span{display:block;font-size:12px;color:#dec39e}
+#parts svg{display:block;margin:auto;width:54px;height:39px}
+#ghost{position:fixed;z-index:9;pointer-events:none;transform:translate(-50%,-115%);width:79px;filter:drop-shadow(0 3px 5px black)}
+#ghost svg{width:100%}
+.go{flex:1;font-size:18px}
+#effects{font-size:14px;line-height:1.55}
+#msg{color:#ffcd72;font-weight:bold}
+[hidden]{display:none!important} #miles{color:#ffcd72;font-weight:750}
+#drivebar button{min-height:54px;flex:1}
+@media(max-width:480px){header strong{font-size:16px}button,a{padding:8px 9px}header{font-size:13px}#effects{min-height:43px}#tip{font-size:12px}}
+@media(max-height:550px) and (orientation:landscape){main{display:grid;grid-template-columns:1fr 310px;grid-template-rows:46px 1fr}header{grid-column:1/3;padding:3px 10px}footer{padding:10px;overflow:auto;touch-action:pan-y}#parts{display:grid;grid-template-columns:1fr 1fr}#parts svg{height:26px}#drivebar{flex-direction:column}.go{font-size:14px}}
+#parts{overflow:auto;max-height:145px;display:grid;grid-template-columns:repeat(4,1fr);touch-action:pan-y}#parts button{min-width:0}#parts svg{height:30px}#parts:has(button:nth-child(5)) svg{height:17px}#parts:has(button:nth-child(5)) button{padding:3px 1px} @media(max-height:550px){#parts{grid-template-columns:repeat(3,1fr)}}#parts button *{pointer-events:none}
+#fuse{background:#21594e;border-color:#61c9ad}dialog{color:#fff2cd;background:#272828;border:1px solid #ae8751;border-radius:12px;width:min(94vw,420px);max-height:86dvh;overflow:auto}dialog::backdrop{background:#14100bc9}dialog,dialog *{touch-action:pan-y}#options button{display:block;width:100%;margin:8px 0;text-align:left}#options small{display:block;color:#bdbab6;margin-top:4px}#options b{color:#ffcc67}#info{font-size:13px;top:54px}
+@media(max-width:480px){.row button{font-size:14px;padding:9px 7px}.row{gap:4px}}
+#rooms button,#jobs button{display:block;width:100%;margin:6px 0;text-align:left}dialog small{display:block;color:#acc6bb;font-weight:400}dialog button:disabled{opacity:.4}
+#couplers button,#inspect{padding:7px!important;font-size:13px}
+</style>
+<main><header><a href="index.html">旧版</a><strong id="title">自由改装</strong><div id="miles"></div></header>
+<section id="scene"><canvas id="cv"></canvas><div style="position:absolute;inset:0;pointer-events:none;backdrop-filter:blur(2px);mask-image:linear-gradient(black,transparent 19%,transparent 84%,#0009);background:linear-gradient(#ffcc8426,transparent 40%,#331b151f)"></div><div id="tags"></div><div id="couplers" style="position:absolute;left:8px;top:10px"><button id="couple" style="color:#ffc968">＋车厢</button> <button id="uncouple">摘末节</button> <button onclick="manage()">居民 / 生产</button></div><button id="inspect" style="position:absolute;top:10px;right:10px;font-size:13px">近看车头</button><div id="info"></div><div id="tip"></div></section>
+<footer><div id="bench"><div id="effects"></div><div id="parts"></div><div class="row"><button id="rotate">↻</button><button id="remove">拆卸</button><button id="fuse" onclick="forge()">合成</button><button id="undo">撤销</button><button id="go" class="go">上路试车 →</button></div></div>
+<div id="drivebar" class="row" hidden><button id="left">◀ 左转</button><button id="park" class="go">停车改装</button><button id="right">右转 ▶</button></div></footer></main>
+<dialog id="crew"><div id="jobs"></div><button onclick="$('crew').close()">返回</button></dialog><dialog id="chooseRoom"><div id="rooms"></div><button onclick="$('chooseRoom').close()">返回</button></dialog><dialog id="forge"><strong>两件合成一件</strong><p>同类同级才可合成。新件按单件 2.5 倍计入属性，磁力半径按平方根增长，车速上限 32 米/秒，节省一层空间。下方标明材料来源和去向。</p><div id="options"></div><button onclick="$('forge').close()">返回</button></dialog><div id="ghost"></div><script src="../../assets/vendor/three.min.js"></script>
+<script>
+const $=id=>document.getElementById(id),T=THREE,{sin,cos,PI}=Math
+const renderer=new T.WebGLRenderer({canvas:$('cv'),antialias:true})
+renderer.setPixelRatio(Math.min(2,devicePixelRatio))
+renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap
+const scene=new T.Scene(),cam=new T.OrthographicCamera(-5,5,5,-5,.1,110)
+scene.background=new T.Color(0xb08a60)
+scene.add(new T.HemisphereLight(0xe6eeff,0xc7997d,1.47))
+const sun=new T.DirectionalLight(0xffdfb5,3.12)
+sun.position.set(7,10,4);sun.castShadow=true;sun.shadow.mapSize.set(1536,1536)
+Object.assign(sun.shadow.camera,{left:-10,right:10,bottom:-10,top:10,near:.1,far:40});sun.shadow.normalBias=.017
+scene.add(sun)
+const iron=0x383b3b,rubber=0x1d2024,brass=0xba8252,paint=0xe89b2b,blue=0x469c97,chrome=0xa7a7a0
+function texture(base,kind){
+ const a=document.createElement('canvas');a.width=a.height=512
+ const g=a.getContext('2d');g.fillStyle=base;g.fillRect(0,0,512,512)
+ for(let i=0;i<26000;i++){
+ let x=Math.random()*512,y=Math.random()*512
+ g.fillStyle=Math.random()>.55?'#ffebc32d':'#150f102b'
+ g.fillRect(x,y,Math.random()*4,Math.random()*3)
+ }
+ for(let i=0;i<(kind==='plate'?115:230);i++){
+ let x=Math.random()*512,y=Math.random()*512
+ if(kind==='plate'){
+ if(i%2)x=Math.random()>.5?Math.random()*14:512-Math.random()*14
+ for(let j=0;j<10;j++){g.fillStyle=j<6?'#7138219b':'#463a32ae';g.fillRect(x+Math.random()*12,y+Math.random()*8,Math.random()*6,Math.random()*5)}
+ }else{
+ g.fillStyle='#291c1422';g.beginPath();g.ellipse(x,y,Math.random()*10,Math.random()*4,1,0,7);g.fill()
+ }
+ }
+ if(kind==='plate'){
+  // Edge wear and pitted enamel.
+  for(let side=0;side<4;side++){
+   g.translate(512,0);g.rotate(PI/2)
+   for(let i=0;i<370;i++){
+    let x=Math.random()*512,y=Math.random()**5*37
+    g.fillStyle='#fff4ca';g.fillRect(x,y+3,9,2)
+    g.fillStyle=i%3?'#753c22':'#43352b';g.fillRect(x,y,4+Math.random()*14,2+Math.random()*6)
+   }
+  }
+ }else{
+  for(let i=0;i<9;i++){
+   let x=Math.random()*512,y=Math.random()*512
+   g.beginPath();g.moveTo(x,y)
+   for(let j=0;j<24;j++)g.lineTo(x+=Math.random()*15-6,y+=Math.random()*12-2)
+   g.strokeStyle='#24181185';g.lineWidth=1.25;g.stroke()
+  }
+ }
+ const pixels=g.getImageData(0,0,512,512)
+ for(let i=0;i<pixels.data.length;i+=4){
+  const v=(Math.random()-.5)*(kind==='plate'?55:76)
+  for(let c=0;c<3;c++)pixels.data[i+c]+=v
+ }
+ g.putImageData(pixels,0,0)
+ const tex=new T.CanvasTexture(a);tex.anisotropy=4;tex.colorSpace=T.SRGBColorSpace;tex.wrapS=tex.wrapT=T.RepeatWrapping
+ return tex
+}
+const chip=texture('#ffffff','plate'),mats=new Map(),cube=pressedPanel(),tube=new T.CylinderGeometry(1,1,1,20)
+function pressedPanel(){
+ const geo=new T.BoxGeometry(1,1,1,3,3,3),{position,normal}=geo.attributes
+ for(let i=0;i<position.count;i++){
+  const v=new T.Vector3().fromBufferAttribute(position,i)
+  for(const axis of ['x','y','z'])if(Math.abs(v[axis])<.4)v[axis]=Math.sign(v[axis])*.46
+  const inner=v.clone().clampScalar(-.46,.46),n=v.sub(inner).normalize()
+  inner.addScaledVector(n,.04)
+  position.setXYZ(i,inner.x,inner.y,inner.z);normal.setXYZ(i,n.x,n.y,n.z)
+ }
+ return geo
+}
+function mat(color){
+ if(color.isMaterial)return color
+ if(!mats.has(color))mats.set(color,new T.MeshStandardMaterial({color,map:color===rubber?null:chip,bumpMap:chip,bumpScale:.018,roughness:.59,metalness:.16}))
+ return mats.get(color)
+}
+function add(parent,obj,x=0,y=0,z=0){obj.position.set(x,y,z);parent.add(obj);return obj}
+function group(p,...pos){return add(p,new T.Group(),...pos)}
+function mesh(p,geo,x,y,z,w,h,d,col){
+ let o=add(p,new T.Mesh(geo,mat(col)),x,y,z);o.scale.set(w,h,d);o.castShadow=o.receiveShadow=true;return o
+}
+function box(p,x,y,z,w,h,d,col){return mesh(p,cube,x,y,z,w,h,d,col)}
+function cyl(p,x,y,z,r,h,col,axis){
+ let o=mesh(p,tube,x,y,z,r,h,r,col)
+ if(axis==='x')o.rotation.z=PI/2;if(axis==='z')o.rotation.x=PI/2;return o
+}
+const shadowCanvas=document.createElement('canvas')
+shadowCanvas.width=shadowCanvas.height=128
+const ctx=shadowCanvas.getContext('2d'),fade=ctx.createRadialGradient(64,64,0,64,64,64)
+fade.addColorStop(0,'#150e0bdb');fade.addColorStop(.54,'#150e0b99');fade.addColorStop(1,'transparent')
+ctx.fillStyle=fade;ctx.fillRect(0,0,128,128)
+const contactMat=new T.MeshBasicMaterial({map:new T.CanvasTexture(shadowCanvas),transparent:true,depthWrite:false})
+function contact(parent,len){
+ const shade=add(parent,new T.Mesh(new T.PlaneGeometry(3.9,len),contactMat),0,.055,0)
+ shade.rotation.x=-PI/2
+}
+const rig=group(scene),body=group(rig),wheels=[]
+contact(rig,7.6)
+function tire(p,x,y,z,r=.48){
+ let f=group(p,x,y,z)
+ cyl(f,0,0,0,r,.38,rubber,'x');cyl(f,0,0,0,r*.62,.402,iron,'x');cyl(f,0,0,0,r*.43,.42,brass,'x');cyl(f,0,0,0,r*.24,.46,iron,'x')
+ for(let i=0;i<16;i++){let a=PI*i/8;box(f,0,r*cos(a),r*sin(a),.39,.065,.115,0x303031).rotation.x=a}
+ return f
+}
+// Batch rigid pieces in local space. Each wheel keeps its own rotation.
+function batchParts(parent){
+ const sets=new Map()
+ for(const m of [...parent.children]){
+  if(!m.isMesh||m.isInstancedMesh)continue
+  const key=m.geometry.id+'-'+m.material.id
+  if(!sets.has(key))sets.set(key,[])
+  sets.get(key).push(m)
+ }
+ for(const group of sets.values()){
+  if(group.length<2)continue
+  const batch=new T.InstancedMesh(group[0].geometry,group[0].material,group.length)
+  group.forEach((m,i)=>{m.updateMatrix();batch.setMatrixAt(i,m.matrix);parent.remove(m)})
+  batch.castShadow=batch.receiveShadow=true;parent.add(batch)
+ }
+}
+const steel=0x675345,rust=0x93482b,cream=0xffe5ab
+function smokedGlass(){
+ const a=document.createElement('canvas');a.width=a.height=256
+ const g=a.getContext('2d'),gradient=g.createLinearGradient(0,0,0,256)
+ gradient.addColorStop(0,'#9daeb1');gradient.addColorStop(.55,'#435667');gradient.addColorStop(.6,'#343739');gradient.addColorStop(1,'#534239')
+ g.fillStyle=gradient;g.fillRect(0,0,256,256)
+ g.transform(1,0,-.52,1,0,0);g.fillStyle='#fff8e329'
+ for(let x of [84,212]){g.fillRect(x,0,26,256);g.fillRect(x+32,0,6,256)}
+ const map=new T.CanvasTexture(a);map.colorSpace=T.SRGBColorSpace
+ return new T.MeshStandardMaterial({map,roughness:.23,metalness:.13})
+}
+const glass=smokedGlass()
+const lens=new T.MeshBasicMaterial({color:0xffedbd})
+function truckWheel(side,z){
+ const w=group(rig,side*1.035,.53,z)
+ cyl(w,0,0,0,.485,.415,rubber,'x')
+ for(let i=0;i<22;i++){
+  for(let d of [-1,1]){
+   const a=(i+d*.16)*PI/11
+   const pad=box(w,d*.107,.486*cos(a),.486*sin(a),.235,.077,.093,0x34302e)
+   pad.rotation.set(a,.32*d,0)
+  }
+ }
+ for(const [x,r,c] of [[.21,.423,0x292725],[.22,.338,steel],[.23,.305,brass],[.24,.265,iron],[.25,.19,steel],[.27,.104,brass]])
+  cyl(w,side*x,0,0,r,.025,c,'x')
+ for(let j=0;j<8;j++){
+  const a=j*PI/4
+  cyl(w,side*.272,.15*cos(a),.15*sin(a),.024,.036,chrome,'x')
+  cyl(w,side*.244,.224*cos(a),.224*sin(a),.034,.024,rubber,'x')
+ }
+ batchParts(w);return w
+}
+function truckFinish(){
+ const g=document.createElement('canvas')
+ g.width=g.height=512
+ const c=g.getContext('2d');c.drawImage(chip.image,0,0)
+ let seed=735
+ const rand=()=>((seed=seed*16807%2147483647)/2147483647)
+ for(let i=0;i<210;i++){
+  const x=rand()*512,y=i%3?rand()**3*55:rand()*512
+  for(let j=0;j<22;j++){
+   c.fillStyle=['#623018','#482b24','#9c4c26','#cbb695'][j%4]
+   c.fillRect(x+rand()*26,y+rand()*15,rand()*6,rand()*6)
+  }
+ }
+ const tex=new T.CanvasTexture(g);tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=4
+ return new T.MeshStandardMaterial({color:paint,map:tex,bumpMap:tex,bumpScale:.013,metalness:.22,roughness:.55})
+}
+const enamel=truckFinish()
+const plate=(...args)=>box(body,...args)
+plate(0,.63,0,1.67,.34,4.93,iron)
+plate(0,1.02,0,1.84,.53,4.83,steel)
+plate(0,1.41,-1.78,1.64,.36,1.31,enamel)
+plate(0,1.604,-1.78,.41,.032,1.29,blue)
+plate(0,1.4,-.49,1.88,.46,1.46,enamel)
+// Tapered windscreen and steel window pillars.
+const pane=cube.clone(),points=pane.attributes.position
+for(let i=0;i<points.count;i++){
+ const t=points.getY(i)+.5
+ points.setX(i,points.getX(i)*(1-.1*t))
+ if(points.getZ(i)<0)points.setZ(i,points.getZ(i)+t*.145)
+}
+pane.computeVertexNormals()
+mesh(body,pane,0,1.935,-.49,1.86,.68,1.49,glass)
+plate(0,2.29,-.4,1.9,.145,1.47,enamel)
+plate(0,2.368,-.4,.42,.03,1.47,blue)
+plate(0,2.37,-1.153,1.62,.06,.16,iron)
+plate(0,1.94,-1.14,.052,.714,.055,iron).rotation.x=.31
+plate(0,1.94,.26,1.88,.71,.07,enamel)
+plate(0,1.93,.303,1.4,.47,.035,iron)
+plate(0,1.93,.33,1.29,.39,.03,glass)
+for(let x of [-.45,0,.45])plate(x,1.93,.36,.035,.43,.04,steel)
+plate(0,1.29,1.34,1.85,.06,2.12,iron)
+for(let i=0;i<9;i++)plate((i-4)*.198,1.33,1.34,.19,.057,2.04,[0x76513a,0x946447,0x845932][i%3])
+for(let d of [-1,1]){
+ for(let z of [-1.68,.94,1.99]){
+  wheels.push(truckWheel(d,z))
+  plate(d*1.02,1.14,z,.55,.125,1.05,enamel)
+  plate(d*1.29,1.115,z,.035,.08,.97,steel)
+ }
+ for(let z of [-2.29,-1.07])plate(d*1.02,1.01,z,.54,.14,.36,enamel).rotation.x=z<-2?.72:-.72
+ const pillar=plate(d*.89,1.925,-1.13,.093,.73,.097,enamel)
+ pillar.rotation.set(.31,0,d*.13)
+ for(let z of [-.26,.2])plate(d*.89,1.94,z,.08,.71,.09,enamel).rotation.z=d*.13
+ plate(d*.945,1.37,-.56,.05,.51,1.04,enamel)
+ plate(d*.98,1.39,-.75,.022,.45,.22,blue)
+ plate(d*.97,1.1,-.56,.06,.055,1.09,steel)
+ for(let j=0;j<6;j++){
+  plate(d*.52,1.602,-2.17+j*.113,.32,.038,.056,steel).rotation.x=-.28
+  plate(d*1.04,.85,-.92+j*.18,.34,.038,.05,steel)
+ }
+ plate(d*1.03,.79,-.45,.34,.09,1.38,chrome)
+ plate(d*.95,1.49,1.33,.12,.38,2.18,enamel)
+ plate(d*.95,1.7,1.33,.14,.06,2.18,iron)
+ for(let j=0;j<3;j++)plate(d*1.01,1.4+j*.09,1.35,.025,.03,1.92,brass)
+ for(let y of [2.37,2.49])plate(d*.82,y,-.38,.047,.044,1.34,iron)
+ for(let z of [-.97,-.4,.21])plate(d*.82,2.43,z,.054,.15,.05,steel)
+ for(let j=0;j<4;j++)plate(d*(.31+j*.12),2.37,-.39,.043,.034,1.21,brass)
+ cyl(body,d*.82,2.02,.53,.079,1.49,iron)
+ cyl(body,d*.82,1.92,.53,.115,.71,steel)
+ for(let y of [1.63,2.21,2.71])cyl(body,d*.82,y,.53,.127,.055,brass)
+ cyl(body,d*.82,2.769,.53,.062,.017,0x131211)
+ plate(d*.85,1.09,2.45,.31,.26,.14,iron)
+ plate(d*.85,1.09,2.53,.24,.19,.045,0xeb3722)
+ plate(d*1.04,.59,2.49,.44,.54,.043,rubber)
+ plate(d*.74,1.29,-2.44,.405,.37,.12,iron)
+ cyl(body,d*.74,1.29,-2.53,.155,.095,chrome,'z')
+ cyl(body,d*.74,1.29,-2.59,.121,.04,lens,'z')
+ plate(d*.89,.83,2.53,.21,.13,.14,brass)
+}
+plate(0,1.22,-2.46,1.086,.69,.09,rubber)
+for(let i=-5;i<=5;i++)plate(i*.093,1.22,-2.52,.044,.59,.067,chrome)
+plate(0,.77,2.48,2.13,.21,.18,iron)
+plate(0,1.45,2.36,1.8,.35,.12,enamel)
+plate(0,1.45,2.44,.49,.16,.04,cream)
+for(let x=-.68;x<=.71;x+=.27)cyl(body,x,1.38,2.43,.03,.04,chrome,'z')
+// Salvaged plough with replaceable cutting edge and gussets.
+for(let d of [-1,1]){
+ plate(d*.64,.65,-2.69,.16,.2,.82,steel)
+ plate(d*1.31,.77,-2.91,.085,.84,.36,rust).rotation.x=.21
+}
+plate(0,.75,-3,2.6,.83,.122,steel).rotation.x=.21
+plate(0,.36,-3.11,2.73,.12,.18,chrome)
+plate(0,1.15,-2.92,2.69,.084,.17,enamel)
+for(let i=-6;i<=6;i++){
+ plate(i*.196,.96,-3.028,.101,.278,.032,i%2?paint:rubber).rotation.set(.21,0,-.42)
+ cyl(body,i*.196,.44,-3.15,.032,.045,brass,'z')
+ if(i%2===0)plate(i*.196,.75,-2.9,.055,.78,.16,rust).rotation.x=.21
+}
+function part(p,k){
+ if(k===0){
+ for(let d of [-1,1]){
+ box(p,d*.39,0,0,.3,.31,1,0xc12d21)
+ box(p,d*.39,0,-.55,.3,.31,.26,chrome)
+ }
+ box(p,0,0,.42,1.07,.31,.32,0xb92920)
+ }else if(k===1){
+ const a=tire(p,0,0,0,.53);a.rotation.z=PI/2
+ box(p,0,.24,0,.084,.05,1.12,brass)
+ }else if(k===2){
+ box(p,0,.1,0,.85,.57,1.03,iron)
+ for(let d of [-1,1]){
+ box(p,d*.32,.39,0,.26,.17,1.04,0xb84f2e)
+ for(let z=-.38;z<.46;z+=.25)cyl(p,d*.49,.15,z,.082,.23,chrome,'x')
+ }
+ cyl(p,0,.52,0,.355,.2,brass);cyl(p,0,.63,0,.38,.045,chrome)
+ }else{
+ box(p,0,.59,0,.74,1.57,.66,0x7abdaf)
+ box(p,0,.59,.34,.72,1.53,.095,0xa7d4bf)
+ box(p,0,.91,.397,.73,.026,.015,iron)
+ box(p,.21,.72,.415,.08,.21,.065,chrome)
+ for(let y of [.13,1.1])box(p,0,y,0,.8,.085,.82,0x784829)
+ }
+}
+function surface(tex,wide,len){
+ const material=new T.MeshStandardMaterial({map:tex,bumpMap:tex,bumpScale:.055})
+ const ground=add(scene,new T.Mesh(new T.PlaneGeometry(wide,len),material))
+ ground.rotation.x=-PI/2;ground.receiveShadow=true;return ground
+}
+const cement=texture('#8b7e71'),sand=texture('#c28e56'),tar=texture('#625953')
+cement.repeat.set(16,16);sand.repeat.set(12,12);tar.repeat.set(2,9)
+const floor=surface(cement,140,140),desert=surface(sand,100,100),road=surface(tar,12,80)
+road.position.y=.015
+const shop=group(scene),outside=group(scene)
+for(let d of [-1,1]){
+ for(let z=-8;z<9;z++)box(shop,d*2.7,.014,z,.12,.02,.66,0xe5ae49)
+ for(let z of [-3.72,3.72])box(shop,0,.015,z,5.55,.02,.09,0xdfac57)
+ for(let i=0;i<6;i++){
+ let x=d*(4.2+Math.random()),z=-5+i*1.95
+ if(i%2){cyl(shop,x,.56,z,.43,1.1,i===1?blue:0x9f4631);for(let y of [.28,.88,1.11])cyl(shop,x,y,z,.45,.05,iron)}
+ else for(let j=0;j<2;j++)tire(shop,x,.22+j*.42,z).rotation.z=PI/2
+ }
+ box(outside,d*5.78,.033,0,.095,.01,74,0xf1d6a6)
+}
+for(let j=-12;j<=12;j++){
+ box(outside,0,.03,j*3,.13,.016,1.5,0xe2ab4f)
+ for(let d of [-1,1]){
+ let x=d*(6.6+Math.random()*3)
+ if(j%3===0){
+ cyl(outside,x,.86,j*3,.17,1.72,0x527450)
+ box(outside,x+.21,.7,j*3,.63,.19,.21,0x486849)
+ cyl(outside,x+.47,.94,j*3,.12,.57,0x486849)
+ }
+ }
+}
+// Scatter roadside rubble and dry grass in two draw calls.
+function verge(plant){
+ const count=plant?1100:360
+ const batch=add(outside,new T.InstancedMesh(plant?new T.ConeGeometry(.025,1,4):new T.DodecahedronGeometry(.5),new T.MeshStandardMaterial({flatShading:true}),count))
+ const obj=new T.Object3D()
+ for(let i=0;i<count;i++){
+  if(i%10===0)obj.position.set((i%20?-1:1)*(6.15+Math.random()*2.8),0,Math.random()*68-34)
+  const r=plant?.12+Math.random()*.42:.09+Math.random()**4*.72
+  obj.scale.set(plant?1:r,r*.84,plant?1:r*.89)
+  obj.rotation.set(Math.random()-.5,i,Math.random()*1.8-.9)
+  obj.position.y=r*.23
+  obj.updateMatrix()
+  obj.matrix.elements[12]+=(Math.random()-.5)*(plant?.24:1.3)
+  obj.matrix.elements[14]+=(Math.random()-.5)*(plant?.26:2.8)
+  batch.setMatrixAt(i,obj.matrix)
+  batch.setColorAt(i,new T.Color(plant?0xd6ab51:0xb29680).multiplyScalar(.38+Math.random()))
+ }
+ batch.castShadow=batch.receiveShadow=true
+}
+verge(true);verge(false)
+// Riveted running boards, rear step, mirrors and lamps.
+for(let d of [-1,1]){
+ box(body,d*1.08,1.94,-.95,.28,.06,.08,iron)
+ box(body,d*1.2,1.99,-.95,.11,.24,.21,chrome)
+ box(body,d*.99,1.59,-.12,.065,.06,.19,chrome)
+ box(body,d*.98,1.72,-.11,.04,.035,.42,brass)
+ for(let z of [.65,1.33,2.12]){
+ box(body,d*1.03,1.47,z,.045,.43,.055,brass)
+ cyl(body,d*1.07,1.58,z,.04,.035,chrome,'x')
+ }
+ box(body,d*.87,1.1,2.56,.23,.055,.02,0xffcd71)
+}
+for(let x of [-.64,-.32,0,.32,.64]){
+ cyl(body,x,2.46,-1.17,.118,.17,iron,'z')
+ cyl(body,x,2.46,-1.26,.096,.02,0xffe2ab,'z')
+}
+box(body,0,.68,2.64,.16,.11,.32,iron)
+cyl(body,0,.76,2.77,.105,.15,chrome)
+batchParts(body)
+const pos=[[-1.19,1.51,1.46],[0,2.59,-.45],[1.19,1.51,1.46],[0,1.58,1.86]],names=['左侧','车顶','右侧','车尾'],kinds=['磁铁','备胎','引擎','冰箱']
+const icons=[
+ '<path d="M13 7v14a14 14 0 0 0 28 0V7" fill="none" stroke="#d3412f" stroke-width="10"/><path d="M13 4v9M41 4v9" stroke="#d6c9ae" stroke-width="10"/>',
+ '<circle cx="27" cy="21" r="14" stroke="#71685e" stroke-width="10" fill="#161616"/><circle cx="27" cy="21" r="13" stroke="#343338" stroke-width="11" stroke-dasharray="4 2" fill="none"/><circle cx="27" cy="21" r="6" fill="#bb875e"/>',
+ '<rect x="8" y="14" width="38" height="21" rx="4" fill="#a45030"/><path d="M9 21h36M15 27v8M24 27v8M33 27v8M42 27v8" stroke="#aba297" stroke-width="5"/><ellipse cx="27" cy="11" rx="13" ry="6" fill="#cc9255"/>',
+ '<rect x="15" y="2" width="24" height="37" rx="4" fill="#98c8b7"/><path d="M15 13h24M15 30h24" stroke="#87513a" stroke-width="3"/>'
+].map(s=>'<svg viewBox="0 0 54 42">'+s+'</svg>')
+let removing=false,inspect=false;let stock=[3,2,2,1],changes=[],sel=0,angle=.69,drag=null,mode=false,hot=-1
+const installed=group(body),mounts=pos.map((a,i)=>{
+ let el=document.createElement('button');el.className='tag';el.onclick=()=>fit(i);$('tags').append(el);return el
+})
+const kind=id=>id%4,tier=id=>Math.floor(id/4),power=id=>2.5**tier(id)
+const titleOf=id=>kinds[kind(id)]+' Lv.'+(tier(id)+1)
+const stacks=[[3],[],[],[]],heights=[],poles=[],strength=[0,0,0,0],fields=[]
+const cars=[],maxCars=4
+const types=['住宅','工厂','货厢']
+let savedAngle=0,closeup=-1,fleet=[0],residents=2,recipe=-1,progress=0,produced=0,stopAt=65
+const capacity=()=>fleet.filter(t=>t===0).length*4
+const mills=()=>fleet.filter(t=>t===1).length
+function citizen(p,col){
+ const f=group(p)
+ for(let d of [-1,1])box(f,d*.056,.12,0,.085,.24,.12,0x38455b)
+ box(f,0,.34,0,.24,.25,.17,col)
+ box(f,0,.57,0,.2,.21,.2,0xffbc89)
+ box(f,0,.68,0,.23,.095,.24,0x452b24)
+ for(let d of [-1,1])box(f,d*.145,.345,0,.06,.21,.1,col)
+ return f
+}
+const lamp=new T.MeshBasicMaterial({color:0xffdd79})
+function furnish(o,t,n){
+ if(o.style===t&&o.n===n)return
+ o.style=t;o.n=n
+ if(o.room)o.car.remove(o.room)
+ const p=o.room=group(o.car);contact(p,4.8);o.people=[];o.rotors=[]
+ if(t===0){
+  for(let side of [-1,1]){
+   for(let i=0;i<8;i++){
+    box(p,side*.93,1.18,i*.33-1.12,.08,.49,.305,0x477b70)
+    cyl(p,side*.987,1.32,i*.33-1.12,.028,.045,chrome,'x')
+   }
+   for(let y of [1,1.44])box(p,side*.95,y,0,.1,.06,2.65,iron)
+   for(let y of [1.35,2])box(p,side*.91,y,-.48,.04,.04,1.5,brass)
+  }
+  for(let i=-6;i<=6;i++)box(p,i*.16,2.55,-1.12,.048,.04,.62,0x963d21)
+  // Open cutaway with bunks on both walls.
+  box(p,0,1.68,-1.29,1.97,1.55,.12,0x397567)
+  box(p,0,1.95,-1.21,1.22,.55,.04,lamp)
+  box(p,0,1.95,-1.17,.06,.58,.05,iron)
+  box(p,0,2.49,-1.12,2.16,.1,.61,0xc35732)
+  for(let d of [-1,1]){
+   for(let z of [-1.24,.3])box(p,d*.91,1.6,z,.075,1.35,.075,brass)
+   for(let y of [1.03,1.68]){
+    box(p,d*.65,y,-.5,.55,.09,1.43,brass)
+    box(p,d*.65,y+.1,-.5,.49,.12,1.36,0xe6c29e)
+    box(p,d*.65,y+.19,-.99,.44,.1,.27,0xfff2da)
+    box(p,d*.65,y+.17,-.25,.5,.06,.88,d<0?0xd96642:0x4f979f)
+   }
+   cyl(p,d*.91,2.28,.3,.08,.2,lamp)
+  }
+  box(p,0,1.17,.92,.44,.51,.4,brass)
+  cyl(p,0,1.55,.92,.094,.25,lamp)
+  for(let j=0;j<n;j++)o.people.push(citizen(p,[paint,blue,0xcd6249,0xa67bbd][j]))
+ }else if(t===1){
+  box(p,0,1.26,0,1.8,.6,2.46,0x4f6666)
+  for(let d of [-1,1]){
+   box(p,d*.69,1.95,-.64,.31,1.02,.82,paint)
+   cyl(p,d*.68,2.36,-.98,.15,1.7,iron)
+   cyl(p,d*.68,3.17,-.98,.19,.15,brass)
+   box(p,d*.68,1.68,.62,.14,.25,1.2,paint)
+  }
+  box(p,0,2.5,-.56,1.8,.29,.74,paint)
+  for(let j=0;j<6;j++)box(p,j*.27-.7,2.5,-.17,.13,.27,.04,iron).rotation.z=-.4
+  for(let j=0;j<8;j++){
+   let roller=cyl(p,0,1.62,-.58+j*.23,.104,1.2,chrome,'x')
+   o.rotors.push(roller)
+  }
+  o.press=box(p,0,2.1,-.56,1.06,.21,.66,iron)
+  o.package=box(p,0,1.92,.4,.56,.38,.45,brass)
+  box(p,0,2.71,-.56,.2,.22,.2,lamp)
+ }
+}
+function animateCars(time){
+ for(const o of cars){
+  o.people.forEach((f,j)=>{
+   f.position.set(j<2?(j?-.59:.59):0,.91,j<2?.85+.33*sin(time+j*3):j===2?-.74+.23*sin(time):.14+.25*cos(time))
+   f.rotation.y=j<2?(j?1:-1)*1.35:sin(time+j)*1.5
+  })
+  if(o.style===1){
+   o.press.position.y=2.04+.23*sin(progress*PI*8)
+   o.package.position.z=-.05+progress*1.07
+   o.package.material=mat(recipe<0?iron:[0xbd4130,rubber,chrome,blue][recipe])
+  }
+ }
+}
+function coachMenu(){
+ if(mode)return
+ $('rooms').innerHTML='<strong>挂接车厢 · '+cars.length+' / 4</strong><p>末节可以摘下，零件自动归还。每节车厢顶部都能叠放零件。</p>'+types.map((n,i)=>'<button '+(cars.length===maxCars?'disabled':'')+' onclick="hitch(true,'+i+')">＋ '+n+(i===2?'':'厢')+'<small>'+['4 张床位 · 每 65 米自动接一名乘客','沿途加工 · 自选两件同级材料合成','低矮开放平台 · 适合叠放大型零件'][i]+'</small></button>').join('')
+ $('chooseRoom').showModal()
+}
+function inspectRoom(j){
+ $('crew').close();preview(false);closeup=j;preview(true);$('info').textContent='第 '+(j+1)+' 节 · '+types[fleet[j]]+(fleet[j]===0?' · 入住 '+cars[j].n+' / 4 人':fleet[j]===1?' · '+(recipe<0?'待选配方':kinds[recipe]+'生产线'):'')
+ size()
+}
+function manage(){
+ $('jobs').innerHTML='<strong>车队居民 '+residents+' / '+capacity()+' 人</strong>'+fleet.map((t,i)=>'<button onclick="inspectRoom('+i+')">近看第 '+(i+1)+' 节 · '+types[t]+(t===0?'　'+cars[i].n+' / 4 人':'')+'</button>').join('')+'<p>有空床时，下一位乘客将在 '+Math.ceil(stopAt-miles)+' 米后上车。每位工人每 1 米提供 1 点进度，每座工厂可安排 2 人。</p><strong>工厂 '+mills()+' 节 · 累计产出 '+produced+' 件</strong><p>选一种配方。每 60 点进度消耗货架上 2 件 Lv.1，产出 1 件 Lv.2。材料不足会停机。切换配方保留进度。</p>'+kinds.map((n,i)=>'<button class="'+(recipe===i?'active':'')+'" onclick="setRecipe('+i+')">'+n+' ×2 → Lv.2 '+n+'<small>原料 '+(stock[i]||0)+' 件　成品 '+(stock[i+4]||0)+' 件</small></button>').join('')+'<button onclick="setRecipe(-1)">停止生产</button>'
+ $('crew').showModal()
+}
+function setRecipe(i){recipe=i;$('crew').close();$('info').textContent=i<0?'生产已暂停':'已选 '+kinds[i]+' · '+(mills()?'上路后加工':'请先加挂工厂厢')}
+function operate(dz){
+ if(miles>=stopAt){
+  stopAt+=65
+  if(residents<capacity()){
+   residents++;refreshRooms()
+   $('info').textContent='新乘客入住 · '+residents+' / '+capacity()+' 人';notice=1.4
+  }
+ }
+ if(recipe<0||!mills())return
+ const workers=Math.min(residents,2*mills())
+ if(stock[recipe]>=2){
+  progress+=dz*workers/60
+  if(progress>=1){
+   progress--;stock[recipe]-=2;stock[recipe+4]=(stock[recipe+4]||0)+1;produced++
+   $('info').textContent='工厂交货 · '+kinds[recipe]+' Lv.2 ×1';notice=1.5
+  }
+ }
+ $('tip').textContent=kinds[recipe]+'工厂 · '+(!workers?'等工人':stock[recipe]<2?'缺原料 '+stock[recipe]+'/2':Math.floor(progress*100)+'%')+' · 已产 '+produced+' 件'
+}
+function refreshRooms(){
+ let left=residents
+ cars.forEach((o,j)=>{
+  const t=fleet[j],n=t===0?Math.min(4,left):0
+  left-=n;furnish(o,t,n)
+  names[j+4]=(j+1)+types[t]
+  pos[j+4][1]=[2.85,3.56,1.24][t]
+ })
+}
+
+function wagon(){
+ const car=group(scene),cargo=group(car),rims=[]
+ box(car,0,.66,0,2,.26,2.8,iron)
+ box(car,0,.67,-1.85,.16,.15,1.28,iron)
+ box(car,0,.67,1.49,.18,.16,.36,iron)
+ for(let n=-4;n<=4;n++)box(car,n*.21,.84,0,.2,.12,2.64,0x966143)
+ for(let d of [-1,1]){
+  rims.push(tire(car,d*1.07,.492,.2,.45))
+  box(car,d*1.05,1,.2,.51,.1,1.15,brass)
+  box(car,d*.96,1.08,0,.1,.58,2.74,paint)
+  box(car,d*.96,1.39,0,.12,.06,2.82,iron)
+  for(let z of [-1.28,0,1.28])box(car,d*.99,1.07,z,.1,.68,.09,brass)
+  box(car,0,1.08,d*1.33,1.88,.56,.1,blue)
+  box(car,d*.77,.74,1.43,.25,.16,.09,0xdf3b23)
+ }
+ return {car,cargo,rims}
+}
+function follow(dz,straight=false){
+ let parent=rig
+ cars.forEach(({car,rims},i)=>{
+  const pivot=parent.localToWorld(new T.Vector3(0,0,i?1.64:2.75))
+  const yaw=straight?0:Math.atan2(car.position.x-pivot.x,Math.max(.5,car.position.z+dz-pivot.z))
+  car.rotation.y=yaw
+  car.position.set(pivot.x+2.42*sin(yaw),0,pivot.z+2.42*cos(yaw))
+  rims.forEach(r=>r.rotation.x-=dz/.45)
+  parent=car
+ })
+}
+function syncCars(){
+ while(cars.length<stacks.length-4){
+  const i=4+cars.length
+  cars.push(wagon());pos.push([0,1.24,0]);names.push((i-3)+'号厢')
+  let el=document.createElement('button')
+  el.className='tag';el.onclick=()=>fit(i);$('tags').append(el);mounts.push(el)
+ }
+ while(cars.length>stacks.length-4){
+  scene.remove(cars.pop().car);mounts.pop().remove();names.pop();pos.pop()
+ }
+ refreshRooms();fields.length=stacks.length
+ $('couple').disabled=cars.length>=maxCars
+ $('uncouple').disabled=!cars.length
+ follow(0,true)
+}
+function hitch(add,type=2){
+ if(mode||drag||(add?cars.length>=maxCars:!cars.length))return
+ if(!add&&fleet.at(-1)===0&&capacity()-4<residents){$('info').textContent='有人住在这里，先腾出足够的床位';return}
+ $('chooseRoom').close()
+ saveStep()
+ if(add){stacks.push([]);fleet.push(type)}
+ else {fleet.pop();for(const id of stacks.pop())stock[id]=(stock[id]||0)+1}
+ preview(false);removing=false;panel()
+ $('info').textContent=add?(type===1?'工厂已接入 · 点「居民 / 生产」选配方':'接上了 '+types[type]+' · 可以往上放零件'):'已摘下末节，零件退回货架'
+}
+$('couple').onclick=coachMenu
+$('uncouple').onclick=()=>hitch(false)
+const poleWorld=i=>(i<4?rig:cars[i-4].car).localToWorld(poles[i].clone())
+
+let height=3
+function rebuild(){
+ syncCars();cars.forEach(o=>o.cargo.clear());installed.clear();strength.fill(0);height=3
+ stacks.forEach((stack,i)=>{
+ let y=pos[i][1]+(i===3?.18:0)
+ fields[i]=0
+ stack.forEach((id,n)=>{
+ const k=kind(id),lv=tier(id),scale=1+Math.min(.18,lv*.065)
+ const x=pos[i][0]*((i===0||i===2)?1.29:1)
+ const obj=group(i<4?installed:cars[i-4].cargo,x,y,pos[i][2])
+ const base=lv?[0x4cd7cf,0xfbb733,0xdb75eb][(lv-1)%3]:iron
+ box(obj,0,-.265,0,1.4,.12,1.44,base)
+ for(let d of [-1,1])box(obj,d*.61,-.265,0,.08,.15,1.46,brass)
+ const mount=group(obj);mount.scale.setScalar(scale)
+ if(k===0){mount.rotation.y=[PI/2,0,-PI/2,PI][i]??PI;poles[i]=obj.position.clone();fields[i]+=power(id)}
+ part(mount,k)
+ if(lv)for(let d of [-1,1])box(obj,d*.66,-.08,0,.07,.31,1.36,base)
+ strength[k]+=power(id)
+ y+=[.67,.74,1.1,1.84][k]*scale
+ })
+ heights[i]=y;height=Math.max(height,y)
+ })
+ size()
+}
+function effect(id,i){
+ const k=kind(id),v=power(id)
+ if(k===0)return i<0?'侧面远吸，车顶吸四周，车尾捡漏':names[i]+'吸附 '+range(v,i).toFixed(1)+' 米'
+ return ['', '拾取宽度 +'+Number((.5*v).toFixed(2))+' 米','动力 +'+(25*v)+'%','废品得分 +'+Number((2*v).toFixed(2))][k]
+}
+function range(v,i){return ([4,2.6,4,5][i]??3.5)*Math.sqrt(v)}
+$('remove').onclick=()=>{removing=!removing;sel=-1;preview(false);panel()}
+function describe(){
+ $('remove').textContent=removing?'取消':'拆卸'
+ $('remove').className=removing?'active':''
+ mounts.forEach((el,i)=>{
+ const stack=stacks[i]
+ el.style.padding=cars.length>=3?'5px 6px':''
+ el.style.fontSize=cars.length>=3?'12px':''
+ el.textContent=names[i]+(stack.length?' ×'+stack.length:'')+(removing&&stack.length?' −':sel>=0?' ＋':'')
+ el.className='tag'+(sel>=0?' focus':'')+(i===hot?' hot':'')
+ })
+ $('effects').innerHTML='<span id="msg">'+(sel<0?(removing?'点安装位取下最上面一件。':'选下方零件继续叠，或点合成升级。'):titleOf(sel)+' · '+effect(sel,hot))+'</span>'
+ $('tip').textContent=!mills()?'＋车厢 可接工厂 · 居民会在车上工作':sel<0?'同类同级零件可手动合成 · 拖动地面转车':'再点同一位置可往上叠 · 拖地面转车'
+}
+function saveStep(){
+ changes.push([stacks.map(a=>a.slice()),stock.slice(),fleet.slice()])
+}
+function finishEdit(){
+ preview(false);removing=false;
+ sel=-1;hot=-1;panel()
+}
+function pairs(){
+ const bins=new Map()
+ function collect(id,where){
+ if(!bins.has(id))bins.set(id,[])
+ const list=bins.get(id);if(list.length<2)list.push(where)
+ }
+ stock.forEach((n,id)=>{for(let j=0;j<Math.min(n,2);j++)collect(id,null)})
+ stacks.forEach((a,i)=>{for(let j=a.length-1;j>=0;j--)collect(a[j],[i,j])})
+ return [...bins].filter(([,list])=>list.length===2)
+}
+function forge(){
+ const rows=pairs().map(([id,src])=>{
+ const from=src.map(loc=>loc?names[loc[0]]+'第'+(loc[1]+1)+'层':'货架')
+ return '<button onclick="merge('+id+')">'+titleOf(id)+' ×2 → <b>'+titleOf(id+4)+'</b><small>'+from.join(' ＋ ')+' → '+(src[0]?names[src[0][0]]:'货架')+'</small></button>'
+ }).join('')
+ $('options').innerHTML=rows||'再捡一件同类同级零件就可以合成。'
+ $('forge').showModal()
+}
+function merge(id){
+ const pair=pairs().find(([k])=>k===id)
+ if(!pair)return
+ saveStep()
+ const [dest,other]=pair[1]
+ if(dest)stacks[dest[0]][dest[1]]=id+4
+ else {stock[id]--;stock[id+4]=(stock[id+4]||0)+1}
+ if(other)stacks[other[0]].splice(other[1],1)
+ else stock[id]--
+ $('forge').close();finishEdit()
+ if(!dest){sel=id+4;panel();$('parts').querySelector('.active').scrollIntoView({block:'nearest'})}
+ $('info').textContent=titleOf(id+4)+' 已合成 · '+(dest?'留在'+names[dest[0]]:'已选中，点车上安装')
+}
+function preview(v){
+ if(!v&&closeup===-2)angle=savedAngle
+ if(!v&&closeup!==-1){closeup=-1;$('info').textContent='';size()}
+ inspect=v;$('tags').hidden=mode||inspect
+ $('inspect').textContent=closeup!==-1?'返回全车':v?'显示标记':'近看车头'
+}
+$('inspect').onclick=()=>{
+ if(inspect){preview(false);return}
+ savedAngle=angle;closeup=-2;angle=2.39;preview(true);size()
+ $('info').textContent='牵引车 · 左右拖动旋转'
+}
+function panel(){
+ $('parts').innerHTML=stock.map((n,i)=>i>=4&&!n?'':'<button data-kind="'+i+'" class="'+(sel===i?'active':'')+'" '+(n?'':'disabled')+'>'+icons[kind(i)]+kinds[kind(i)]+'<span>Lv.'+(tier(i)+1)+' × '+n+'</span></button>').join('')
+ $('fuse').textContent='合成 '+pairs().length
+ $('undo').disabled=!changes.length
+ rebuild();describe()
+}
+function fit(i){
+ if(mode||i<0||sel<0&&(!removing||!stacks[i].length)||sel>=0&&!stock[sel])return
+ saveStep();$('info').textContent=''
+ if(sel<0){let id=stacks[i].pop();stock[id]=(stock[id]||0)+1;removing=false}
+ else {stacks[i].push(sel);stock[sel]--;if(!stock[sel])sel=-1}
+ hot=-1;panel()
+}
+$('undo').onclick=()=>{if(changes.length){
+ const [old,inv,previous]=changes.pop();fleet=previous;stacks.splice(0,stacks.length,...old);stock=inv;$('info').textContent='';finishEdit()
+}}
+$('rotate').onclick=()=>angle+=PI/2
+$('parts').onpointerdown=e=>{
+ const btn=e.target.closest('button')
+ if(!btn||btn.disabled||drag)return
+ removing=false;preview(false);$('info').textContent='';sel=+btn.dataset.kind;drag={id:e.pointerId,kind:sel,x:e.clientX,y:e.clientY}
+ for(let b of $('parts').children)b.classList.toggle('active',b===btn)
+ $('parts').setPointerCapture(e.pointerId);describe()
+}
+function nearest(x,y){
+ let best=60,idx=-1
+ mounts.forEach((el,i)=>{let b=el.getBoundingClientRect(),r=Math.hypot(x-b.x-b.width/2,y-b.y-b.height/2);if(r<best){best=r;idx=i}})
+ return idx
+}
+let steering=0,target=null
+$('cv').onpointerdown=e=>{
+ if(drag)return
+ $('cv').setPointerCapture(e.pointerId)
+ drag={id:e.pointerId,x:e.clientX,angle}
+ if(mode)aim(e)
+}
+function aim(e){let r=$('cv').getBoundingClientRect();target=T.MathUtils.clamp(rig.position.x*.66+(e.clientX-r.left-r.width/2)*2*cam.right/r.width,-5,5)}
+window.onpointermove=e=>{
+ if(!drag||drag.id!==e.pointerId)return
+ if(mode){aim(e);return}
+ if(drag.kind===undefined){angle=drag.angle+(e.clientX-drag.x)*.012;return}
+ if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<5)return
+ $('ghost').innerHTML=icons[kind(sel)];$('ghost').style.left=e.clientX+'px';$('ghost').style.top=e.clientY+'px'
+ hot=nearest(e.clientX,e.clientY);describe()
+}
+window.onpointerup=window.onpointercancel=e=>{
+ if(drag?.id!==e.pointerId)return
+ if(drag.kind!==undefined&&e.type==='pointerup')fit(nearest(e.clientX,e.clientY))
+ drag=null;hot=-1;$('ghost').innerHTML='';if(!mode)describe()
+}
+function size(){
+ const width=$('scene').clientWidth,pxH=$('scene').clientHeight,ratio=width/pxH
+ renderer.setSize(width,pxH,false)
+ cam.far=height*4+110;cam.top=Math.max(mode?Math.max(8,height*.44):Math.max(4.25,height*.5+1.95),(mode?6.7:4.25)/ratio);cam.top=Math.max(cam.top,mode?6.8+1.95*cars.length:0,mode?0:(4.25+cars.length*1.8)/Math.min(1.25,ratio));if(closeup>=0&&!mode)cam.top=Math.max(3.15,2.6/ratio);if(closeup===-2&&!mode)cam.top=Math.max(3.35,3.52/ratio);cam.bottom=-cam.top
+ cam.right=cam.top*ratio;cam.left=-cam.right;cam.updateProjectionMatrix()
+}
+new ResizeObserver(size).observe($('scene'))
+const drops=[],beams=[];let firstRun=true
+for(let j=0;j<12;j++){
+ let p=group(scene);part(p,j%4);p.scale.setScalar(.79)
+ let beam=add(scene,new T.Line(new T.BufferGeometry().setFromPoints([new T.Vector3(),new T.Vector3()]),new T.LineBasicMaterial({color:0x56fff2})))
+ drops.push(p);beams.push(beam)
+}
+let miles=0,count=0,score=0,notice=0
+function switchMode(v){
+ $('couplers').hidden=v;mode=v;removing=false;preview(false);$('inspect').hidden=v;$('ghost').innerHTML='';drag=null;target=null;steering=0;hot=-1;$('ghost').innerHTML=''
+ floor.visible=shop.visible=!v;desert.visible=road.visible=outside.visible=v
+ $('bench').hidden=$('tags').hidden=v;$('drivebar').hidden=!v
+ $('title').textContent=v?'荒原试车':'自由改装'
+ rig.position.x=rig.rotation.y=0;changes=[];$('info').textContent=''
+ if(v){
+ drops.forEach((p,j)=>{p.visible=true;if(!firstRun)return;p.position.set([-3.2,3.2,0,2.7,-2.7,0][j%6],.27,-6-j*4);p.userData.slot=-1});firstRun=false
+ $('tip').textContent='拖动路面或用 A / D 转向 · E 回车间'
+ }else{
+ drops.forEach((p,j)=>{beams[j].visible=p.visible=false;p.userData.slot=-1})
+ if(!stock[sel])sel=-1
+ panel()
+ }
+ size()
+}
+$('go').onclick=()=>switchMode(true)
+$('park').onclick=()=>switchMode(false)
+for(let [name,dir] of [['left',-1],['right',1]]){
+ $(name).onpointerdown=e=>{target=null;steering=dir;$(name).setPointerCapture(e.pointerId)}
+ $(name).onlostpointercapture=()=>steering=0
+}
+window.onkeydown=e=>{
+ if(document.querySelector('dialog[open]'))return
+ if(e.code==='KeyE'&&!e.repeat)switchMode(!mode)
+ if(!mode)return
+ if(['KeyA','ArrowLeft','KeyD','ArrowRight'].includes(e.code)){
+ target=null;steering=['KeyA','ArrowLeft'].includes(e.code)?-1:1
+ }
+}
+window.onkeyup=()=>steering=0
+window.onblur=()=>{steering=0;if(mode)switchMode(false)}
+function drive(dt){
+ let boost=strength[2], speed=Math.min(32,6*(1+.25*boost)),dz=dt*speed
+ miles+=dz;notice-=dt;operate(dz)
+ const dx=target===null?steering:T.MathUtils.clamp((target-rig.position.x)*1.6,-1,1)
+ rig.position.x=T.MathUtils.clamp(rig.position.x+dx*dt*6,-5,5)
+ rig.rotation.y+=(-dx*.22-rig.rotation.y)*dt*8
+ follow(dz);wheels.forEach(w=>w.rotation.x-=dz/.51)
+ tar.offset.y+=dz*9/80;sand.offset.y+=dz*12/100;outside.position.z=miles%6
+ const reach=1.25+strength[1]*.5
+ drops.forEach((p,j)=>{
+ let b=beams[j],a=p.userData.slot
+ b.visible=false
+ if(a<0)p.position.z+=dz
+ let x=p.position.x-rig.position.x,z=p.position.z
+ if(a<0)a=fields.findIndex((v,i)=>{let r=range(v,i);if(i>=4){const q=cars[i-4].car.position;return v>0&&Math.hypot(p.position.x-q.x,z-q.z)<r}return v>0&&[x<0&&x>=-r&&Math.abs(z)<2.8,Math.hypot(x,z)<r,x>0&&x<=r&&Math.abs(z)<2.8,z>2&&z<=r&&Math.abs(x)<3.8][i]})
+ if(a>=0){
+ p.userData.slot=a
+ let dest=poleWorld(a)
+ p.position.lerp(dest,Math.min(1,dt*9))
+ b.visible=true;b.geometry.setFromPoints([dest,p.position]);b.frustumCulled=false
+ }
+ p.rotation.y+=dt*(a>=0?5:.4)
+ if((a>=0&&p.position.distanceTo(poleWorld(a))<.97)||(Math.abs(x)<reach&&Math.abs(z)<2&&a<0)){
+ stock[j%4]++;count++;score+=1+2*strength[3]
+ $('info').textContent=(a>=0?names[a]+'吸到':'捡到')+kinds[j%4]+' · 已进货架'
+ notice=1.1
+ }else if(z<12+4*cars.length)return
+ p.position.set([-3.2,3.2,0,2.7,-2.7,0][j%6],.27,Math.min(...drops.map(o=>o.position.z))-4)
+ p.userData.slot=-1;b.visible=false
+ })
+ if(notice<0)$('info').textContent=fields.map((v,i)=>v?names[i]+range(v,i).toFixed(1)+'m':'').filter(Boolean).join(' · ')||'开过废品就能捡起'
+}
+let last=performance.now()
+function frame(now){
+ const dt=Math.min(.05,(now-last)/1000);last=now
+ if(mode){
+ drive(dt)
+ const look=-3+1.85*cars.length;const follow=rig.position.x*.66;cam.position.set(follow+4.6,17+height,look+18+height*.89);cam.lookAt(follow,0,look)
+ }else{
+ const center=Math.max(1.15,height*.5-.28),r=12+height+cars.length*2,mid=cars.length?cars.length*2+.15:0;if(closeup===-2){
+ cam.position.set(10*sin(angle),6.9,10*cos(angle)-.24);cam.lookAt(0,1.3,-.24)
+ }else if(closeup>=0&&cars[closeup]){
+ const z=cars[closeup].car.position.z
+ cam.position.set(10*sin(angle),10,z+10*cos(angle));cam.lookAt(0,1.35,z)
+ }else{cam.position.set(r*sin(angle),center+r*.74,mid+r*cos(angle));cam.lookAt(0,center,mid)}
+ cam.updateMatrixWorld()
+ const placed=[]
+ mounts.forEach((el,i)=>{
+ let a=new T.Vector3(...pos[i]);a.y=heights[i]+.25
+ if(i===0||i===2)a.x*=2.12
+ if(i===3)a.z+=1.48
+ if(i>=4)cars[i-4].car.localToWorld(a)
+ a.project(cam)
+ const W=$('scene').clientWidth,H=$('scene').clientHeight
+ const x=T.MathUtils.clamp((1+a.x)*W/2,49,W-49),y=T.MathUtils.clamp((1-a.y)*H/2,62,H-58)
+ let best=Infinity,px=x,py=y
+ for(let dy=-160;dy<=160;dy+=10)for(let dx=-120;dx<=120;dx+=10){
+  const cost=dx*dx+dy*dy
+  if(cost>=best||x+dx<44||x+dx>W-44||y+dy<58||y+dy>H-48)continue
+  if(placed.some(([u,v])=>Math.abs(x+dx-u)<80&&Math.abs(y+dy-v)<37))continue
+  px=x+dx;py=y+dy;best=cost
+ }
+ placed.push([px,py]);el.style.left=px+'px';el.style.top=py+'px'
+ })
+ }
+ $('miles').textContent=mode?Math.floor(miles)+'m · '+residents+'人':residents+'/'+capacity()+'人 · '+cars.length+'节'
+ animateCars(now*.001);renderer.render(scene,cam);requestAnimationFrame(frame)
+}
+stacks.push([]);switchMode(false);requestAnimationFrame(frame)
+</script></html>

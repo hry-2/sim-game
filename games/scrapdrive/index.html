@@ -1,0 +1,533 @@
+<!doctype html><html lang="zh-CN"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>废土车队 · SCRAP RUN</title>
+<style>
+*{box-sizing:border-box;touch-action:none;user-select:none;-webkit-user-select:none}body{margin:0;overflow:hidden;background:#191e25;color:#fff4cf;font:15px system-ui,sans-serif}
+canvas{display:block;width:100vw;height:100dvh}
+#top,#bottom,#banner,#status{position:fixed;pointer-events:none;left:50%;transform:translateX(-50%);width:min(96vw,680px)}
+#top{top:max(10px,env(safe-area-inset-top));background:#18232dea;padding:10px 14px 8px;border:1px solid #697276;border-radius:10px;box-shadow:0 4px 0 #15121855}
+.row{display:flex;align-items:center;justify-content:space-between;gap:9px}
+b{color:#ffce53}strong{font-size:18px;font-style:italic;letter-spacing:1px}
+em{font:900 20px monospace;color:#94ffe5}
+.meter{height:6px;background:#51606a;flex:1;border-radius:2px;overflow:hidden}
+.meter i{display:block;height:100%;background:#68e3c5}
+#xp{background:#ffc04d}
+button{background:#202d35;color:#fff5d9;border:1px solid #748083;font:inherit;font-weight:700;cursor:pointer;padding:10px 16px;border-radius:8px;pointer-events:auto}
+button:hover{border-color:#ffc543}button:active{transform:scale(.96)}
+#pause,#audio{padding:5px 9px;font-size:13px}
+#banner{text-align:center;top:106px;text-shadow:0 2px 4px #221a17;font-weight:800;font-size:20px;color:#fff4bc}
+#status{bottom:calc(108px + env(safe-area-inset-bottom));text-align:center}
+#hint{display:inline-block;background:#13222eea;padding:8px 13px;border-radius:7px;max-width:95%;line-height:1.6}
+#bottom{bottom:calc(15px + env(safe-area-inset-bottom));display:flex;align-items:center;justify-content:space-between}
+#boost,#brake{height:65px;width:72px;padding:5px;background:#172331c9;border:2px solid #ffe2a3a1;box-shadow:0 3px 0 #34303188}
+#boost{color:#ffdc5c}
+#shade{position:fixed;inset:0;background:#081827ad;display:grid;place-items:center;backdrop-filter:blur(4px);overflow:auto;touch-action:pan-y}
+#shade[hidden],#status[hidden]{display:none}
+article{width:min(93vw,720px);padding:16px;text-align:center;background:#182631f7;border:1px solid #85908b;border-radius:14px}
+h1{margin:5px;font-size:25px}p{color:#c3d3ce;line-height:1.55;margin:9px 0 16px}
+.choices{display:flex;gap:10px}.choices button{flex:1;text-align:left;display:grid;gap:8px;padding:15px;background:linear-gradient(150deg,#344955,#22303a)}
+.choices b{font-size:19px}.choices span{font-size:14px;color:#dee7dd;font-weight:400}
+.main{background:#ffbf45;border-color:#ffe2ae;color:#292821;margin:5px}
+small{color:#c4caba;font-size:12px}
+@media(max-width:600px){.choices{flex-direction:column}.choices button{gap:4px;padding:12px}#top{font-size:13px;padding:8px}.row{gap:6px}strong{font-size:15px}em{font-size:17px}#hint{font-size:13px}}
+@media(max-height:490px){#top{top:2px;padding:3px 8px}article{padding:6px}#banner{top:74px;font-size:15px}#bottom{width:97vw;bottom:4px}#status{bottom:4px;width:55vw;font-size:12px}}
+#garage{padding:8px 14px;background:#223743}#garage.hot{background:#ffc453;color:#172430;box-shadow:0 0 16px #ffb22666}
+.parts{display:grid;grid-template-columns:repeat(2,1fr);gap:6px;margin-bottom:8px}.parts button{text-align:left;padding:8px;font-size:14px}.parts button small{display:block;font-weight:400}.parts button.active{border-color:#ffca52;background:#414332}
+#shade,article,article *{touch-action:pan-y}#shade{overflow-y:auto;align-items:safe center}
+article p{margin:5px 0 10px}#preview{height:88px;width:100%}#loot{font-size:13px}
+@media(max-height:550px){#preview{display:none}.parts{grid-template-columns:repeat(3,1fr)}}
+.shop{text-align:left;display:flex;flex-direction:column;max-height:85dvh}.shop strong{font-size:19px}.shop p{font-size:14px;color:#d4e2e5}
+.stock{overflow:auto;min-height:0;touch-action:pan-y;margin-bottom:9px}
+.part{display:flex;align-items:center;gap:8px;padding:11px;background:#273b47;border-radius:9px;margin:0 0 6px}
+.partinfo{flex:1;font-size:14px;line-height:1.5}.partinfo b{font-size:17px;color:#fbeecf}.partinfo small{color:#94d2c8}
+.install{background:#ffbf45;color:#292821;min-width:84px;padding:9px 6px;border-color:#ffd997;font-size:16px}.install span{display:block;font-size:12px}
+.install:disabled{background:#172834;color:#c1cfd8;border-color:#455964;font-size:13px}
+.shop .row button{padding:10px;font-size:14px}.recycle{display:block;margin:5px 0;width:100%}
+@media(max-height:480px){.shop p{margin:2px}.shop{max-height:92dvh}.part{padding:5px}}
+</style></head><body>
+<canvas id="world"></canvas>
+<div id="top">
+<div class="row"><a href="workshop.html" style="pointer-events:auto;color:#ffce53;text-decoration:none;font-weight:bold">3D 改装 ↗</a><em id="dist"></em><b id="loot"></b><button id="audio">音效 开</button><button id="pause">Ⅱ</button></div>
+<div class="row" style="margin-top:7px">耐久<div class="meter"><i id="life"></i></div>燃油<div class="meter"><i id="fuel"></i></div><b id="level"></b></div>
+<div class="meter" style="margin-top:7px"><i id="xp"></i></div></div>
+<div id="banner"></div>
+<div id="status"><div id="hint"></div></div>
+<div id="bottom"><button id="brake">刹车<br><small>长按倒车</small></button><button id="garage" onclick="garage()">改车 E</button><b id="speed" style="background:#172331be;padding:5px 10px;border-radius:5px"></b><button id="boost">冲刺<br><small id="charge">空格</small></button></div>
+<div id="shade" hidden><article id="menu"></article></div>
+<script>
+'use strict'
+const $=id=>document.getElementById(id),cv=$('world'),c=cv.getContext('2d'),{sin,cos,abs,hypot,PI,atan2}=Math
+const clamp=(x,a,b)=>Math.min(b,Math.max(a,x)),rand=(a,b)=>a+Math.random()*(b-a),pick=a=>a[Math.floor(Math.random()*a.length)]
+let w,h,sc,D,driver=null,keys={},buttons={},stage,gameTime,car,items,dust,trail,marks,fly,generated,camera,shake,combo,comboTime,goal,tipTimer,notice,record=0
+const ground=.73,steel='#222e38',yellow='#ffbe36',mint='#74ffe5',white='#fff1ca'
+function resize(){
+ w=cv.clientWidth;h=cv.clientHeight;D=Math.min(devicePixelRatio,2);cv.width=w*D;cv.height=h*D
+ sc=clamp(Math.min(w/475,h/610),.66,1.42)
+}
+resize();addEventListener('resize',resize)
+let sound=true,ac
+function wake(){if(!sound)return;try{ac??=new AudioContext();if(ac.state==='suspended')ac.resume()}catch{}}
+function beep(f,d=.08,type='sine',v=.06){
+ if(!sound||!ac)return
+ let osc=ac.createOscillator(),amp=ac.createGain(),now=ac.currentTime
+ osc.type=type;osc.frequency.value=f;osc.frequency.exponentialRampToValueAtTime(f*.58,now+d)
+ amp.gain.setValueAtTime(v,now);amp.gain.exponentialRampToValueAtTime(.0001,now+d)
+ osc.connect(amp).connect(ac.destination);osc.start();osc.stop(now+d)
+}
+try{record=Number(localStorage.scrapMiles)||0}catch{}
+$('audio').onclick=()=>{sound=!sound;wake();$('audio').textContent='音效 '+(sound?'开':'关');beep(800)}
+const names=['旧音箱','铲斗','航拍机','巴士残壳','油锅炉','V8 引擎']
+const limits=[5,4,5,6,4,5]
+let rack,build,axles
+const mods=[
+ ['强磁核心','拆磁铁，吸附半径 +55，隔着车道也能收废料。'],
+ ['粉碎铲','撞废车免伤，之后每级多掉 2 份废料。'],
+ ['回收无人机','增加一架无人机，自动拆解附近废车。'],
+ ['拖挂车厢','加挂一节车厢，废铁收益 +25%，最大耐久 +20。'],
+ ['废料炼油炉','每捡一件废品回油 0.45，增加续航。'],
+ ['涡轮增压','最高速度 +15%，冲刺冷却缩短。']]
+function road(y){return 110*sin(y/540)+70*sin(y/280)}
+function put(x,y,type,ang=rand(-PI,PI)){items.push({part:Math.floor(rand(0,6)),x,y,type,ang,tint:pick(['#ad5548','#527686','#c98e51','#6b775f','#976252']),vx:0,vy:0})}
+function spawn(){
+ while(generated>car.y-1850){
+ let y=generated-=125,a=road(y)
+ if(y===-375)continue
+ if(y%1750===0){
+  const gap=Math.sign(a||1)*(98+Math.random()*35)
+  put(gap,y,'gate',0)
+  put(gap,y+80,'med')
+ }
+ let yard=(-y%3000)>2090
+ for(let j=0;j<2;j++)put(a+rand(-185,185),y+rand(-42,42),'scrap')
+ if(y<-450&&Math.random()<.74)put(a+pick([-110,0,110])+rand(-30,30),y,'wreck',rand(-.6,.6))
+ if(y%1000===0)put(a+rand(-105,105),y-60,'gas')
+ if(y%1250===0)put(a+rand(-105,105),y+60,'med')
+ for(let side of [-1,1]){
+ let x=a+side*(yard?rand(145,300):rand(205,510))
+ put(x,y,yard?'wreck':pick(['tree','rock','tree','wreck']))
+ if(yard||Math.random()<.36){
+ for(let k=0;k<2;k++)put(x+rand(-55,55),y+rand(-45,45),'scrap')
+ if(yard)put(a+side*120,y+50,'wreck')
+ }
+ }
+ }
+}
+function reset(){
+ car={x:0,y:0,a:0,v:0,vx:0,vy:0,life:100,fuel:100,boost:0,cool:0,inv:0,loot:0,xp:0,level:1,mods:[0,0,0,0,0,0],max:100,far:0}
+ items=[];dust=[];trail=[];marks=[];fly=[];generated=-250;camera=shake=gameTime=combo=comboTime=tipTimer=0;goal=5000
+ rack=[0,0,0,0,0,0];build=[];axles=0
+ ;[3,1,5].forEach((id,i)=>{put(i===1?-18:6,-94-i*97,'scrap',.2);items.at(-1).part=id})
+ put(104,-235,'wreck',.22);put(-119,-276,'gas');spawn()
+ stage='ready';$('shade').hidden=true;clearInput()
+}
+function clearInput(){driver=null;keys={};buttons={}}
+function run(){wake();if(stage==='ready')stage='drive'}
+function modal(title,sub,html){
+ clearInput();$('menu').innerHTML='<small>SCRAP RUN　/　'+Math.floor(car.far)+' M</small><h1>'+title+'</h1><p>'+sub+'</p>'+html
+ $('shade').hidden=false
+}
+function pause(){
+ if(stage==='pause')return resume()
+ if(stage!=='drive'&&stage!=='ready')return
+ stage='pause'
+ modal('车队休整','向上开到 5 公里。靠近旧设备收进货架，按 E 自选改装，橙色油桶补油，绿箱维修。<br>红白路障要走绿色缺口，撞废车能拆出零件，冲刺撞击免伤。<br>拖动控制方向，或用 WASD / 方向键。空格冲刺，P 暂停。<br>'+car.mods.map((m,i)=>m?mods[i][0]+' ×'+m:'').filter(Boolean).join('　'),'<button class="main" onclick="resume()">继续驾驶</button> <button onclick="reset()">重新出发</button>')
+}
+function resume(){stage='drive';$('shade').hidden=true;wake()}
+$('pause').onclick=pause
+const need=()=>3+build.length*3
+function canFit(i){return rack[i]>0&&car.mods[i]<limits[i]&&car.xp>=need()}
+function garage(message=''){
+ if(!['ready','drive','garage'].includes(stage))return
+ stage='garage'
+ const m=car.mods,price=need(),short=Math.max(0,price-car.xp)
+ const effects=[
+  '自动吸附距离 '+(52+m[0]*55)+' → '+(107+m[0]*55)+'，不用贴近废品。',
+  m[1]?'每撞碎一辆废车，多掉 2 件废品。':'车头装上铲斗，撞废车不再扣耐久。',
+  '放出第 '+(m[2]+1)+' 架无人机，自动拆附近的废车。',
+  '车尾再挂一节巴士，耐久上限 '+car.max+' → '+(car.max+20)+'，废铁收益 +25%。',
+  '每捡 10 件废品，额外恢复 4.5 点燃油。',
+  '极速提高 15%，冲刺冷却缩短约半秒。'
+ ]
+ const order=[3,1,5,2,0,4].filter(i=>rack[i]).sort((a,b)=>Number(canFit(b))-Number(canFit(a)))
+ const list=order.map(i=>{
+  const full=m[i]>=limits[i]
+  return `<div class="part"><div class="partinfo"><b>${mods[i][0]}</b> <small>${m[i]?'已装 '+m[i]+' 件':''}</small>
+   <div>${effects[i]}</div><small>用 1 件${names[i]} · 有 ${rack[i]} 件</small></div>
+   <button class="install" ${canFit(i)?'':'disabled'} onclick="equip(${i})" aria-label="安装${mods[i][0]}">${full?'已满级':short?'差 '+short+' 废铁':'安装'}${canFit(i)?'<span>−'+price+' 废铁</span>':''}</button></div>`
+ }).join('')
+ const tip=message||(!list?'开车靠近路上的旧设备，捡到后再来。':short?'还差 '+short+' 废铁。继续拾荒，或拆掉不用的废品。':!build.length?'想把车变长？点「拖挂车厢」右边的安装。':'每次用 1 件废品和 '+price+' 废铁。装完继续开车。')
+ const have=m.map((n,i)=>n?mods[i][0]+' ×'+n:'').filter(Boolean)
+ $('menu').innerHTML=`<div class="shop"><div class="row"><strong>改装你的车</strong><b>废铁 ${car.xp} / 需要 ${price}</b></div>
+ <p>${!message&&!short&&!build.length&&!rack[3]&&list?'挑一个想要的效果，点右边的安装。':tip}</p>
+ <div class="stock">${list}${have.length?'<p>车上已有　'+have.join('、')+'</p>':''}</div>
+ <div class="row">${list?'<button onclick="recycle()">拆废品换废铁</button>':''}<button onclick="resume()">继续开车</button></div></div>`
+ $('shade').hidden=false
+}
+function recycle(){
+ if(stage!=='garage')return
+ $('menu').innerHTML='<div class="shop"><strong>拆哪一件？</strong><p>每拆 1 件得到 2 废铁。这件废品就不能用来改车了。</p><div class="stock">'+rack.map((n,i)=>n?'<button class="recycle" onclick="dismantle('+i+')">'+names[i]+' ×'+n+'　拆 1 件 <b>+2 废铁</b></button>':'').join('')+'</div><button onclick="garage()">返回改装</button></div>'
+}
+function dismantle(i){if(stage==='garage'&&rack[i]){rack[i]--;car.xp+=2;garage('已拆掉 1 件'+names[i]+'，获得 2 废铁。')}}
+function equip(i){
+ if(stage!=='garage'||!canFit(i))return
+ rack[i]--;car.xp-=need();car.mods[i]++;build.push(i);car.level++
+ if(i===3){car.max+=20;car.life+=20}
+ if(i===2)fly.push({x:car.x,y:car.y,timer:0})
+ axles=car.mods[3]+Math.min(4,Math.ceil((build.length-car.mods[3])/2))
+ car.v=car.vx=car.vy=0;resume();announce(mods[i][0]+' 已装车 · 车队 '+(axles+1)+' 节');beep(600,.22,'triangle')
+ burst(car.x,car.y,32,yellow,115)
+}
+function end(win){
+ stage='end';record=Math.max(record,Math.floor(car.far));try{localStorage.scrapMiles=record}catch{}
+ modal(win?'越过荒原！':car.life<=0?'车身散架了':'油箱见底了','本局回收 '+car.loot+' 废料 · LV '+car.level+'<br>最远纪录 '+record+' 米', (win?'<button class="main" onclick="goal+=5000;car.fuel=100;resume()">再开 5 公里</button> ':'')+'<button onclick="reset()">新一局</button>')
+}
+function announce(txt){notice=txt;tipTimer=1.5}
+function turbo(){
+ if(stage!=='drive'||car.cool>0)return
+ car.boost=.77;car.cool=4.6-car.mods[5]*.48;car.v=Math.max(300,car.v);beep(170,.4,'sawtooth')
+}
+window.addEventListener('keydown',e=>{
+ if(e.code==='KeyE'){if(!e.repeat)stage==='garage'?resume():garage();return}
+ if(e.code==='KeyP'||e.code==='Escape'){if(!e.repeat)pause();return}
+ if(!['drive','ready'].includes(stage)||!/^Key[WASD]$|^Arrow|^Space$/.test(e.code))return
+ e.preventDefault();run();keys[e.code]=true;if(e.code==='Space'&&!e.repeat)turbo()
+})
+window.addEventListener('keyup',e=>delete keys[e.code])
+window.addEventListener('blur',()=>{if(stage==='drive')pause();clearInput()})
+for(const el of [cv,$('boost'),$('brake')]){
+ el.onpointerdown=e=>{
+ if(!['ready','drive'].includes(stage))return
+ run();el.setPointerCapture(e.pointerId)
+ if(el===cv)driver={x:e.clientX,y:e.clientY,id:e.pointerId}
+ else if(el===$('boost'))turbo()
+ else buttons[e.pointerId]=true
+ }
+ el.onpointermove=e=>{if(driver?.id===e.pointerId){driver.x=e.clientX;driver.y=e.clientY}}
+ el.onlostpointercapture=e=>{if(driver?.id===e.pointerId)driver=null;delete buttons[e.pointerId]}
+}
+function burst(x,y,n,col,speed=100){
+ for(let i=0;i<n;i++){let a=rand(0,6.29),v=rand(20,speed)
+ dust.push({x,y,vx:v*sin(a),vy:v*cos(a),z:3,vz:rand(16,120),life:rand(.23,.68),col,size:rand(2,6)})}
+}
+function crush(o){
+ o.dead=true;shake=6;beep(85,.28,'square',.055);burst(o.x,o.y,23,'#fc9e35',190);burst(o.x,o.y,12,steel,180)
+ for(let n=0;n<3+Math.max(0,car.mods[1]-1)*2;n++)put(o.x+rand(-27,27),o.y+rand(-27,27),'scrap')
+ if(Math.random()<.19)put(o.x,o.y,'gas')
+}
+function step(dt){
+ const p=car,m=p.mods
+ gameTime+=dt;shake=Math.max(0,shake-21*dt);comboTime-=dt;if(comboTime<0)combo=0;tipTimer-=dt
+ p.cool=Math.max(0,p.cool-dt);p.boost-=dt;p.inv-=dt
+ let thrust=keys.KeyW||keys.ArrowUp,braking=keys.KeyS||keys.ArrowDown||Object.keys(buttons).length
+ let steer=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0)
+ if(driver){
+ const dx=driver.x-w/2-(p.x-camera)*sc,dy=driver.y-h*focus()
+ let delta=atan2(dx*ground,-dy)-p.a
+ delta=atan2(sin(delta),cos(delta))
+ steer=clamp(delta*3,-1,1);thrust=hypot(dx,dy)>18
+ }
+ p.a+=steer*dt*(driver?4.6:2.75)*(p.boost>0?.72:1)
+ const vmax=282*(1+m[5]*.15)*(abs(p.x-road(p.y))>172?.78:1)
+ let target=p.boost>0?vmax*1.85:braking?-112:thrust?vmax:0
+ p.v+=(target-p.v)*dt*(braking?4:2.1)
+ p.vx+=(sin(p.a)*p.v-p.vx)*dt*8;p.vy+=(-cos(p.a)*p.v-p.vy)*dt*8
+ p.x+=p.vx*dt;p.y+=p.vy*dt
+ p.y=Math.min(p.y,200,-p.far*5+600)
+ p.x=clamp(p.x,road(p.y)-530,road(p.y)+530)
+ camera+=(p.x-camera)*dt*6
+ p.far=Math.max(p.far,-p.y*.2)
+ p.fuel-=abs(p.v)*dt*.009
+ if(abs(p.v)>16){
+ trail.unshift({x:p.x,y:p.y,a:p.a});if(trail.length>220)trail.pop()
+ if(Math.random()<.65)burst(p.x-sin(p.a)*30,p.y+cos(p.a)*30,1,p.boost>0?'#8ff7ff':'#f2c186',45)
+ }
+ for(let j=0;j<fly.length;j++){
+ const d=fly[j];d.timer-=dt
+ let best=d.timer<=0?295:0,tar
+ for(const o of items)if(o.type==='wreck'&&!o.dead){
+ let r=hypot(o.x-p.x,o.y-p.y)
+ if(r<best){best=r;tar=o}
+ }
+ let a=gameTime*2+j*6.28/fly.length
+ d.x+=((tar?.x??p.x+cos(a)*80)-d.x)*dt*6;d.y+=((tar?.y??p.y+sin(a)*80)-d.y)*dt*6
+ if(tar&&hypot(d.x-tar.x,d.y-tar.y)<27&&d.timer<=0){crush(tar);d.timer=2.5}
+ }
+ for(const o of items){
+ if(o.dead||o.type==='tree'||o.type==='rock')continue
+ let dx=p.x-o.x,dy=p.y-o.y,r=hypot(dx,dy)||.01
+ if(o.type==='gate'){
+  if(abs(dy)<22){
+   o.dead=true
+   if(abs(dx)>80){
+    p.life-=34;p.v*=.27;p.inv=.62;p.boost=0;shake=11
+    burst(p.x,p.y,26,'#fc8745',155);beep(56,.38,'sawtooth')
+    announce('撞上路障 −34 · 跟着绿色箭头走')
+   }else{p.loot+=25;p.fuel=Math.min(100,p.fuel+12);announce('穿过关口 · 废料 +25');beep(960,.22)}
+  }
+  continue
+ }
+ if(o.type==='wreck'){
+ if(r<(m[1]?56:44)){
+ const safe=m[1]||p.boost>0
+ if(!safe&&p.inv<=0){p.life-=13;p.inv=.55;p.v*=.53;announce('车身 −13 · 用冲刺撞车可免伤')}
+ crush(o)
+ }
+ continue
+ }
+ if(r<36){
+ o.dead=true
+ if(o.type==='gas'){p.fuel=Math.min(100,p.fuel+15);announce('补给燃油 +15');beep(440,.24)}
+ else if(o.type==='med'){p.life=Math.min(p.max,p.life+14);announce('修复车身 +14');beep(660,.24)}
+ else {
+ combo++;comboTime=1.45
+ p.extra=(p.extra||0)+m[3]*.25
+ const gain=1+Math.min(2,Math.floor(combo/10))+Math.floor(p.extra);p.extra%=1
+ p.loot+=gain;p.xp+=gain;rack[o.part]++;p.fuel=Math.min(100,p.fuel+.45*m[4])
+ if(tipTimer<=0||!build.length)announce('捡到 '+names[o.part]+' ×'+rack[o.part])
+ if(p.xp>=need()&&!build.length)announce('可以改车了 · 按 E 或点下方改装')
+ burst(o.x,o.y,4,yellow);beep(550+Math.min(16,combo)*43,.095,'sine',.035)
+ }
+ }else if(r<(o.type==="scrap"?52+m[0]*55:70)||o.moving){
+ o.moving=true
+ let v=Math.min(r/dt,Math.max(540,abs(p.v)+200))
+ o.x+=dx/r*v*dt;o.y+=dy/r*v*dt
+ }
+ }
+ for(let o of dust){o.x+=o.vx*dt;o.y+=o.vy*dt;o.z+=o.vz*dt;o.vz-=410*dt;o.life-=dt}
+ dust=dust.filter(o=>o.life>0)
+ items=items.filter(o=>!o.dead&&o.y<p.y+1100);spawn()
+ if(p.life<=0||p.fuel<=0)end(false)
+ else if(p.far>=goal)end(true)
+ 
+}
+// Project local vehicle geometry into the road plane. Height stays vertical.
+function poly(pts,col){c.beginPath();pts.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));c.closePath();c.fillStyle=col;c.fill()}
+function oval(x,y,a,b,col){c.fillStyle=col;c.beginPath();c.ellipse(x,y,a,b,0,0,PI*2);c.fill()}
+function line(a,b,col,n=2){c.strokeStyle=col;c.lineWidth=n;c.beginPath();c.moveTo(...a);c.lineTo(...b);c.stroke()}
+function model(x,y,a){
+ const S=sin(a),C=cos(a)
+ function pt(u,v,z){return [x+u*C-v*S,y+(u*S+v*C)*ground-z]}
+ function block(u,v,z,b,l,h,col,side='#554339'){
+ let btm=[[u-b/2,v-l/2],[u+b/2,v-l/2],[u+b/2,v+l/2],[u-b/2,v+l/2]]
+ let low=btm.map(q=>pt(...q,z)),top=btm.map(q=>pt(...q,z+h))
+ if(h)for(let i=0;i<4;i++){let j=(i+1)%4;if(low[i][0]>low[j][0])poly([low[i],low[j],top[j],top[i]],i%2?side:steel)}
+ poly(top,col)
+ }
+ return {pt,block}
+}
+function truck(x,y,a,wreck=false,paint=yellow,tow=false){
+ const {pt,block}=model(x,y,a),p=car
+ oval(x+7,y+4,25,19,'#20181f55')
+ for(let u of [-16,16])for(let v of [-17,17]){
+ block(u,v,0,9,16,6,'#151f23');block(u,v,6,7,3,0,'#485156')
+ }
+ block(0,0,4,32,57,7,paint)
+ block(0,0,11,29,53,2,paint)
+ block(0,26,11,34,4,2,steel)
+ for(let u of [-10,10]){block(u,27,12,8,3,1,'#ff6841');block(u,-27,12,8,3,1,white)}
+ if(tow){
+  const j=tow-1,parts=build.filter(i=>i!==3).slice(-8),slot=(j-car.mods[3])*2,id=slot<0?3:parts[slot%parts.length]
+  block(0,0,12,42,54,6,'#705147')
+  if(id===3){
+   block(0,0,18,40,52,16,'#e6a238')
+   for(let v=-18;v<24;v+=10)block(0,v,34,37,7,1,'#365062')
+   block(0,0,35,27,50,4,'#fff0b1')
+   block(0,-8,39,18,16,3,'#679293')
+  }else{
+   for(let u of [-19,19])block(u,0,18,3,54,9,'#b67d50')
+   junk(block,id,0,-10,18)
+   if(parts[slot+1]!==undefined)junk(block,parts[slot+1],0,13,18)
+  }
+  for(let u of [-16,16])block(u,26,17,8,4,2,'#ff5835')
+  return
+ }
+ block(0,-5,13,27,23,5,'#253c47')
+ block(0,-10,18,24,9,0,'#74acb2')
+ block(0,-3,18,27,13,5,paint)
+ block(0,-3,23,5,13,0,wreck?'#514139':white)
+ block(0,15,13,26,18,1,steel)
+ if(wreck){block(-4,15,14,10,13,3,'#654635');block(7,12,14,9,8,4,'#847262');return}
+ if(p.level>1){
+  const wide=Math.min(17,3+p.level*2)
+  for(let d of [-1,1]){
+   block(d*(16+wide/2),0,5,wide,48,7,'#a55636')
+   for(let v of [-16,16])block(d*(18+wide),v,0,8,18,10,steel)
+   block(d*(16+wide/2),0,12,wide-1,36,6,p.mods[4]?'#62ac8c':'#cf8a35')
+   for(let v of [-10,10])block(d*(16+wide/2),v,18,wide,3,1,steel)
+  }
+ }
+ if(!p.mods[0]){
+   let n=0
+   for(let id of [3,5,0,1,4,2])if(rack[id]){
+    junk((u,v,z,b,l,h,col,side)=>block(u*.41+(n%2?6:-6),15+v*.43,z*.45+18+Math.floor(n/2)*6,b*.41,l*.43,h*.45,col,side),id,0,0,0)
+    if(++n===4)break
+   }
+ }
+ if(p.mods[1]){
+ block(0,-35,1,56,9,12,'#f2a52b')
+ for(let u=-24;u<=24;u+=9)block(u,-36,13,4,9,1,steel)
+ }
+ if(p.mods[0]){
+ for(let u of [-8,8]){block(u,15,14,7,18,7,'#d23c38');block(u,22,21,7,5,1,mint)}
+ block(0,9,14,22,6,7,'#ec4532')
+ }else for(let u of [-7,7])block(u,14,14,10,11,5,p.mods[4]?'#58d2a5':'#976341')
+ for(let u of [-15,15]){
+ if(p.mods[5]||p.boost>0)block(u,18,10,5,24,6,'#8aa2ae')
+ if(p.boost>0)poly([pt(u-4,29,10),pt(u+4,29,10),pt(u,rand(49,72),10)],'#7afcff')
+ }
+ if(p.inv>0&&Math.floor(p.inv*15)%2)oval(x,y,27,28,'#ff564655')
+}
+function junk(b,id,x,y,z){
+ const B=(u,v,a,w,l,h,col,side)=>b(x+u,y+v,z+a,w,l,h,col,side)
+ if(id===0){
+  B(0,0,0,17,26,8,'#9a6143')
+  for(let v of [-6,6]){B(0,v,8,13,10,1,steel);B(0,v,9,6,6,1,'#acbabc')}
+ }else if(id===1){
+  B(0,2,0,9,17,5,steel);B(0,-4,1,32,10,8,'#da8b27')
+  for(let u=-13;u<=13;u+=6)B(u,-10,3,4,7,3,'#9ba5a3')
+ }else if(id===2){
+  for(let d of [-1,1]){B(0,d*8,2,26,3,3,steel);for(let u of [-12,12])B(u,d*8,5,9,9,2,'#88c7bf')}
+  B(0,0,0,11,18,8,'#d6ddd3')
+ }else if(id===3){
+  B(0,0,0,25,34,9,'#d79b4c');for(let v=-11;v<=11;v+=7)B(0,v,9,22,5,1,steel)
+  B(0,0,10,14,32,2,'#ccc2a1')
+ }else if(id===4){
+  B(0,0,0,22,22,13,'#829978','#567967')
+  for(let v of [-6,6])B(0,v,13,23,3,2,steel)
+  B(-5,0,13,5,5,4,'#d37d3b')
+ }else{
+  B(0,0,0,22,20,7,'#454753')
+  for(let d of [-1,1])for(let v=-8;v<=8;v+=5)B(d*7,v,7,7,4,6,'#b9b8ad')
+  B(0,0,7,6,16,9,'#cd5334')
+ }
+}
+function object(o){
+ let x=o.x,y=o.y*ground
+ if(o.type==='gate'){
+  for(let k of [-1,1]){
+   for(let j=0;j<28;j++){
+    let u=x+k*(98+j*37)
+    const {block}=model(u,y,0)
+    block(0,0,0,36,18,18,'#d2bf96','#756159')
+    for(let d of [-12,0,12])block(d,0,18,6,18,1,'#aa422c')
+    block(0,0,19,4,5,4,sin(gameTime*9)>0?yellow:'#ff3322')
+   }
+  }
+  for(let j=0;j<3;j++)poly([[x-21,y+j*15],[x,y-12+j*15],[x+21,y+j*15],[x,y-4+j*15]],mint)
+  return
+ }
+ if(o.type==='wreck')return truck(x,y,o.ang,true,o.tint)
+ const {block}=model(x,y,o.ang)
+ oval(x+4,y+3,12,6,'#38282566')
+ switch(o.type){
+ case 'tree':
+ line([x+1,y],[x+26,y+9],'#422d2555',9)
+ for(let d of [-1,1]){line([x+d*10,y-19],[x+d*10,y-11],'#3b6551',6);line([x+d*10,y-11],[x,y-11],'#3b6551',6)}
+ line([x,y],[x,y-31],'#345842',8);line([x-2,y-2],[x-2,y-31],'#77a05a',3);break
+ case 'rock':block(0,0,0,18,17,8,'#92614c');block(5,4,8,11,9,4,'#b07b5a');break
+ case 'scrap':
+ oval(x+4,y+4,18,9,'#38282555')
+ junk(block,o.part,0,0,0)
+ if(!build.length&&o.y>=-300||hypot(o.x-car.x,o.y-car.y)<109)
+ label(names[o.part],x,y-29,white,13)
+ break
+ case 'gas':
+ oval(x,y-6,22,19,'#ff87343d')
+ block(0,0,1,19,19,15,'#ef5d29','#af3722');block(0,0,16,18,6,1,creamColor)
+ label('油',x,y-25,white,14);break
+ case 'med':
+ block(0,0,0,23,20,11,'#2ea779');block(0,0,11,15,5,0,white);block(0,0,11,5,15,0,white)
+ }
+}
+const creamColor='#ffdf8b'
+function label(txt,x,y,col,size=16){
+ c.font='bold '+size+'px system-ui';c.textAlign='center';c.lineWidth=4;c.strokeStyle='#302930';c.strokeText(txt,x,y);c.fillStyle=col;c.fillText(txt,x,y)
+}
+function focus(){return .65-Math.min(.17,axles*.048)}
+function draw(){
+ sc=clamp(Math.min(w/475,h/610),.66,1.42)*Math.max(.68,1-axles*.055)
+ const p=car, top=p.y-h*focus()/sc/ground,bt=p.y+h*(1-focus())/sc/ground
+ c.setTransform(D,0,0,D,0,0);c.fillStyle='#c88753';c.fillRect(0,0,w,h)
+ c.translate(w/2+rand(-shake,shake),h*focus()+rand(-shake,shake));c.scale(sc,sc);c.translate(-camera,-p.y*ground)
+ for(let j=Math.floor(top/70)-1;j<=bt/70+1;j++){
+ let y=j*70*ground
+ for(let k=-12;k<=12;k++){
+ let x=k*68+sin(j*82+k)*20,u=y+cos(j*4-k*9)*18
+ oval(x,u,27+13*sin(j*k),7,'#af6e4259')
+ line([x,u],[x+6,u+1],'#e9ae71',2)
+ }
+ }
+ for(let j=Math.floor(top/20)-2;j<=bt/20+1;j++){
+ let y=j*20,x=road(y),u=road(y+20),a=y*ground,b=a+20*ground
+ function stripe(l,r,col){poly([[x+l,a],[x+r,a],[u+r,b+.8],[u+l,b+.8]],col)}
+ stripe(-172,172,'#9e6748');stripe(-155,155,'#495157');stripe(-144,144,'#52595c')
+ for(let k of [-1,1]){
+ stripe(k*143,k*147,'#e3ca9f');stripe(k*154,k*162,j%4<2?'#bd5236':'#f7d59a')
+ stripe(k*53,k*83,'#4c5356')
+ if(j%4===0)stripe(k*2,k*5,'#e5b761')
+ if(j%2===0){let r=sin(j*27+k*8)*108;line([x+r,a],[x+r+7,a+2],'#393e4288',1.5)}
+ if(j%13===0){
+ const X=x+k*179
+ line([X,a],[X+14,a+6],'#774532',3);line([X,a],[X,a-17],steel,4);line([X,a-11],[X,a-17],yellow,5)
+ }
+ }
+ }
+ for(let n=0;n<trail.length;n+=3){
+ const o=trail[n];for(let i of [-14,14])oval(o.x+cos(o.a)*i,(o.y+sin(o.a)*i)*ground,3,3,'#15192135')
+ }
+ if(p.mods[0]){
+ c.strokeStyle='#6cffe275';c.lineWidth=2;c.setLineDash([7,12]);c.beginPath();let r=52+p.mods[0]*55
+ c.ellipse(p.x,p.y*ground,r,r*ground,0,0,PI*2);c.stroke();c.setLineDash([])
+ }
+ for(const o of items)if(o.y>top-75&&o.y<bt+80&&abs(o.x-camera)<w/sc*.5+60)object(o)
+ for(const o of dust){c.globalAlpha=Math.min(o.life*3,1);oval(o.x,o.y*ground-Math.max(o.z,0),o.size,o.size*.8,o.col)}c.globalAlpha=1
+ let ahead=p
+ let section=0
+ for(let t of marks){
+ line([ahead.x,ahead.y*ground],[t.x,t.y*ground],steel,6)
+ truck(t.x,t.y*ground,t.a,false,steel,++section);ahead=t
+ }
+ truck(p.x,p.y*ground,p.a,false,p.inv>0?'#ec7040':yellow)
+ for(let f of fly){
+ let x=f.x,y=f.y*ground-32
+ oval(x+6,y+35,12,6,'#14232266')
+ for(let i of [-1,1]){line([x,y],[x+i*13,y],steel,4);oval(x+i*12,y,7,4,'#91f3ebaa')}
+ oval(x,y,7,7,steel);oval(x,y,4,4,mint)
+ }
+ const gate=items.find(o=>o.type==='gate'&&o.y<p.y&&p.y-o.y<780)
+ if(gate){
+ const d=gate.x-p.x
+ label((abs(d)<69?'↑ 保持方向':d>0?'右侧缺口 →':'← 左侧缺口')+'  '+Math.ceil((p.y-gate.y)*.2)+'m',p.x,p.y*ground-105,mint,15)
+ }
+ if(stage==='ready'){
+ label('↑ 北上 5 公里',0,-248,white,16)
+ }
+ if(abs(p.x-road(p.y))>185)label(road(p.y)>p.x?'公路 →':'← 公路',p.x,p.y*ground-66,white)
+ $('dist').textContent=(p.far/1000).toFixed(2)+' km'
+ $('loot').textContent='废铁 '+p.xp
+ const ready=rack.some((n,i)=>canFit(i))
+ $('garage').className=ready?'hot':''
+ $('garage').textContent=ready?'可改装 E':'改装 E'
+ $('level').textContent='Lv.'+p.level
+ $('life').style.width=100*p.life/p.max+'%';$('fuel').style.width=p.fuel+'%'
+ $('fuel').style.background=p.fuel<26?'#ff7644':'#fbc659'
+ $('xp').style.width=Math.min(100,100*p.xp/need())+'%'
+ $('speed').textContent=Math.round(abs(p.v)*.72)+' km/h'
+ $('charge').textContent=p.cool>0?p.cool.toFixed(1)+'s':'就绪'
+ $('status').hidden=stage!=='ready'&&p.far>42
+ $('hint').innerHTML=stage==='ready'?'开过去捡巴士、铲斗和引擎 · 按 E 自己改车<br>电脑用 WASD / 方向键 · 空格冲刺':'捡金色零件升级 · 路障走绿色缺口'
+ $('banner').textContent=tipTimer>0?notice:combo>2?'回收连击 ×'+combo:p.fuel<24?'油量低 · 找橙色油桶':(-p.y%3000)>2090?'◆ 废车堆场 ◆':''
+}
+let last=performance.now()
+function loop(now){
+ const dt=Math.min(.05,(now-last)/1000);last=now
+ if(stage==='drive'){
+ for(let i=0;i<3&&stage==='drive';i++)step(dt/3)
+ while(marks.length<axles){let a=marks.at(-1)||car;marks.push({x:a.x-84*sin(a.a),y:a.y+84*cos(a.a),a:a.a})}
+ let a=car
+ for(let o of marks){o.a=atan2(a.x-o.x,o.y-a.y);o.x=a.x-84*sin(o.a);o.y=a.y+84*cos(o.a);a=o}
+ }
+ draw();requestAnimationFrame(loop)
+}
+reset();requestAnimationFrame(loop)
+</script></body></html>

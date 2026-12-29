@@ -1,0 +1,18 @@
+<!doctype html><html lang="zh"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>盐风公路 · 07</title>
+<style>
+body{margin:0;background:#30291f;color:ivory;font:14px system-ui;overflow:hidden;user-select:none}
+canvas{display:block;touch-action:none;cursor:grab}
+canvas:active{cursor:grabbing}
+header,nav,aside{position:fixed;filter:drop-shadow(0 2px 5px #20150c77)}
+header{left:5vw;top:5vh;font-size:clamp(24px,3vw,46px);font-weight:900;letter-spacing:.08em;pointer-events:none}
+small,aside{font: bold 11px monospace;letter-spacing:.18em}
+small{display:block;color:#ffda96;margin-bottom:6px}
+aside{right:5vw;top:6vh;text-align:right;line-height:2}
+nav{bottom:5vh;left:50%;transform:translateX(-50%);display:flex;white-space:nowrap;gap:3px;padding:5px;border-radius:32px;background:#201c17dc;border:1px solid #ffffff38}
+button{background:none;border:none;color:inherit;font:bold 14px system-ui;padding:11px clamp(10px,2vw,24px);border-radius:25px;cursor:pointer}
+button:hover{background:#ffffff25}#play{background:#ffc459;color:#281d0f}
+</style>
+<canvas id="cv"></canvas><header><small>BADLANDS　/　07</small>盐风公路</header><aside>拖动旋转 · 滚轮缩放<br><span id="speed">00 KM/H</span></aside>
+<nav><button id="play">▶ 行驶</button><button id="front">车头</button><button id="rear">跟车</button><button id="light">切换光照</button></nav>
+<script src="../../assets/vendor/three.min.js"></script>
+<script src="road.js"></script></html>
