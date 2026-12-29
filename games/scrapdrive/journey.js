@@ -117,8 +117,13 @@ const journey=(()=>{
   $('mapClose').onclick=()=>routeDialog.close()
   $('choiceClose').onclick=()=>choice.close()
   $('more').textContent='再跑同一条路线'
-  $('more').onclick=()=>location.search='?journey='+number
-  $('end').querySelector('button').onclick=()=>location.search='?journey='+Math.floor(Math.random()*999999+1)
+  function restart(seed){
+   const url=new URL(location.href)
+   url.searchParams.set('journey',seed)
+   location.assign(url)
+  }
+  $('more').onclick=()=>restart(number)
+  $('end').querySelector('button').onclick=()=>restart(Math.floor(Math.random()*999999+1))
   $('end').querySelector('button').textContent='换一条路线'
   addEventListener('keydown',e=>{
    if(key(e)==='m'&&!e.repeat)itinerary()

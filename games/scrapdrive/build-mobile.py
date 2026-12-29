@@ -9,13 +9,13 @@ root = Path(__file__).resolve().parent
 def inline(page):
     html = (root / page).read_text()
     def script(match):
-        js = (root / match[1]).read_text().replace('</script', r'<\/script')
+        js = (root / match[1].split('?')[0]).read_text().replace('</script', r'<\/script')
         return '<script>' + js + '</script>'
     return re.sub(r'<script src="([^"]+)"></script>', script, html)
 
 game = inline('trip.html')
-game = game.replace('<link rel="stylesheet" href="trip.css">',
-                    '<style>' + (root / 'trip.css').read_text() + '</style>')
+game = re.sub(r'<link rel="stylesheet" href="trip\.css(?:\?v=[a-f0-9]+)?">', lambda _:
+                    '<style>' + (root / 'trip.css').read_text() + '</style>', game)
 game = game.replace('new URLSearchParams(location.search)', "new URLSearchParams(location.search || '?journey')")
 wardrobe = json.dumps(inline('outfit.html'), ensure_ascii=False).replace('<', r'\u003c')
 game += """<script>
