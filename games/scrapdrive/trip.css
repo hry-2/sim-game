@@ -238,3 +238,39 @@ body#trip>canvas{position:fixed;inset:0;width:100%!important;height:100%!importa
  #cabinUI #album{overscroll-behavior-x:contain}
 }
 @media(orientation:landscape) and (max-height:540px){#album button{flex:none;white-space:nowrap}}
+
+#drivePad{display:none}
+@media(pointer:coarse),(max-width:780px){
+ #hud{--stick:clamp(114px,min(34vw,35vh),148px)}
+ #hud .steer,#hud .pedals{display:none}
+ #drivePad,#walkPad,#indoorPad{
+  display:grid;place-items:center;position:relative;width:var(--stick,128px);height:var(--stick,128px);
+  pointer-events:auto;touch-action:none;border-radius:50%;border:2px solid #ffefd698;
+  background:radial-gradient(circle,#17272dbc 0 43%,#18242791 44% 66%,#101b1ee0 67%);
+  box-shadow:inset 0 1px 8px #0006,0 3px 14px #17110e4d
+ }
+ #walkPad,#indoorPad{position:absolute}
+ #drivePad span{position:absolute;width:86%;pointer-events:none}
+ #drivePad span:before{position:absolute;width:100%}
+ #drivePad span:before{content:"▲";transform:none;top:-.22em;height:100%;text-align:center}
+ #drivePad span{color:#ffe4a8;height:86%;display:flex;align-items:center;justify-content:space-between}
+ #drivePad span:after{content:"▼";position:absolute;bottom:-.22em;width:100%;text-align:center}
+ #drivePad b,#walkPad b,#indoorPad b{
+  display:grid;place-items:center;width:42%;height:42%;border:2px solid #ffe8ba;
+  background:radial-gradient(circle at 42% 30%,#ffe3a5,#efab44 80%);border-radius:50%;
+  box-shadow:0 4px 0 #8b5527,0 6px 12px #0006,inset 0 0 0 4px #ffc468;pointer-events:none
+ }
+ #drivePad b:after{content:"";width:55%;height:55%;border-radius:50%;border:2px solid #95602366}
+ #drivePad:not(.held) b{transition:transform .12s}
+ #drivePad.held{border-color:#ffce73}
+ #drivePad.held b{filter:brightness(1.13)}
+ #hud:not(.walking) main{bottom:calc(var(--bottom) + 18px);right:calc(var(--right) + 8px)}
+ #hud:not(.walking) #pick,.walking #pick{min-width:110px;min-height:50px;border-radius:28px;padding:10px 15px}
+ .walking main{bottom:calc(var(--bottom) + 12px)}
+ #hud:not(.walking) output{max-width:min(52vw,240px)}
+ #hud .dial{bottom:calc(var(--bottom) + var(--stick) + 10px);width:78px;height:32px;display:flex;align-items:center;justify-content:center;gap:4px;border-radius:20px}
+ #hud .dial svg,#gear{display:none}
+ #hud .dial strong{font-size:18px}
+ #hud.walking .dial{display:none}
+}
+@media(max-height:480px){#hud .dial{display:none}}

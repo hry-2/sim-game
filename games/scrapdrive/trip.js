@@ -191,7 +191,7 @@ function alignment(o){
  const ready=o.passed&&distance<=.35&&Math.abs(yaw)<.085&&Math.hypot(v,side)<.65
  const turn=x>0?'向右':'向左'
  const message=travel-o.s<hitchSpan-.35||!o.passed?'先开过拖车，车尾对准牵引杆':Math.abs(x)>.24?
-  turn+'调整 '+Math.abs(x).toFixed(1)+' 米':z>.25?'倒车 '+z.toFixed(1)+' 米':z<-.25?'前进 '+(-z).toFixed(1)+' 米':'松开方向，刹车停稳'
+  turn+'调整 '+Math.abs(x).toFixed(1)+' 米':z>.25?'倒车 '+z.toFixed(1)+' 米':z<-.25?'前进 '+(-z).toFixed(1)+' 米':touchUI.matches?'松开摇杆停稳':'松开方向，刹车停稳'
  return {ready,distance,message}
 }
 function guideTrailer(o){
@@ -429,6 +429,7 @@ const power=()=>(levels[0]?4.6+levels[0]*1.55+(journey&&levels[0]>=2?1:0)+(livin
 function pickup(){
  if(job||modal()||!near)return
  if(near.station)return journey.openStation(near.station)
+ releaseDrive()
  if(near.k===5&&!alignment(near).ready)return
  v=side=0
  if(near.k===5){
@@ -640,17 +641,51 @@ for(const b of document.querySelectorAll('[data-key]')){
  b.onpointercancel=b.onlostpointercapture=()=>{keys.delete(b.dataset.key);b.classList.remove('pressed')}
  b.oncontextmenu=e=>e.preventDefault()
 }
+// Keep analog input separate from keyboard and pedal state for two-thumb driving.
+const drivePad=$('drivePad'),driveStick=new T.Vector2()
+let driveFinger=null
+function releaseDrive(){
+ driveFinger=null;driveStick.set(0,0)
+ drivePad.classList.remove('held')
+ drivePad.lastChild.style.transform=''
+}
+function steerDrive(e){
+ if(e.pointerId!==driveFinger)return
+ const rect=drivePad.getBoundingClientRect(),radius=rect.width*.32
+ const x=e.clientX-rect.left-rect.width/2,y=e.clientY-rect.top-rect.height/2
+ const scale=1/Math.max(radius,Math.hypot(x,y))
+ const axis=(n,dead)=>Math.sign(n)*Math.max(0,(Math.abs(n)-dead)/(1-dead))
+ driveStick.set(axis(x*scale,.12),axis(-y*scale,.25))
+ drivePad.lastChild.style.transform='translate('+x*scale*radius+'px,'+y*scale*radius+'px)'
+}
+drivePad.onpointerdown=e=>{
+ if(driveFinger!==null||job||modal())return
+ driveFinger=e.pointerId;drivePad.setPointerCapture(driveFinger)
+ drivePad.classList.add('held');steerDrive(e)
+}
+drivePad.onpointermove=steerDrive
+drivePad.onpointerup=drivePad.onpointercancel=drivePad.onlostpointercapture=e=>{
+ if(e.pointerId===driveFinger)releaseDrive()
+}
+addEventListener('resize',releaseDrive)
+document.addEventListener('visibilitychange',()=>{if(document.hidden){keys.clear();clearPressed()}})
 function controls(dt){
  const old=v,sx=side
- const steering=Number(keys.has('d'))-Number(keys.has('a'))
- const throttle=Number(keys.has('w'))-Number(keys.has('s'))
- const brake=keys.has(' '),rough=Math.abs(pos)>3.9
+ const steering=(Number(keys.has('d'))-Number(keys.has('a')))||driveStick.x
+ const throttle=(Number(keys.has('w'))-Number(keys.has('s')))||driveStick.y
+ const autoBrake=touchUI.matches&&!throttle
+ const brake=keys.has(' ')||autoBrake,rough=Math.abs(pos)>3.9
  const max=(10+levels[2]*3)*(livingRoom.has(1)?1.15:1)*(expedition.boost?1.25:1)*(journey?.boost?1.38:1)*(rough&&!(journey&&levels[1]>=2) ? .48+.16*levels[1] : 1)
  const trailer=roadside.find(o=>o.k===5)
  const gap=trailer?travel-trailer.s:Infinity
  const backing=trailer&&trailer.passed&&gap>4.25&&gap<11
  if(!job){
-  v=throttle&&!brake?clamp(v+throttle*(throttle*v<0?17:(5+levels[2])*(livingRoom.has(9)?1.25:1))*dt,-4,max):Math.sign(v)*Math.max(0,Math.abs(v)-(brake?23:6)*dt)
+  v=throttle&&!brake?clamp(v+throttle*(throttle*v<0?17:(5+levels[2])*(livingRoom.has(9)?1.25:1))*dt,-4,max):Math.sign(v)*Math.max(0,Math.abs(v)-(autoBrake?36:brake?23:6)*dt)
+  // Partial stick tilt sets a low cruising speed for precise hitch alignment.
+  if(throttle&&Math.abs(throttle)<1&&!brake&&v*throttle>0){
+   const limit=(v>0?max:4)*Math.abs(throttle)
+   if(Math.abs(v)>limit)v=Math.sign(v)*Math.max(limit,Math.abs(old)-12*dt)
+  }
   if(backing&&v<0)v=Math.max(v,-1.55)
   if(travel+v*dt<0)v=0
   side+=(steering*((backing||gap>=-6&&gap<=-4.499)&&Math.abs(v)<2?1.78:Math.min(5,Math.abs(v)*.92))-side)*Math.min(1,dt*8)
@@ -742,7 +777,7 @@ function updateWorld(dt){
 }
 let autoCollect=true
 const pads=[...document.querySelectorAll('[data-key]')]
-function clearPressed(){pads.forEach(b=>b.classList.remove('pressed'))}
+function clearPressed(){releaseDrive();pads.forEach(b=>b.classList.remove('pressed'))}
 const touchUI=matchMedia('(pointer:coarse), (max-width:780px)')
 function controlHint(text){
  if(!touchUI.matches||typeof text!=='string')return text
@@ -798,7 +833,7 @@ function hud(){
   }
  }
  const touch=touchUI.matches
- const text=job?job.label+' · '+types[job.k]:action?'':docking?docking.message:timer>0?message:magnetInBag?'打开改装，安装电磁铁':full?'车斗已满，打开改装整理货物':travel<.4?(touch?'按住右下角油门出发':'按住 W 出发'):run?'':bag.length? '打开改装，查看刚捡到的零件':''
+ const text=job?job.label+' · '+types[job.k]:action?'':docking?docking.message:timer>0?message:magnetInBag?'打开改装，安装电磁铁':full?'车斗已满，打开改装整理货物':travel<.4?(touch?'上推前进 · 下拉倒车 · 松手停':'按住 W 出发'):run?'':bag.length? '打开改装，查看刚捡到的零件':''
  setHudText('hint',text)
  pads.forEach(b=>b.classList.toggle('pressed',keys.has(b.dataset.key)))
 }
