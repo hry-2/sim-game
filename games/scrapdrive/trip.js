@@ -583,6 +583,7 @@ function openShop(note=''){
  if(!levels[0]&&bag.some(o=>o.k===0))selected=bag.findIndex(o=>o.k===0)
  historyStack.length=0;v=side=0;keys.clear();clearPressed()
  savedView=[yaw,pitch,zoom]
+ $('back').textContent=expedition.active?'返回拆车':'继续驾驶'
  $('note').textContent=note;actions();$('shop').showModal()
  $('parts').querySelector('.on')?.scrollIntoView({block:'nearest'})
  frameShop()
@@ -878,6 +879,7 @@ function hud(){
  $('auto').setAttribute('aria-pressed',autoCollect)
  $('auto').disabled=$('garage').disabled=!!job
  $('hud').classList.toggle('busy',!!job)
+ if(expedition.active)return
  $('work').hidden=!job
  if(job)$('work').firstElementChild.style.width=Math.min(100,job.t/job.ready*100)+'%'
  if(docking)setHudText('goal',docking.ready?'车钩已对准':'对接拖车 · 两个黄圈重合')

@@ -201,11 +201,17 @@ const expedition=(()=>{
   }
   return result
  }
+ function needsSpace(n){
+  return bag.length>=cap()&&['wheel','door','deposit','engine'].includes(n.kind)
+ }
  function work(){
   if(!outside||transition||task||job)return
   const n=choose()
   if(!n)return
-  if(['wheel','door','deposit','engine'].includes(n.kind)&&bag.length>=cap())return say('货位已满，先回驾驶室整理车斗')
+  if(needsSpace(n)){
+   stopInput()
+   return openShop('车斗已满，安装、合成或拆解零件后继续拆车。')
+  }
   if(n.kind==='engine'&&range()>7.8)return say('吊机够不到，先把卡车开近些')
   const [x,z]=n.kind==='deposit'?[0,1.44]:spot(n)
   const dest=['deposit','unload','furniture','unlock'].includes(n.kind)?actor.clone():approach(n)
@@ -429,8 +435,10 @@ const expedition=(()=>{
   }
   const action=nearest&&!task&&!transition
   $('pick').hidden=!action
-  if(action&&$('pick').dataset.name!==nearest.label){
-   $('pick').dataset.name=nearest.label;$('pick').innerHTML='<kbd>F</kbd>'+nearest.label
+  const full=action&&needsSpace(nearest)
+  const label=full?'整理车斗':nearest?.label
+  if(action&&$('pick').dataset.name!==label){
+   $('pick').dataset.name=label;$('pick').innerHTML='<kbd>F</kbd>'+label
   }
   $('work').hidden=!task
   if(task)$('work').firstElementChild.style.width=100*task.t/(task.duration+task.approach)+'%'
@@ -438,7 +446,7 @@ const expedition=(()=>{
   if(homeLoad())setHudText('goal','搬运中 · '+types[held.k])
   else if(availableRoom())setHudText('goal',journey?'H 布置 · Q 回驾驶室':'按 H 布置 · 或返回民宅')
   else if(!held&&actor.x+pos>3&&Math.abs(cottage.offset)<16)setHudText('goal',(cottage.site?.name||'废弃民宅')+' · '+(cottage.open?'剩余 '+cottage.left+' 件':'靠近大门'))
-  const hint=transition?'':task?task.node.label+'…':action?'':timer>0?message:homeLoad()?(actor.x>cottage.root.position.x?'从左侧大门回到公路':wagon.visible?'走到拖车侧面，按 F 收纳':'走到车斗旁，按 F 收纳'):held?'靠近卡车后斗装车':cabDist()<1.36?'靠近绿色标记拆件 · Q 上车':ready?'走回驾驶室旁':touchUI.matches?'拖动左侧摇杆，靠近绿色标记':'WASD 移动 · Shift 奔跑 · F 互动'
+  const hint=transition?'':task?task.node.label+'…':full?'车斗已满 · 腾出 1 格再继续':timer>0?message:action?'':homeLoad()?(actor.x>cottage.root.position.x?'从左侧大门回到公路':wagon.visible?'走到拖车侧面，按 F 收纳':'走到车斗旁，按 F 收纳'):held?'靠近卡车后斗装车':cabDist()<1.36?'靠近绿色标记拆件 · Q 上车':ready?'走回驾驶室旁':touchUI.matches?'拖动左侧摇杆，靠近绿色标记':'WASD 移动 · Shift 奔跑 · F 互动'
   setHudText('hint',hint)
   marker.visible=!!action
   if(action){
@@ -531,6 +539,12 @@ const expedition=(()=>{
  }
  $('exitTruck').onclick=enterExit
  $('salvageMark').onclick=()=>{if(!hoistEngine())enterExit()}
+ // A second thumb tapping while the joystick is held may never generate a click.
+ // Cancel the compatibility click so one tap cannot trigger the next action too.
+ $('pick').addEventListener('touchstart',e=>{
+  e.preventDefault()
+  if(!modal()&&!livingRoom.open&&!$('pick').hidden)interact()
+ },{passive:false})
  $('pick').onclick=interact
  return {tick,display,enterExit,interact,actor,get canArrange(){return availableRoom()},get houseBlend(){return smooth((actor.x+pos-1.8)/5)*(1-smooth((Math.abs(cottage.offset)-11)/9))},get active(){return outside},get blend(){return blend},get boost(){return boost},get ready(){return ready&&range()<8}}
 })()

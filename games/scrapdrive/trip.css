@@ -1,4 +1,4 @@
-*{box-sizing:border-box;touch-action:none}
+*{box-sizing:border-box;touch-action:none;-webkit-tap-highlight-color:transparent}
 :root{--ink:#151d20;--gold:#ffc250;--mint:#83e6cb;--border:#ffffff32;--pad:clamp(16px,2.4vw,44px)}
 body{margin:0;background:#574335;color:#fff9e9;font:600 15px system-ui,sans-serif;user-select:none;overflow:hidden;font-variant-numeric:tabular-nums}
 [hidden]{display:none!important}
@@ -6,8 +6,9 @@ canvas{display:block;cursor:grab}
 #hud{position:fixed;inset:0;pointer-events:none;background:linear-gradient(#180f073d,transparent 20%,transparent 70%,#150c0455)}
 svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
 button,.plate,output,dialog,.dial{background:linear-gradient(140deg,#303737f7,#151a1cf7);border:1px solid var(--border);box-shadow:0 3px 0 #101617,0 7px 18px #160f0840,inset 0 1px #fff1;color:inherit;border-radius:12px}
-button{font:inherit;cursor:pointer;pointer-events:auto;min-height:42px;padding:9px 15px;display:inline-flex;align-items:center;justify-content:center;gap:9px;transition:transform .1s}
-button:hover:not(:disabled),button:focus-visible{border-color:var(--gold);filter:brightness(1.13)}
+button{-webkit-appearance:none;appearance:none;font:inherit;cursor:pointer;pointer-events:auto;min-height:42px;padding:9px 15px;display:inline-flex;align-items:center;justify-content:center;gap:9px;transition:transform .1s}
+@media(hover:hover){button:hover:not(:disabled){border-color:var(--gold);filter:brightness(1.13)}}
+button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 button:active:not(:disabled),button.pressed{transform:translateY(3px);box-shadow:inset 0 2px 7px #0006;filter:brightness(1.28)}
 button:disabled{opacity:.46;cursor:default}
 button.gold,.hot#garage,#focus.ready{background:linear-gradient(#ffd472,#f6aa35);color:#261b0d;border-color:#ffe4a0;box-shadow:0 3px 0 #92501c,0 5px 18px #43200b45}
