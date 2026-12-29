@@ -156,7 +156,7 @@ const expedition=(()=>{
   sign=outside?Math.sign(actor.x)||-1:(houseTrial||journey&&Math.abs(cottage.offset)<12)&&clear(1)?1:clear(-1)?-1:1
   if(!clear(sign))return say('车门被挡住了，换另一侧试试')
   const wait=new T.Vector3(sign*1.91,0,.31)
-  stopInput();v=side=0;run=false;rig.rotation.y=towPivot.rotation.y=0
+  stopInput();v=side=0;run=false;resetSteering()
   transition={exit:!outside,time:0,from:actor.clone(),wait,approach:outside?actor.distanceTo(wait)/2.4:0}
   if(!outside){actor.set(sign*.32,.84,-.43);person.rotation.y=-sign*PI/2}
   outside=true;person.visible=true;timer=0;velocity.set(0,0)

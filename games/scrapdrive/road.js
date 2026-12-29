@@ -537,11 +537,17 @@ const dustCloud=Array.from({length:42},(_,i)=>{
 const rt=new T.WebGLRenderTarget(1,1,{type:T.HalfFloatType,depthTexture:new T.DepthTexture(1,1),samples:2})
 const post=new T.Scene(),flat=new T.OrthographicCamera(-1,1,1,-1,0,1)
 const uniforms={projectionScale:{value:new T.Vector2()},roadUp:{value:new T.Vector3()},colorTex:{value:rt.texture},depthTex:{value:rt.depthTexture},px:{value:new T.Vector2()},focus:{value:10}}
+// On phones use the lit colour buffer directly. No depth reads for occlusion,
+ // focus blur or puddle reflections, even on drivers that round sampled depth.
+const phonePost=matchMedia('(any-pointer:coarse), (max-width:780px), (max-height:540px)')
 post.add(new T.Mesh(new T.PlaneGeometry(2,2),new T.ShaderMaterial({uniforms,
+ defines:{PHONE_POST:Number(phonePost.matches)},
  vertexShader:'varying vec2 uv0;void main(){uv0=uv;gl_Position=vec4(position.xy,0.,1.);}',
  fragmentShader:`
  varying vec2 uv0;
- uniform sampler2D colorTex,depthTex;
+ // Mobile sampler precision can quantize a flat road into false occlusion bands.
+ uniform highp sampler2D depthTex;
+ uniform highp sampler2D colorTex;
  uniform vec2 px;
  uniform float focus;
  float dist(vec2 p){return 25./(100.-99.75*texture2D(depthTex,p).r);}
@@ -569,21 +575,39 @@ post.add(new T.Mesh(new T.PlaneGeometry(2,2),new T.ShaderMaterial({uniforms,
   return base;
  }
  void main(){
+  #if PHONE_POST
+  // Fixed subpixel taps soften road grain without using scene depth.
+  vec2 d=px*.4;
+  vec3 col=.25*(texture2D(colorTex,uv0+d).rgb+texture2D(colorTex,uv0-d).rgb+
+                 texture2D(colorTex,uv0+vec2(d.x,-d.y)).rgb+texture2D(colorTex,uv0+vec2(-d.x,d.y)).rgb);
+  vec3 glow=vec3(0.);
+  for(int i=0;i<8;i++){
+   float a=float(i)*2.4;
+   vec2 v=vec2(cos(a),sin(a))*sqrt((float(i)+.5)/8.)*px;
+   glow+=clamp(texture2D(colorTex,uv0+v*13.).rgb-1.04,0.,1.9);
+  }
+  col+=glow*.044;
+  #else
   float z=dist(uv0),blur=clamp((abs(z-focus)-max(2.1,focus*.16))*1.13,0.,7.);
   vec3 col=texture2D(colorTex,uv0).rgb;
   vec3 glow=vec3(0.);
+  vec3 eyePos=vec3((uv0*2.-1.)/projectionScale,-1.)*z;
   float occ=0.;
   for(int i=0;i<16;i++){
    float a=float(i)*2.4;
    vec2 v=vec2(cos(a),sin(a))*sqrt((float(i)+.5)/16.)*px;
    glow+=clamp(texture2D(colorTex,uv0+v*13.).rgb-1.04,0.,1.9);
-   float dz=z-dist(uv0+v*14.);
+   // Compare heights above the local horizontal plane, not distance from the eye.
+   vec2 sampleUV=uv0+v*14.;
+   vec3 sampleRay=vec3((sampleUV*2.-1.)/projectionScale,-1.);
+   float dz=dot(roadUp,sampleRay*dist(sampleUV)-eyePos);
    occ+=smoothstep(.09,.29,dz)*(1.-smoothstep(.32,1.3,dz));
    col+=texture2D(colorTex,uv0+v*(blur+.54)).rgb;
   }
   col=col/17.*(1.-occ*.059);
   col=puddle(col,1.-texture2D(colorTex,uv0).a,z);
   col+=glow*.022;
+  #endif
   col=mix(col*vec3(1.025,1.,.963),vec3(.021,.049,.079),.029);
   col*=.83-.61*dot(uv0-.5,uv0-.5);
   col=col*(2.51*col+.03)/(col*(2.43*col+.59)+.14);
@@ -593,6 +617,11 @@ post.add(new T.Mesh(new T.PlaneGeometry(2,2),new T.ShaderMaterial({uniforms,
 })))
 let yaw=2.35,pitch=.46,zoom=1,drag=null,run=false,night=false,travel=0,last=performance.now(),dirty=true
 function resize(){
+ const material=post.children[0].material
+ if(material.defines.PHONE_POST!==Number(phonePost.matches)){
+  material.defines.PHONE_POST=Number(phonePost.matches)
+  material.needsUpdate=true
+ }
  const w=innerWidth,h=innerHeight
  renderer.setPixelRatio(Math.min(devicePixelRatio,1.75,Math.sqrt(2900000/(w*h))))
  renderer.setSize(w,h);cam.aspect=w/h;cam.updateProjectionMatrix()
@@ -628,7 +657,7 @@ function draw(t){
   travel+=dt*(view.speed??10);offset.value=travel
   verge.position.z=(travel+20)%60-20
   nextStrip.position.z=verge.position.z+(verge.position.z>10?-60:60)
-  wheels.forEach(w=>w.rotation.x-=dt*(view.speed??10)*1.91)
+  wheels.forEach(w=>w.rotation.x-=dt*(view.wheelSpeed??view.speed??10)*1.91)
   if(!view.suspension)body.position.y=.013*sin(t*.026)
  }
  dustCloud.forEach((sprite,i)=>{

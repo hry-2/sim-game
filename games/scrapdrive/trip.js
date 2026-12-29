@@ -190,7 +190,7 @@ function alignment(o){
  const distance=Math.hypot(x,z)
  const ready=o.passed&&distance<=.35&&Math.abs(yaw)<.085&&Math.hypot(v,side)<.65
  const turn=x>0?'向右':'向左'
- const message=travel-o.s<hitchSpan-.35||!o.passed?'先开过拖车，车尾对准牵引杆':Math.abs(x)>.24?
+ const message=!o.passed?'从旁边开过拖车，再倒车对准':z<2.5&&(Math.abs(x)>.35||Math.abs(yaw)>=.085)?'先向前开远一点，回正再倒车':Math.abs(x)>.24?
   turn+'调整 '+Math.abs(x).toFixed(1)+' 米':z>.25?'倒车 '+z.toFixed(1)+' 米':z<-.25?'前进 '+(-z).toFixed(1)+' 米':touchUI.matches?'松开摇杆停稳':'松开方向，刹车停稳'
  return {ready,distance,message}
 }
@@ -274,7 +274,8 @@ function populate(){
  }
  while(barrier<travel+52){
   const d=random()<.5?-1:1
-  if(!reserved(barrier))wreck(d*(barrier===43?2.43:1.25+random()*1.38),barrier)
+  const x=d*(barrier===43?2.43:1.25+random()*1.38)
+  if((barrier<55||barrier>92)&&!reserved(barrier))wreck(x,barrier)
   barrier+=34+random()*19
  }
 }
@@ -293,15 +294,15 @@ for(const d of [-1,1]){
 // The slewing base stays fixed. Only the last boom section and its pulley extend.
 const smooth=x=>{x=clamp(x,0,1);return x*x*(3-2*x)}
 const vertical=new T.Vector3(0,1,0),forward=new T.Vector3(0,0,1)
-const glow=add(scene,new T.PointLight(0x47ffed,0,4))
-const current=group(scene)
+const glow=add(rig,new T.PointLight(0x47ffed,0,4))
+const current=group(rig)
 const strands=[-1,1].map(()=>Array.from({length:20},()=>{
  const m=mesh(current,tube,0,0,0,.017,1,.017,flux)
  m.castShadow=m.receiveShadow=false
  return m
 }))
 const sparks=Array.from({length:52},()=>{
- const m=mesh(scene,cube,0,0,0,.025,.025,.095,lit)
+ const m=mesh(rig,cube,0,0,0,.025,.025,.095,lit)
  m.visible=m.castShadow=m.receiveShadow=false
  return {m,vel:new T.Vector3(),life:0}
 })
@@ -322,7 +323,7 @@ function electricity(on,b,t){
  if(!on)return
  glow.position.copy(b.position)
  for(let i=0;i<2;i++){
-  const origin=magnet.localToWorld(new T.Vector3(2.42,1.8,.967+.786*i))
+  const origin=rig.worldToLocal(magnet.localToWorld(new T.Vector3(2.42,1.8,.967+.786*i)))
   const prev=origin.clone(),next=origin.clone()
   strands[i].forEach((m,j)=>{
    const f=(j+1)/20,w=sin(f*PI)
@@ -433,7 +434,7 @@ function pickup(){
  if(near.k===5&&!alignment(near).ready)return
  v=side=0
  if(near.k===5){
-  guides.visible=false;docking=null;rig.rotation.y=0
+  guides.visible=false;docking=null;resetSteering()
   levels[5]=1;near.p.removeFromParent();roadside.splice(roadside.indexOf(near),1);near=null
   refresh();say('挂接成功 · 货位 +6，升级六轮底盘');return
  }
@@ -441,6 +442,7 @@ function pickup(){
  const {p,k}=near
  const index=roadside.indexOf(near)
  if(index>=0)roadside.splice(index,1)
+ rig.attach(p)
  p.scale.setScalar(1);const a=p.position
  const b=solid(mass[k]??4,a.x,a.y,a.z,...(p.userData.size??[[.51,.26,.45],[.59,.22,.59],[.68,.56,.57],[.43,.5,.8],[.68,.21,.53]][k]))
  b.angularDamping=.6;b.quaternion.copy(p.quaternion)
@@ -451,7 +453,7 @@ function pickup(){
  job={level:near.level||1,p,k,b,t:0,start,origin:a.clone(),delay,slot:bag.length%4,lift,magnetic:!!levels[0],
   angle:angle>PI/2?angle-2*PI:angle,radius:Math.hypot(start.x-boom.position.x,start.z-boom.position.z),
   drop:delay+(lift?3.05:1.71),ready:delay+(lift?3.79:2.02)}
- rig.rotation.y=chassis.rotation.x=chassis.rotation.z=0
+ turnWheels(0);chassis.rotation.x=chassis.rotation.z=0
  spray(a,12)
  near=null
 }
@@ -561,7 +563,7 @@ $('undo').onclick=()=>{
  selected=state.selected;metal=state.metal;shelves=state.shelves
  for(const o of state.bag){
   bag.push(o)
-  if(o.b){scene.add(o.p);world.addBody(o.b)}
+  if(o.b){rig.add(o.p);world.addBody(o.b)}
   else stow(o)
  }
  updated('已撤销上一步')
@@ -669,6 +671,42 @@ drivePad.onpointerup=drivePad.onpointercancel=drivePad.onlostpointercapture=e=>{
 }
 addEventListener('resize',releaseDrive)
 document.addEventListener('visibilitychange',()=>{if(document.hidden){keys.clear();clearPressed()}})
+// The rig origin lies between the axles. Positive heading points right (-Z forward).
+const frontWheels=wheels.slice(0,6).filter(w=>w.position.z<0)
+const rearAxle=Math.max(...wheels.slice(0,6).map(w=>w.position.z))
+const wheelbase=rearAxle-frontWheels[0].position.z
+for(const wheel of frontWheels)wheel.rotation.order='YXZ'
+let steerAngle=0
+function turnWheels(angle){
+ steerAngle=angle
+ const curvature=Math.tan(angle)/wheelbase
+ // Both front tyres turn about the same point on the rear axle line.
+ for(const wheel of frontWheels){
+  wheel.rotation.y=-Math.atan2(wheelbase*curvature,1-wheel.position.x*curvature)
+ }
+ return curvature
+}
+function resetSteering(){
+ turnWheels(0)
+ rig.rotation.y=towPivot.rotation.y=0
+}
+function driveArc(input,dt){
+ const heading=-rig.rotation.y,speed=Math.abs(v),direction=v<0?-1:1
+ const lock=.61/(1+.005*speed*speed)
+ // On this narrow highway assist with unwinding the wheel as the stick centres.
+ const headingLimit=.56/(1+.003*speed*speed)
+ const desired=direction*input*headingLimit
+ const unwind=direction>0&&Math.abs(desired)<Math.abs(heading)
+ const gain=unwind?1.38:2.7
+ const target=speed<.05?input*lock:clamp(direction*(desired-heading)*gain,-lock,lock)
+ const curvature=turnWheels(steerAngle+(target-steerAngle)*(1-Math.exp(-dt*14)))
+ const distance=v*dt,delta=distance*curvature
+ const mid=heading+delta*.5,nextHeading=heading+delta
+ const arc=distance*(1-delta*delta/24)
+ const dx=arc*sin(mid)+rearAxle*(sin(nextHeading)-sin(heading))
+ const ds=arc*cos(mid)+rearAxle*(cos(nextHeading)-cos(heading))
+ return {dx,ds,nextHeading}
+}
 function controls(dt){
  const old=v,sx=side
  const steering=(Number(keys.has('d'))-Number(keys.has('a')))||driveStick.x
@@ -678,7 +716,7 @@ function controls(dt){
  const max=(10+levels[2]*3)*(livingRoom.has(1)?1.15:1)*(expedition.boost?1.25:1)*(journey?.boost?1.38:1)*(rough&&!(journey&&levels[1]>=2) ? .48+.16*levels[1] : 1)
  const trailer=roadside.find(o=>o.k===5)
  const gap=trailer?travel-trailer.s:Infinity
- const backing=trailer&&trailer.passed&&gap>4.25&&gap<11
+ const backing=trailer&&trailer.passed&&gap>4.25&&gap<8
  if(!job){
   v=throttle&&!brake?clamp(v+throttle*(throttle*v<0?17:(5+levels[2])*(livingRoom.has(9)?1.25:1))*dt,-4,max):Math.sign(v)*Math.max(0,Math.abs(v)-(autoBrake?36:brake?23:6)*dt)
   // Partial stick tilt sets a low cruising speed for precise hitch alignment.
@@ -688,24 +726,31 @@ function controls(dt){
   }
   if(backing&&v<0)v=Math.max(v,-1.55)
   if(travel+v*dt<0)v=0
-  side+=(steering*((backing||gap>=-6&&gap<=-4.499)&&Math.abs(v)<2?1.78:Math.min(5,Math.abs(v)*.92))-side)*Math.min(1,dt*8)
-  pos=clamp(pos+side*dt,-4.47,4.47)
  }
+ const arc=driveArc(job?0:steering,dt)
+ const origin=pos,heading=-rig.rotation.y
+ pos=clamp(pos+arc.dx,-4.47,4.47)
  if(trailer){
   if(gap>hitchSpan+.36)trailer.passed=true
   const lateral=Math.abs(trailer.x-pos)
-  if(v<0&&gap>=hitchSpan-.001&&gap+v*dt<hitchSpan&&lateral<2.16){
-   v=Math.min(0,(hitchSpan-gap)/dt)
+  const stop=hitchSpan+rearPin*(cos(arc.nextHeading)-1)
+  if(arc.ds<0&&gap>=stop-.001&&gap+arc.ds<stop&&lateral<2.16){
+   const fraction=(stop-gap)/arc.ds
+   pos=origin+(pos-origin)*clamp(fraction,0,1)
+   arc.nextHeading=heading+(arc.nextHeading-heading)*clamp(fraction,0,1)
+   arc.ds=Math.min(0,stop-gap);v=arc.ds/dt
   }
-  if(v>0&&gap<=-4.499&&gap+v*dt>-4.5&&lateral<2.16)v=Math.max(0,(-4.5-gap)/dt)
-  if(gap>-4.499&&gap<hitchSpan-.001&&lateral<2.16){
-   pos=trailer.x-Math.sign(trailer.x)*2.16;side=0
+  if(arc.ds>0&&gap<=-4.499&&gap+arc.ds>-4.5&&lateral<2.16){
+   arc.ds=Math.max(0,-4.5-gap);v=arc.ds/dt
+  }
+  if(gap>-4.499&&gap<stop-.001&&lateral<2.16){
+   pos=trailer.x-Math.sign(trailer.x)*2.16
   }
  }
  // Rusted donor car beside the starting position.
  if(pos< -1.66){
   if(travel<6.24)pos=-1.66
-  else if(travel+v*dt<6.24)v=0
+  else if(travel+arc.ds<6.24)v=0
  }
  for(const w of obstacles){
   const gap=w.s-travel
@@ -716,12 +761,25 @@ function controls(dt){
    v=-Math.sign(v)*3.8;side=0;springV=.85;say('废车挡路 · 转向绕开或加装钢板')
   }
  }
+ if(!v||Math.sign(v)!==Math.sign(arc.ds)){
+  pos=origin;arc.ds=v*dt;arc.nextHeading=heading
+ }
+ const nextHeading=arc.nextHeading
+ rig.rotation.y=-nextHeading
+ side=(pos-origin)/dt
+ // The drawbar turns at the rear pin, following its displacement rather than the steering input.
+ if(wagon.visible){
+  const pinX=pos-origin-rearPin*(sin(nextHeading)-sin(heading))
+  const pinS=arc.ds-rearPin*(cos(nextHeading)-cos(heading))
+  const trailerHeading=heading-towPivot.rotation.y
+  const follow=Math.atan2(pinX+drawbar*sin(trailerHeading),pinS+drawbar*cos(trailerHeading))
+  towPivot.rotation.y=clamp(nextHeading-follow,-.54,.54)
+ }
  const acc=(v-old)/dt,lat=(side-sx)/dt
  const bump=sin(travel*3.6)*(rough?.093:.017)*Math.min(1,Math.abs(v)/4)
  springV+=((bump-bounce)*128-13*springV)*dt;bounce+=springV*dt
  chassis.position.y=bounce;chassis.rotation.z=clamp(-lat*.003,-.075,.075);chassis.rotation.x=clamp(acc*.003,-.055,.055)
- rig.rotation.y=-side*.045;towPivot.rotation.y=side*.08
- view.speed=v;run=Math.abs(v)>.001
+ view.speed=arc.ds/dt;view.wheelSpeed=v;run=Math.abs(v)>.001
  for(const p of [ground,verge,nextStrip])p.position.x=-pos
  return [acc,lat]
 }
@@ -751,7 +809,7 @@ function updateWorld(dt){
  }
  const offer=journey?.stationTarget()
  if(offer&&offer.d<best){near=offer;best=offer.d}
- const tow=roadside.find(o=>o.k===5&&travel-o.s>=-6&&travel-o.s<11)
+ const tow=roadside.find(o=>o.k===5&&travel-o.s>=-6&&travel-o.s<19)
  if(tow){near=tow;guideTrailer(tow);best=docking.distance}
  const tag=$('focus')
  tag.hidden=!near||!!job||best>13
