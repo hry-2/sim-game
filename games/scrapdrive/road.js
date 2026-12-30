@@ -746,13 +746,46 @@ $('light').onclick=()=>{
  sun.color.setHex(night?0xf6faff:0xffe0b2);sun.intensity=night?2.85:3.92;dirty=true
 }
 }
-cv.onpointerdown=e=>{cv.setPointerCapture(e.pointerId);drag=[e.clientX,e.clientY,yaw,pitch]}
+// Only contacts that started on the scene participate. The sticks own theirs.
+const cameraContacts=new Map()
+let pinch=null
+function fingerSpan(){
+ const [a,b]=cameraContacts.values()
+ return Math.max(8,Math.hypot(a.x-b.x,a.y-b.y))
+}
+function cameraZoom(value){
+ zoom=T.MathUtils.clamp(value,.63,2.1)
+ dirty=true
+}
+cv.onpointerdown=e=>{
+ cv.setPointerCapture(e.pointerId)
+ cameraContacts.set(e.pointerId,{x:e.clientX,y:e.clientY})
+ if(cameraContacts.size===1)drag=[e.clientX,e.clientY,yaw,pitch]
+ else{
+  drag=null
+  pinch={span:fingerSpan(),zoom}
+ }
+}
 cv.onpointermove=e=>{
+ const contact=cameraContacts.get(e.pointerId)
+ if(!contact)return
+ contact.x=e.clientX;contact.y=e.clientY
+ if(pinch){
+  if(cameraContacts.size===2)cameraZoom(pinch.zoom*pinch.span/fingerSpan())
+  return
+ }
  if(!drag)return
  yaw=drag[2]-(e.clientX-drag[0])*.009;pitch=T.MathUtils.clamp(drag[3]+(e.clientY-drag[1])*.006,.24,1.45);dirty=true
 }
-cv.onlostpointercapture=()=>drag=null
-cv.onwheel=e=>{zoom=T.MathUtils.clamp(zoom*Math.exp(e.deltaY*.001),.63,2.1);dirty=true}
+cv.onpointerup=cv.onpointercancel=cv.onlostpointercapture=e=>{
+ if(!cameraContacts.delete(e.pointerId))return
+ drag=null
+ // A remaining finger is inert until lifted or paired again.
+ if(!cameraContacts.size)pinch=null
+ else if(cameraContacts.size===2)pinch={span:fingerSpan(),zoom}
+}
+addEventListener('blur',()=>{cameraContacts.clear();drag=pinch=null})
+cv.onwheel=e=>cameraZoom(zoom*Math.exp(e.deltaY*.001))
 function draw(t){
  const dt=Math.min(.08,(t-last)*.001);last=t
  requestAnimationFrame(draw)

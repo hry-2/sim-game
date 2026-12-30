@@ -34,7 +34,7 @@ const spaceHint=k=>types[k]+'占 '+partSlots(k)+' 格，还差 '+Math.max(0,part
 const marketSlots=()=>journey?(journey.market.state.taken.includes('fridge')&&!journey.market.state.devices?.fridge?.scrapped?partSlots(3):0)+(journey.market.state.devices?.motor?.aboard?partSlots(2):0)+Number(journey.market.state.folded):0
 const cap=()=>4+(journey?.missions?.effects.slots??0)+2*(levels[3]+shelves)+6*levels[5]
 const say=(s,t=2.4)=>{message=s;timer=t}
-const modal=()=>$('cargoChoice').open||!!$('appraisal')?.open||!!$("devicePanel")?.open||!!$('supplyPack')?.open||!!$('nightCamp')?.open||$('shop').open||$('end').open||!!journey?.active()
+const modal=()=>window.marketRaid?.busy()||$('cargoChoice').open||!!$('appraisal')?.open||!!$("devicePanel")?.open||!!$('supplyPack')?.open||!!$('nightCamp')?.open||$('shop').open||$('end').open||!!journey?.active()
 const stash=group(chassis),motor=group(chassis),fridge=group(chassis),wagon=group(rig,0,0,4.8)
 const models=[],hoops=new Map()
 function model(k){
@@ -732,7 +732,7 @@ function cargoChoice(item){
  const part=item.stored||{k,l:item.level||1}
  const scrap=$('scrapLoose')
  $('cargoShortage').textContent=spaceHint(k)
- $('cargoAdvice').textContent=(item.stored?partQuality(part)+' · '+part.l+' 级暂存件。':'')+'已用 '+totalLoad()+' / '+cap()+' 格。改装里可安装、合成或把备件放到路边。'
+ $('cargoAdvice').textContent=(item.stored?partQuality(part)+' · '+part.l+' 级暂存件。':'')+'已用 '+totalLoad()+'/'+cap()+' 格。改装里可安装、合成或把备件放到路边。'
  scrap.hidden=!roadside.includes(item)||!!item.donor
  const gain=salvageValue(part)
  scrap.textContent='现场拆解 +'+gain+' 材料'
@@ -1001,7 +1001,7 @@ function actions(){
  const o=bag[selected],match=pairFor(o)
  $('undo').hidden=!historyStack.length
  const free=roomLeft()
- $('summary').textContent=totalLoad()+' / '+cap()+' 格 · '+(free<0?'超出 '+(-free):'空余 '+free)+' 格 · 材料 '+metal
+ $('summary').textContent=totalLoad()+'/'+cap()+' 格 · '+(free<0?'超出 '+(-free):'空余 '+free)+' 格 · 材料 '+metal
  $('summary').classList.toggle('overload',free<0)
  $('gearLoad').hidden=!marketSlots()&&!workshop.reserved
  $('gearLoad').textContent=[marketSlots()?'随车设备 '+marketSlots()+' 格':'',workshop.reserved?'轮胎生产预留 1 格':''].filter(Boolean).join(' · ')
@@ -1499,9 +1499,9 @@ function aimCamera(){yaw=.12;pitch=.91;zoom=1;dirty=true}
 $('resetCam').onclick=aimCamera
 $('auto').onclick=()=>{autoCollect=!autoCollect;say(autoCollect?'靠近废品自动停车':'手动拾取已开启')}
 let startTap
-cv.addEventListener('pointerdown',e=>{startTap=[e.clientX,e.clientY]})
+cv.addEventListener('pointerdown',e=>{startTap=cameraContacts.size===1?[e.clientX,e.clientY,e.pointerId]:null})
 cv.addEventListener('pointerup',e=>{
- if(livingRoom.open||expedition.active||!startTap||!near||job||Math.hypot(e.clientX-startTap[0],e.clientY-startTap[1])>8)return
+ if(livingRoom.open||expedition.active||!startTap||startTap[2]!==e.pointerId||!near||job||Math.hypot(e.clientX-startTap[0],e.clientY-startTap[1])>8)return
  const q=near.p.position.clone().project(cam)
  if(Math.hypot((q.x+1)*innerWidth*.5-e.clientX,(1-q.y)*innerHeight*.5-e.clientY)<54)pickup()
 })
@@ -1516,7 +1516,7 @@ function hud(){
  const full=roomLeft()<=0
  setHudText('goal',wagon.visible?'拖车已挂接，前往营地':levels[0]?'在 64 米处挂接拖车':magnetInBag?'打开改装，安装电磁铁':travel>10?'沿路收集零件，前往营地':'靠近路边的电磁铁')
  if(!docking&&!wagon.visible&&travel>74)setHudText('goal','已驶过拖车，可倒车返回')
- setHudText('load',totalLoad()+' / '+cap());setHudText('metal',String(metal))
+ setHudText('load',totalLoad()+'/'+cap());setHudText('metal',String(metal))
  $('load').style.color=full?'#ffba5b':''
  $('garage').classList.toggle('hot',!job&&(magnetInBag||full))
  $('auto').hidden=!levels[0];setHudText('auto',autoCollect?'磁吸 · 开':'磁吸 · 关')
@@ -1554,6 +1554,7 @@ view.simulate=dt=>{
  if(livingRoom.open){livingRoom.tick(dt);return}
  if(shop.open){run=false;garageTick(dt);return}
  if(modal()||dt<=0){run=false;return}
+ window.marketRaid?.align()
  journey?.update(dt)
  workshop.update(dt)
  $('factoryBtn').hidden=!workshop.attached||(expedition.active&&!expedition.atFactory)
@@ -1562,6 +1563,7 @@ view.simulate=dt=>{
  const [a,l]=expedition.active?[0,0]:controls(dt)
  if(!expedition.active)updateWorld(dt)
  expedition.tick(dt)
+ window.marketRaid?.tick(dt)
  remainder+=dt
  while(remainder>=1/120){physics(1/120,a,l);remainder-=1/120}
  stepSparks(dt)
@@ -1573,7 +1575,8 @@ view.simulate=dt=>{
 view.frame=()=>{
  const normal=Math.max(workshop.attached||docking?.factory?33:wagon.visible||docking?26:19,13.5/cam.aspect)
  const wide=T.MathUtils.lerp(normal,Math.max(normal,36,24/cam.aspect),fork?.overview()||0)
- return T.MathUtils.lerp(wide,Math.max(8.5+expedition.houseBlend*5.6,(6.1+expedition.houseBlend*3.2)/cam.aspect),expedition.blend)
+ const walkingWidth=(innerWidth<=390?7.2:6.1)+expedition.houseBlend*3.2
+ return T.MathUtils.lerp(wide,Math.max(8.5+expedition.houseBlend*5.6,walkingWidth/cam.aspect),expedition.blend)
 }
 view.target=()=>{
  if(shop.open)return [0,1.42,-.12]

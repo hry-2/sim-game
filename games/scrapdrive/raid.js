@@ -1,64 +1,60 @@
-// Standalone encounter. Coordinates are relative to the market entrance.
-if(journey&&tripSave.outing&&tripSave.convoy)window.marketRaid=(()=>{
- travel=352;pos=1.4;autoCollect=false
- offset.value=travel
- verge.position.z=(travel+20)%60-20
- nextStrip.position.z=verge.position.z+(verge.position.z>10?-60:60)
- journey.update(0);updateWorld(0);expedition.tick(0)
- const shop=journey.market.cottage,data=shop.site.state,root=group(scene)
- const road=makeRaidRoad()
- travel=road.stops[0].s-18;offset.value=travel
- verge.position.z=(travel+20)%60-20
- nextStrip.position.z=verge.position.z+(verge.position.z>10?-60:60)
- function align(){root.position.set(5.72-pos,0,travel-road.market.s+1.45)}
- align();journey.update(0);updateWorld(0);expedition.tick(0)
- let aboard=false,guard=0,bonus=0,tempo=1
- const earned=new Set()
- const node=id=>shop.nodes.find(n=>n.id===id)
- const fridge=node('fridge'),actor=expedition.actor
+// Combat shares the journey's road, clock, vehicle, interactions and checkpoint.
+if(journey)window.marketRaid=(()=>{
+ const root=group(scene),actor=expedition.actor
+ const trade=createRaidTrade(),state=trade.state
  const crowd=[],sphere=new T.SphereGeometry(1,12,9)
  const redEye=new T.MeshBasicMaterial({color:0xff4328})
- const trade=createRaidTrade()
- let started=false,hp=100,hull=trade.state.hull,kills=0,loaded=false,alarm=false,ended=false,clock=0
- let swing=0,weapon,immune=0,hit=false,target,entering=false,note='',notice=0
- document.title='废土车队 · 外出搜刮'
+ let clock=0,swing=0,weapon,immune=0,hit=false,target,entering=false,note='',notice=0
+ const has=k=>state.upgrades.includes(k)
  const css=document.createElement('style')
  css.textContent=`
- #hud :is(#destination,#missionBtn,#mapBtn,#garage,#turbo,#auto,#houseBtn,#factoryBtn,#resetCam,#salvageMark,#homeGuide,#dayDial,#focus,#tripStats,#hint,#goal,#load,#metal,#dist,#gear,#speed,#progress),body :is(#dayDial,#deviceEntry,#packBtn){display:none!important}
- #hud>header,#hud .dial,#hud #packButton{display:none!important}
- #hud #exitTruck,#hud #parkCart{position:fixed;left:auto;top:auto;right:18px;bottom:max(42px,env(safe-area-inset-bottom));min-width:100px;min-height:52px;pointer-events:auto;font-size:15px}
- #hud #parkCart{bottom:calc(112px + env(safe-area-inset-bottom));background:#953d29}
- #hud.walking #exitTruck{bottom:calc(112px + env(safe-area-inset-bottom))}
- #raidPanel{position:fixed;left:50%;transform:translateX(-50%);top:max(10px,env(safe-area-inset-top));width:min(360px,92vw);padding:10px 14px;box-sizing:border-box;color:#ffe8bb;background:linear-gradient(145deg,#243f3bf5,#112828ed);border:1px solid #d2a85e;border-radius:12px;box-shadow:0 3px 0 #1118;pointer-events:none;z-index:21;font:bold 14px/1.5 system-ui}
- #raidPanel .raidTitle{display:flex;justify-content:space-between;color:#ffce77}
- #raidPanel small{color:#afe3ce;font-size:12px}
- #raidPanel meter{height:12px;width:23%;margin:0 5px}
- #raidPanel .hurt{color:#ff977f}
- #raidEnd{background:#18332f;color:#ffe7b4;border:2px solid #dbaa5e;border-radius:16px;padding:24px;text-align:center}
- #raidEnd::backdrop{background:#081a1dc9}
- #raidEnd button{background:#f8bc55;color:#182926;border:none;padding:12px 28px;border-radius:8px;font-weight:900}
- #raidFlash{position:fixed;inset:0;box-shadow:inset 0 0 60px #ff3415;z-index:19;pointer-events:none}
- @media(orientation:landscape) and (max-height:540px){#raidPanel{left:12px;transform:none;width:255px;font-size:12px;padding:7px 10px}#raidPanel small{font-size:11px}}
+ #roadFight{position:fixed;top:calc(max(12px,env(safe-area-inset-top)) + 140px);left:calc(max(12px,env(safe-area-inset-left)) + 94px);display:flex;gap:5px;z-index:14}
+ #roadFight button{font:bold 12px system-ui;padding:6px 9px;min-height:36px;background:#19322fee;color:#ffe6ad;border-radius:7px}
+ @media(orientation:portrait){#dayDial:not(.indoors),#roadFight{top:calc(max(12px,env(safe-area-inset-top)) + 162px)}}
+ @media(max-width:380px){#roadFight button{padding-inline:5px;font-size:11px}#roadFight{gap:3px}}
+ #roadFight .gold{background:#f6bd57;color:#1d302a}
+ #raidFlash{position:fixed;inset:0;box-shadow:inset 0 0 60px #ff3415;pointer-events:none;z-index:19;opacity:0}
+ #roadNote{position:fixed;top:calc(max(12px,env(safe-area-inset-top)) + 204px);left:50%;transform:translateX(-50%);background:#122623ec;color:#ffdc97;font:700 13px system-ui;white-space:nowrap;border-radius:6px;padding:6px 10px;pointer-events:none}
+ @media(orientation:landscape) and (max-height:500px){#roadFight{top:8px;left:50%;transform:translateX(-50%)}#roadNote{top:49px}}
  `
- $('hud').append($('exitTruck'))
  document.head.append(css)
- document.body.insertAdjacentHTML('beforeend','<section id="raidPanel"><div class="raidTitle"><b>荒野商路</b><span id="raidCount"></span></div><div>生命 <meter id="lifeBar" max="100" low="35" optimum="100"></meter><b id="lifeVal"></b>　车况 <meter id="carBar" max="100" low="35" optimum="100"></meter><b id="carVal"></b></div><small id="raidTip"></small></section><div id="raidFlash"></div><dialog id="raidEnd"><h2></h2><p></p><button>再试一次</button></dialog>')
- const end=$('raidEnd')
- end.oncancel=e=>e.preventDefault()
- end.querySelector('button').onclick=()=>{end.close();trade.show(loot)}
- function finish(win,withFridge=aboard){
-  if(ended)return
-  trade.settle(loot,win,withFridge,hull)
-  if(rumble)rumble.gain.setTargetAtTime(0,audio.currentTime,.04)
-  ended=true;v=0;run=false;expedition.stopInput()
-  end.querySelector('h2').textContent=win?'成功撤离':hp<=0?'被尸群围住了':'车辆抛锚'
-  end.querySelector('p').textContent='击倒 '+kills+' 只 · 生命 '+hp+' · 车况 '+hull
-  end.querySelector('p').insertAdjacentHTML('afterend',loot.results(win,withFridge))
-  end.querySelector('button').textContent='去交易站'
-  end.showModal()
+ $('hud').insertAdjacentHTML('beforeend','<div id="raidFlash"></div><div id="roadFight"><button id="raidBag">背包</button><button class="gold" hidden id="roadShop">交易</button><button class="gold" hidden id="roadPerk">强化</button></div><span hidden id="roadNote"></span>')
+ function tell(text){note=text;notice=2.2}
+ function reset(){
+  if(weapon){weapon.removeFromParent();weapon=null}
+  swing=hitPause=0
  }
- function tell(text){note=text;notice=2}
- // Keep worn metal on the truck, not on skin or cloth.
+ const loot=createRaidLoot({health:()=>state.hp,heal:n=>state.hp=Math.min(100,state.hp+n),reset},state)
+ const safeStops=[journey.fuelStop,...journey.stations,{s:journey.routeEnd-6}]
+ const station=()=>safeStops.find(site=>Math.abs(site.s-travel)<8)
+ function pause(){
+  if(job||modal()||livingRoom.open||!expedition.stable)return false
+  v=side=view.speed=0;run=false;keys.clear();clearPressed();expedition.stopInput()
+  return true
+ }
+ $('raidBag').onclick=()=>{if(pause())loot.show(null)}
+ $('roadShop').onclick=()=>{
+  const site=station()
+  if(site&&pause()){reset();trade.show(loot,site.s)}
+ }
+ const patrols=[[-1.6,11],[2.2,18],[.2,45],[4.1,49],[7.6,50],[3.4,357],[.4,360],[4.2,362]]
+ let seed=journey.number
+ const random=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296)
+ for(let at=71;at<815;at+=14+Math.floor(random()*15)){
+  if(safeStops.some(site=>Math.abs(site.s-at)<12)||Math.abs(at-360)<10||at>207&&at<265)continue
+  patrols.push([random()*6-3,at])
+  if(random()<.43)patrols.push([3.9,at+2])
+ }
+ for(const h of journey.houses.slice(1))patrols.push([4.25,h.s])
+ const defeated=new Set(state.dead)
+ function align(){
+  root.position.set(-pos,0,travel)
+  for(const [id,[x,s]] of patrols.entries()){
+   if(Math.abs(travel-s)>30||defeated.has(id)||crowd.some(e=>e.id===id))continue
+   spawn(x,-s,[0xad4629,0x46706d,0xa17a39][id%3])
+   crowd.at(-1).id=id
+  }
+ }
  const fabric=new Map()
  function dress(part){
   if(!part.isMesh||!part.material.map||part.material.transparent)return
@@ -147,19 +143,11 @@ if(journey&&tripSave.outing&&tripSave.convoy)window.marketRaid=(()=>{
   const fill=box(bar,0,.008,.036,.7,.066,.018,redEye)
   crowd.push({homeX:x,homeZ:z,g,pivot,shade,body,head,feet,arms,knees,elbows,ring,bar,fill,x,z,hp:2,wait:0,wind:0,stun:0,fall:0,phase:crowd.length*2})
  }
- for(const site of road.stops){
-  const points=[[-1.22,1.67],[2.65,-.63],[-1.6,-1.92],[-3.95,-.54],[2.81,1.67],[-4.25,3.1],[-2.8,3.6]]
-  for(const [i,[x,z]] of points.slice(0,site.count).entries()){
-   spawn(x,z+road.market.s-site.s,[0xad4629,0x46706d,0xa17a39][i%3])
-  }
- }
- const cargo=fridge.obj.clone()
- scene.add(cargo);cargo.scale.setScalar(.54);cargo.visible=false
  const drops=new Set()
  const glint=new T.OctahedronGeometry(.115)
- function scatter(enemy,speed){
+ function scatter(enemy,speed,saved){
   const roll=Math.random()
-  const key=roll<.38?'wire':roll<.68?'can':roll<.85?'meds':roll<.96?'lens':'board'
+  const key=saved?.key||(roll<.38?'wire':roll<.68?'can':roll<.85?'meds':roll<.96?'lens':'board')
   const obj=group(root,enemy.x,1,enemy.z),parcel=group(obj)
   const color={wire:0xb86435,can:0xbe5339,meds:0xd34329,lens:0x338da3,board:0x39815d}[key]
   box(parcel,0,0,0,.57,.38,.42,color)
@@ -174,8 +162,11 @@ if(journey&&tripSave.outing&&tripSave.convoy)window.marketRaid=(()=>{
   const gem=mesh(obj,glint,0,.68,0,1,1.55,1,amberLamp)
   const sign=enemy.x+root.position.x>0?1:-1
   const x=enemy.x+(speed?sign*1.64:.38*sign),z=enemy.z+(speed?-Math.sign(v)*1.68:.2)
-  const valid=!road.active().blocked(x+root.position.x,z+root.position.z)&&clear(enemy.x,enemy.z,x,z)
+  const valid=!expedition.blocked(x+root.position.x,z+root.position.z)&&clear(enemy.x,enemy.z,x,z)
   const item={key,obj,parcel,gem,t:0,x:valid?x:enemy.x,z:valid?z:enemy.z,from:obj.position.clone(),sign}
+  item.record=saved||{key,x:item.x,z:item.z}
+  if(saved){item.x=saved.x;item.z=saved.z;item.t=1}
+  else state.drops.push(item.record)
   drops.add(item)
   if(speed)collect(item,true)
  }
@@ -183,13 +174,14 @@ if(journey&&tripSave.outing&&tripSave.convoy)window.marketRaid=(()=>{
   if(!drops.has(item)||item.flight)return
   const [name,size,price]=loot.catalog[item.key]
   if(!loot.receive(item.key,driving)){
-   if(!item.warned||!driving)tell(driving?'车斗已满 · 下车捡':'背包已满')
+   if(!item.warned||!driving)tell(driving?'货箱已满 · 下车捡':'背包已满')
    item.warned=true
    return
   }
+  state.drops.splice(state.drops.indexOf(item.record),1)
   item.flight={t:0,from:item.obj.position.clone(),driving}
   item.gem.visible=false
-  tell((driving?'车斗':'背包')+' + '+name+' · ¥'+price)
+  tell((driving?'货箱':'背包')+' + '+name+' · ¥'+price)
  }
  function updateDrops(dt,onFoot){
   for(const item of drops){
@@ -219,61 +211,25 @@ if(journey&&tripSave.outing&&tripSave.convoy)window.marketRaid=(()=>{
  }
  function groundItem(a){
   let best=null,range=1.6
-  const local=road.active().root.position
+  const local=root.position
   for(const item of drops){
    if(item.flight||item.t<.55)continue
    const x=item.x+root.position.x,z=item.z+root.position.z
    const d=Math.hypot(x-a.x,z-a.z)
    if(d<range&&clear(a.x-root.position.x,a.z-root.position.z,item.x,item.z)){
-    best={market:true,raid:true,kind:'search',id:'ground',item,x:x-local.x,z:z-local.z,label:'捡'+loot.catalog[item.key][0]}
+    best={origin:local,raid:true,kind:'search',id:'ground',item,x:x-local.x,z:z-local.z,label:'捡'+loot.catalog[item.key][0]}
     range=d
    }
   }
   return best
  }
- function choose(a){
-  const x=a.x-root.position.x,z=a.z-root.position.z
-  if(loaded)return Math.hypot(a.x-1.8,a.z-1.6)<1.72?{raid:true,market:true,id:'load',kind:'search',label:'装入车斗',x:-root.position.x,z:1.6-root.position.z}:null
-  const site=road.nearest()
-  if(site!==road.market){
-   const local=site.cottage
-   for(const n of local.nodes){
-    if(a.x>local.root.position.x+.1&&Math.hypot(a.x-local.root.position.x-n.x,a.z-local.root.position.z-n.z)<1.85)return n
-   }
-   const near=loot.choose(a,false,clear)
-   return near?.id==='leave'?near:groundItem(a)
-  }
-  return loot.choose(a,alarm,clear)||groundItem(a)
- }
  function complete(n){
-  if(n.id==='ground'){collect(n.item,false);return}
-  if(n.id==='leave'){loot.stash();return}
-  if(n.id==='load'){data.load=[];data.taken.push('fridge');marketDevice('fridge').aboard=true;cargo.visible=loaded=alarm=false;aboard=true;loot.resetGuide();tell('冰箱已装车 · 上车继续开');return}
-  if(n.id!=='fridge'){loot.search(n);return}
-  loaded=true
-  if(!data.load.includes("fridge"))data.load.push("fridge")
-  if(!alarm){
-   alarm=true;spawn(-2.95,-2.15,0xb34b30);spawn(-2.6,2.72,0x477373)
-   tell('警报响了！放下冰箱才能还击')
-  }
- }
- function drop(){
-  if(!loaded||$('parkCart').hidden)return
-  loaded=false;cargo.visible=false;grace=.38
-  fridge.x=actor.x-root.position.x;fridge.z=actor.z-root.position.z
-  for(const angle of [expedition.facing+PI,expedition.facing+PI/2,expedition.facing-PI/2]){
-   const dx=.68*sin(angle),dz=.68*cos(angle)
-   if(!road.active().blocked(actor.x+dx,actor.z+dz)&&Math.abs(actor.x+dx)>1.55){
-    fridge.x+=dx;fridge.z+=dz;break
-   }
-  }
-  fridge.obj.position.set(fridge.x,0,fridge.z);fridge.obj.scale.setScalar(.54)
-  fridge.gem.position.set(fridge.x,1.4,fridge.z)
-  tell('已放下 · 清理追兵后再抱起')
+  if(n.id==='ground')collect(n.item,false)
+  else loot.show(n.id)
  }
  function clear(x,z,X,Z){
   const n=Math.ceil(Math.hypot(x-X,z-Z)/.21)
-  for(let i=1;i<n;i++)if(road.active().blocked(root.position.x+x+(X-x)*i/n,root.position.z+z+(Z-z)*i/n))return false
+  for(let i=1;i<n;i++)if(expedition.blocked(root.position.x+x+(X-x)*i/n,root.position.z+z+(Z-z)*i/n))return false
   return true
  }
  // Short synthesized contact sounds, unlocked by a game input.
@@ -281,7 +237,7 @@ if(journey&&tripSave.outing&&tripSave.convoy)window.marketRaid=(()=>{
  function unlock(){
   if(!audio){
    const Context=window.AudioContext||window.webkitAudioContext
-   if(!Context||ended)return
+   if(!Context)return
    audio=new Context()
    engine=audio.createOscillator();engine.type='triangle'
    rumble=audio.createGain();rumble.gain.value=0
@@ -319,7 +275,7 @@ if(journey&&tripSave.outing&&tripSave.convoy)window.marketRaid=(()=>{
    e.wait=.46
   }
   if(!e.hp){
-   kills++
+   defeated.add(e.id);state.dead.push(e.id)
    scatter(e,speed)
    const lateral=(e.x+root.position.x)*cos(rig.rotation.y)-(e.z+root.position.z)*sin(rig.rotation.y)
    const angle=speed?rig.rotation.y+(v>0?PI:0)-Math.sign(v)*clamp(lateral*.53,-.68,.68):attackAngle
@@ -329,7 +285,7 @@ if(journey&&tripSave.outing&&tripSave.convoy)window.marketRaid=(()=>{
    collapse(e,speed,angle)
   }
  }
- // Keep fallen bodies in store coordinates; the road moves under the camera.
+ // Keep fallen bodies in road coordinates; the road moves under the camera.
  const falls=new C.World()
  falls.gravity.set(0,-12,0)
  falls.solver.iterations=9
@@ -341,11 +297,7 @@ if(journey&&tripSave.outing&&tripSave.convoy)window.marketRaid=(()=>{
   falls.addBody(body)
   return body
  }
- obstacle(0,-.46,0,80,1,420)
- for(const site of road.stops)for(const b of site.cottage?.blocks||[])obstacle(b.x,1,b.z+road.market.s-site.s,b.w*2,2,b.d*2)
- for(const wall of shop.solids)obstacle(wall.x,1,wall.z,wall.w*2,2,wall.d*2)
- for(const item of shop.nodes)if(['till','shelf','ice','motor'].includes(item.id))
-  obstacle(item.x,.54,item.z,item.w*2,1.08,item.d*2)
+ obstacle(0,-.46,-420,80,1,900)
  const hingeAxis=new C.Vec3(1,0,0)
  const truck=obstacle(0,.87,0,2.44,1.67,5.42)
  truck.type=C.Body.KINEMATIC
@@ -438,7 +390,7 @@ if(journey&&tripSave.outing&&tripSave.convoy)window.marketRaid=(()=>{
    batchParts(weapon)
   }
   slash.visible=false
-  weapon.visible=!transition&&!loaded&&!busy
+  weapon.visible=!transition&&!busy
   if(!weapon.visible){swing=0;hitPause=0;return}
   const x=actor.x-root.position.x,z=actor.z-root.position.z
   let best=Infinity,enemy
@@ -449,7 +401,7 @@ if(journey&&tripSave.outing&&tripSave.convoy)window.marketRaid=(()=>{
    if(e.hp&&d<loot.weapon.reach&&priority<best&&clear(x,z,e.x,e.z)){best=priority;enemy=e}
   }
   if(swing<=0&&enemy){
-   period=loot.weapon.period*tempo; swing=period;hit=false;target=enemy
+   period=loot.weapon.period*(has('speed') ? .75 : 1); swing=period;hit=false;target=enemy
    attackAngle=Math.atan2(target.x-x,target.z-z)
   }
   if(swing<=0){weapon.rotation.set(.58,0,0);return}
@@ -476,13 +428,13 @@ if(journey&&tripSave.outing&&tripSave.convoy)window.marketRaid=(()=>{
     if(target.hp&&distance<loot.weapon.reach+.17&&dx*sin(attackAngle)+dz*cos(attackAngle)>.42*distance&&clear(x,z,target.x,target.z)){
      // At full extension the hook catches a lunging enemy before it closes.
      const counter=target.wind>.09&&distance>1.24
-     strike(target,counter?2:loot.weapon.damage+bonus)
+     strike(target,counter?2:loot.weapon.damage+Number(has('power')))
      if(counter)tell('迎击成功 · 一击放倒')
     }
   }
  }
  function combatPose(){
-  if(swing<=0||loaded)return {}
+  if(swing<=0)return {}
   const u=1-swing/period,wind=smooth(u/.25),cut=smooth((u-.25)/.23),rest=smooth((u-.49)/.51)
   return {reach:wind-rest,stroke:wind-2*cut+rest,bend:.23*(cut-rest),focus:wind-rest}
  }
@@ -498,20 +450,10 @@ if(journey&&tripSave.outing&&tripSave.convoy)window.marketRaid=(()=>{
    chassis.rotation.x-=.085*shock*sin((.48-shock)*20)
   }
   clock+=dt;notice-=dt;immune=Math.max(0,immune-dt)
-  shop.cart.visible=false
   const onFoot=expedition.active
-  if(onFoot||Math.abs(v)>.12)started=true
-  if(!onFoot){loot.resetGuide();slash.visible=false;entering=false;$('pick').hidden=true}
+  if(!onFoot){slash.visible=false;entering=false}
   const x=(onFoot?actor.x:0)-root.position.x,z=(onFoot?actor.z:0)-root.position.z
-  const goal=loaded?null:loot.priority()
   updateDrops(dt,onFoot)
-  loot.tick(onFoot)
-  fridge.obj.visible=!aboard&&!loaded&&!alarm
-  cargo.visible=alarm
-  if(loaded){
-   cargo.position.set(actor.x+.56*sin(expedition.facing),.53+.028*sin(clock*7),actor.z+.56*cos(expedition.facing))
-   cargo.rotation.y=expedition.facing+PI
-  }else if(alarm)cargo.position.copy(fridge.obj.position).add(root.position)
   if(ragdolls.size){
    truck.position.set(-root.position.x,.87,-root.position.z)
    truck.velocity.set(side,0,-v)
@@ -522,7 +464,9 @@ if(journey&&tripSave.outing&&tripSave.convoy)window.marketRaid=(()=>{
   }
   let danger=false
   for(const e of crowd){
-   if(!e.hp||Math.abs(z-e.z)>22)continue
+   if(!e.hp)continue
+   e.g.visible=Math.abs(z-e.z)<26
+   if(!e.g.visible)continue
    e.wait=Math.max(0,e.wait-dt);e.stun=Math.max(0,e.stun-dt)
    const d=Math.hypot(x-e.x,z-e.z)
    const dx=e.x+root.position.x,dz=e.z+root.position.z
@@ -530,27 +474,20 @@ if(journey&&tripSave.outing&&tripSave.convoy)window.marketRaid=(()=>{
    const bumper=Math.abs(tx)<1.52&&Math.abs(tz)<3.16
    if(!onFoot&&bumper&&Math.abs(v)>2.25&&tz*v<0){
     const speed=Math.abs(v),damage=trade.damage(Math.round(4+speed*.72))
-    strike(e,2,speed);hull=Math.max(0,hull-damage)
+    strike(e,2,speed);state.hull=Math.max(0,state.hull-damage)
     shock=.48;v*=speed<4?.57:.79;springV=-.24-speed*.069
     tell(note+' · 车况 −'+damage)
     continue
    }
-   const awake=onFoot?d<(alarm?19:5.35):started&&e.x<0&&d<3.7+Math.abs(v)*.86
-   let X=x,Z=z
-   if(awake){
-    const center=road.market.s-road.nearest().s
-    if(road.nearest()===road.market&&(x>5.16)!==(e.x>5.16)&&Math.abs(e.z)>.52){X=e.x<5.16?4.35:6;Z=0}
-    if((x>0)!==(e.x>0)&&(!clear(e.x,e.z,x,z)||Math.abs(e.z-center)>.81)){
-     X=e.x<0?-.72:.71;Z=center
-    }
-   }
+   const awake=onFoot?d<5.35:Math.abs(v)>.12&&d<3.7+Math.abs(v)*.65
+   const X=x,Z=z
    const patrolX=e.homeX+.58*sin(clock*.32+e.homeZ),patrolZ=e.homeZ+.48*cos(clock*.38+e.homeX)
    const aim=awake?Math.atan2(X-e.x,Z-e.z):Math.atan2(patrolX-e.x,patrolZ-e.z)
    const a=e.wind?e.lock:aim
    e.g.rotation.y=a;e.bar.rotation.y=yaw-a
    const bite=onFoot&&!entering&&!grace&&!e.wait&&!e.stun&&(e.wind>0||d<1.53&&clear(e.x,e.z,x,z))
-   if(started&&!onFoot&&bumper&&Math.abs(v)<1&&!e.wait&&clock>2){
-    hull=Math.max(0,hull-trade.damage(4));e.wait=2.2
+   if(!onFoot&&bumper&&Math.abs(v)<1&&!e.wait&&clock>2&&!job&&!station()){
+    state.hull=Math.max(0,state.hull-trade.damage(4));e.wait=2.2
     tell('丧尸砸车 · 加速撞开或下车还击')
    }
    if(bite){
@@ -559,14 +496,14 @@ if(journey&&tripSave.outing&&tripSave.convoy)window.marketRaid=(()=>{
     if(e.wind>=.63){
      const aligned=(x-e.x)*sin(a)+(z-e.z)*cos(a)>cos(biteAngle)*d
      if(aligned&&d<biteRange&&clear(e.x,e.z,x,z)&&!immune){
-      hp=Math.max(0,hp-16+guard);immune=.85;impact(0)
-      tell(loaded?'受伤！点放下冰箱再还击':'被咬伤 · 生命 −'+(16-guard))
+      state.hp=Math.max(0,state.hp-(has('guard')?8:16));immune=.85;impact(0)
+      tell('被咬伤 · 生命 −'+(has('guard')?8:16))
      }
      e.wind=0;e.wait=1.22
     }
    }else e.wind=0
    if(onFoot&&d<2.8)danger=true
-   const speed=e.stun?0:awake?(bite||onFoot&&d<1.14||(!onFoot&&bumper)?0:alarm?1.62:1.07):.15
+   const speed=e.stun?0:awake?(bite||onFoot&&d<1.14||(!onFoot&&bumper)?0:1.07):.15
    let vx=sin(a)*speed,vz=cos(a)*speed
    if(e.stun){
     vx-=sin(a)*e.stun*7.6
@@ -577,7 +514,7 @@ if(journey&&tripSave.outing&&tripSave.convoy)window.marketRaid=(()=>{
     const gap=Math.hypot(e.x-b.x,e.z-b.z)
     if(gap<.86&&gap>.001){vx+=(e.x-b.x)*(.86-gap)*4;vz+=(e.z-b.z)*(.86-gap)*4}
    }
-   const free=(xx,zz)=>!(Math.abs(xx+root.position.x)<1.51&&Math.abs(zz+root.position.z)<3.05)&&!road.active().blocked(xx+root.position.x,zz+root.position.z)
+   const free=(xx,zz)=>!(Math.abs(xx+root.position.x)<1.51&&Math.abs(zz+root.position.z)<3.05)&&!expedition.blocked(xx+root.position.x,zz+root.position.z)
    // Project crowded enemies away from the player, sliding along the truck.
    if(onFoot&&d<1.14){
     const nx=(e.x-x)/(d||1),nz=(e.z-z)/(d||1)
@@ -612,112 +549,50 @@ if(journey&&tripSave.outing&&tripSave.convoy)window.marketRaid=(()=>{
    e.fill.position.x=-.175*(2-e.hp)
   }
   $('raidFlash').style.opacity=String(immune*.82)
-  for(const [id,value] of [['life',hp],['car',hull]]){
-   $(id+'Bar').value=value;setHudText(id+'Val',String(value))
+  if(!state.hp||!state.hull){
+   state.hp=Math.max(50,state.hp);state.hull=Math.max(35,state.hull)
+   const lost=state.goods.pop()||state.food.pop()
+   immune=5;grace=5
+   for(const e of crowd)if(e.hp&&Math.hypot(x-e.x,z-e.z)<6){e.stun=1;e.wait=6;e.wind=0}
+   tell('紧急救援'+(lost?' · 丢失'+loot.catalog[lost][0]:''))
   }
-  const site=onFoot?road.nearest():road.guide(),gap=site.s-travel,near=Math.abs(gap)<=7
-  const atPost=site===road.post
-  const remaining=crowd.filter(e=>e.hp&&Math.abs(e.z-road.market.s+site.s)<16).length
-  $('raidPanel').querySelector('b').textContent=site.name+' · '+(near?'已到达':Math.ceil(Math.abs(gap))+' m')
-  setHudText('raidCount',atPost?'安全区':remaining+' 敌 · 车斗余 '+loot.space()+' 格')
-  $('cashOut').hidden=onFoot||!near||!atPost
-  $('abandon').hidden=onFoot||!$('cashOut').hidden
-  let tip
-  if(!onFoot)tip=near?(atPost?'点进站卖货 · 也可倒车回去搜':'右侧下车 · 或继续开往'+road.stops[road.stops.indexOf(site)+1].name):
-   (!started?'上推开车 · ':gap<0?'倒车 · ':'前进 · ')+road.stops.map(s=>s.name.replace('废弃','').replace('公路','')).join(' → ')
-  else if(atPost)tip='上车后点进站卖货'
-  else if(danger)tip=loaded?'有追兵！放下冰箱才能还击':'侧移躲避 · 后退迎击'
-  else if(!near&&Math.abs(gap)>11)tip='回到驾驶室旁上车 · 靠近建筑再下车'
-  else if(site!==road.market){
-   const local=site.cottage
-   const next=local.nodes.find(n=>!loot.visited.has(n.id))
-   const back=loot.returning||!next
-   const door=back?actor.x>local.root.position.x:actor.x<local.root.position.x
-   const dx=(door?local.root.position.x:back?1.65:local.root.position.x+next.x)-actor.x
-   const dz=(door?local.root.position.z:back?(loot.returning?1.55:0):local.root.position.z+next.z)-actor.z
-   const angle=Math.atan2(dz,dx)-yaw
-   tip='→↘↓↙←↖↑↗'[(Math.round(angle*4/PI)+8)%8]+' '+(door?(back?'出口':'入口'):back?(loot.returning?'车斗':'回驾驶室上车'):next.label)+' '+Math.hypot(dx,dz).toFixed(1)+' m'
-  }
-  else{
-   const returning=loaded||loot.returning||aboard
-   let [gx,gz,label]=returning?[1.8-root.position.x,1.6-root.position.z,'车斗']:[goal.x,goal.z,!data.key?'收银台':!data.open?'仓库门':goal.id==='staff'||goal.id==='motor'?'密室':'冰箱']
-   if((x>5.16)!==(gx>5.16)&&Math.abs(x-5.16)>.42){gx=5.16;gz=0;label='仓库门'}
-   if((x>0)!==(gx>0)&&Math.abs(x)>.44){gx=0;gz=0;label=returning?'超市出口':'超市入口'}
-   const angle=Math.atan2(gz-z,gx-x)-yaw
-   tip='→↘↓↙←↖↑↗'[(Math.round(angle*4/PI)+8)%8]+' '+label+' '+Math.hypot(gx-x,gz-z).toFixed(1)+' m · '+(loaded?'冰箱 ¥150 · 不能攻击':returning?'装货后上车':loot.canLeave()?'可上车离开':'搜发光处')
-  }
-  setHudText('raidTip',notice>0?note:tip)
-  $('raidTip').classList.toggle('hurt',danger)
-  if(!hp||!hull)finish(false)
+  const near=station()
+  $('roadShop').hidden=!near||onFoot
+  $('roadPerk').hidden=state.dead.length<(state.upgrades.length+1)*3||state.upgrades.length>=pool.length
+  const compact=innerWidth<=390
+  const stats='生命 '+state.hp+' 车况 '+state.hull
+  setHudText('raidBag',compact?'背包 ♥'+state.hp+' 车'+state.hull:'背包 · '+stats)
+  $('raidBag').setAttribute('aria-label','背包 '+stats)
+  const hint=notice>0?note:danger?'自动近战 · 后退躲咬':
+   !onFoot&&travel>4&&travel<10?'前方有怪 · 加速撞或下车打':
+   !onFoot&&Math.abs(travel-49)<6?'右侧汽修厂 · 下车搜柜子':''
+  $('roadNote').hidden=!hint
+  if(hint)setHudText('roadNote',hint)
  }
- // Keep a little more space in front of the player for incoming attackers.
  const perks=document.createElement('dialog')
  perks.id='raidPerks'
- perks.oncancel=e=>e.preventDefault()
  document.body.append(perks)
  css.textContent+=`
- #raidKit #cashOut,#raidPerks button{background:#ffc261;color:#142e29;font-weight:bold}
  #raidPerks{width:min(360px,92vw);background:#193733;color:#ffe0a3;border:2px solid #dfaa59;text-align:center}
- #raidPerks::backdrop{background:#081519bf}
- #raidPerks button{display:block;width:100%;margin-top:12px}
+ #raidPerks button{display:block;width:100%;margin-top:12px;background:#ffc261;color:#142e29;font-weight:bold}
  `
- const pool=[['攻击间隔缩短 25%',()=>tempo=.75],['背包 +2 格',()=>loot.expand()],['近战伤害 +1',()=>bonus++],['被咬伤害减半',()=>guard=8],['车况 +40',()=>hull=Math.min(100,hull+40)],['生命 +45',()=>hp=Math.min(100,hp+45)]]
- function reward(done){
-  const site=road.nearest()
-  if(earned.has(site))return done()
-  earned.add(site)
-  const picks=pool.filter(([name])=>!(name.startsWith('生命')&&hp===100||name.startsWith('车况')&&hull===100))
-  if(!picks.length)return done()
-  perks.textContent=site.name+' · 本局选一项'
-  for(let i=0;i<2&&picks.length;i++){
-   const [entry]=picks.splice(Math.floor(Math.random()*picks.length),1)
-   const btn=document.createElement('button')
-   btn.textContent=entry[0]
-   btn.onclick=()=>{pool.splice(pool.indexOf(entry),1);entry[1]();perks.close();done()}
-   perks.append(btn)
+ const pool=[['speed','攻击间隔缩短 25%'],['bag','背包 +2 格'],['power','近战伤害 +1'],['guard','被咬伤害减半']]
+ $('roadPerk').onclick=()=>{
+  if(!pause())return
+  const choices=pool.filter(([key])=>!has(key))
+  const offset=(journey.number+state.upgrades.length)%choices.length
+  choices.push(...choices.splice(0,offset))
+  perks.textContent='击倒 '+state.dead.length+' 只 · 旅程强化'
+  for(const [key,label] of choices.slice(0,2)){
+   const button=document.createElement('button')
+   button.textContent=label
+   button.onclick=()=>{state.upgrades.push(key);perks.close();tripSave.write(true)}
+   perks.append(button)
   }
-  expedition.stopInput();perks.showModal()
+  perks.showModal()
  }
- const loot=createRaidLoot(shop,{
-  reward,loadedFridge:()=>aboard,
-  carrying:()=>loaded||aboard,health:()=>hp,heal:n=>{hp=Math.min(100,hp+n)},tell,
-  reset(){
-   if(weapon){weapon.removeFromParent();weapon=null}
-   swing=hitPause=0
-  },
-  alarm(){spawn(-1.6,.63,0xb34b30);spawn(1.63,-.71,0x477373)},
- },trade.state)
- $('raidKit').insertAdjacentHTML('beforeend','<button id="cashOut" hidden>进站卖货</button>')
- $('raidBag').insertAdjacentHTML('afterend','<button id="abandon">返回</button>')
- $('abandon').onclick=()=>{
-  if(ended||!confirm('放弃本次搜刮？新拿的物品会丢失。'))return
-  trade.settle(loot,false,false,hull)
-  trade.home()
- }
- $('cashOut').onclick=()=>{if(!expedition.active&&Math.abs(travel-road.post.s)<=7)finish(true)}
- if(trade.state.station){ended=true;trade.show(loot)}
- const simulate=view.simulate,frame=view.frame
- const targetCamera=view.target
- let roadsideFocus=0
- view.target=()=>{
-  const center=targetCamera()
-  center[0]+=roadsideFocus*(1-expedition.blend)*3.25
-  return center
- }
- view.frame=()=>frame()+1.45+(1-expedition.blend)*(2.15+roadsideFocus*6)
- view.simulate=dt=>{
-  if(ended||perks.open||loot.open){run=false;if(rumble)rumble.gain.setTargetAtTime(0,audio.currentTime,.02);return}
-  if(travel<285||travel>road.post.s+3){travel=clamp(travel,285,road.post.s+3);v=0;view.speed=0}
-  const focus=clamp((21-Math.abs(road.nearest().s-travel))/12,0,1)
-  roadsideFocus+=(focus-roadsideFocus)*(1-Math.exp(-dt*5))
-  align();simulate(dt)
-  if(rumble&&modal())rumble.gain.setTargetAtTime(0,audio.currentTime,.04)
-  if(!ended&&!loot.open&&!modal()&&dt>0)tick(dt)
- }
- addEventListener('keydown',e=>{
-  if(ended||perks.open||loot.open){e.stopImmediatePropagation();return}
-  if((!expedition.active&&key(e)==="f")||['e','m','h','g','b'].includes(key(e)))e.stopImmediatePropagation()
-  if(e.key==='Escape'&&loaded&&!ended){e.stopImmediatePropagation();drop()}
- },true)
- return {choose,complete,pose,combatPose,drop,get loaded(){return loaded}}
+ align()
+ for(const item of state.drops)scatter(item,0,item)
+ const busy=()=>!!($('depot')?.open||$('raidLoot').open||perks.open)
+ return {align,tick,groundItem,complete,pose,combatPose,busy}
 })()

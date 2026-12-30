@@ -66,9 +66,12 @@ const journey=(()=>{
  const cargo=()=>fuelStop.selected??2
  const cargoName=()=>fuelStop.selected==null?mods[2][0]:blueprints[cargo()][0]
  const market={s:360,name:'公路超市',state:{taken:[],load:[],x:-1.23,z:1.61,pushing:false,folded:false}}
- const buildings=[...houses,market]
+ const yard={s:49,id:'garage',name:'汽修厂'}
+ const buildings=[...houses,market,yard]
  const crossing={s:222,name:'双岔口'}
  const stops=[crossing,market,fuelStop,...houses,...stations,{s:64,name:'生活拖车',tow:true},{s:124,name:'工厂拖车',factory:true},{s:routeEnd,name:'盐湖营地',end:true}].sort((a,b)=>a.s-b.s)
+ // Keep saved stop indices stable. Only sort the route list for display.
+ stops.push(yard)
  const nearest=list=>list.reduce((a,b)=>Math.abs(travel-a.s)<=Math.abs(travel-b.s)?a:b)
  const find=k=>houses.find(h=>h.goods.includes(k))
  const routeDialog=$('atlas'),choice=$('partChoice')
@@ -80,6 +83,7 @@ const journey=(()=>{
   v=side=0;run=false;keys.clear();clearPressed()
  }
  function status(stop){
+  if(stop===yard)return "搜零件"
   if(stop===crossing)return fork.state.side?fork.name(fork.state.side):'二选一'
   if(stop===market)return (market.state.taken.length+['ice','shelf'].filter(k=>market.pack?.empty(k)).length)+' / 4'
   if(stop.factory)return workshop.attached?'已挂接':wagon.visible?'对准尾钩':'先接生活车厢'
@@ -90,6 +94,7 @@ const journey=(()=>{
   return '终点'
  }
  function detail(stop){
+  if(stop===yard)return '进厂搜两侧的柜子'
   if(stop===crossing)return fork.state.side?fork.tip(fork.state.side):'左 · '+fork.name(-1)+'，'+fork.tip(-1)+' / 右 · '+fork.name(1)+'，'+fork.tip(1)
   if(stop===market)return '推购物车 · 翻货架和冰柜 · 收银台找仓库钥匙'
   if(stop.factory)return '先接 64 米生活拖车，驶过工厂，再倒车对准尾钩'
@@ -105,13 +110,7 @@ const journey=(()=>{
   pause()
   setHudText('runCode','路线 '+number+'　·　'+Math.floor(travel)+' / '+routeEnd+' m')
   const list=$('stops');list.replaceChildren()
-  const raid=document.createElement('button')
-  raid.className='stopRow tracked'
-  const stash=tripSave.supplies
-  raid.innerHTML='<small>随机</small><b>'+(stash?.station?'回交易站':'外出搜刮')+'</b><em>¥'+(stash?.cash||0)+'</em><span>搜零件 · 交易站点「车队」带回</span>'
-  raid.onclick=()=>tripSave.depart()
-  list.append(raid)
-  for(const stop of stops){
+  for(const stop of [...stops].sort((a,b)=>a.s-b.s)){
    const btn=document.createElement('button')
    btn.className='stopRow'+(stop===target?' tracked':'')
    btn.innerHTML='<small>'+stop.s+' m</small><b>'+stop.name+'</b><em>'+status(stop)+'</em><span>'+controlHint(detail(stop))+'</span>'
@@ -181,7 +180,7 @@ const journey=(()=>{
    box(cache,d*.329,.386,.409,.129,.156,.036,steel)
   }
   mesh(cache,new T.OctahedronGeometry(.235),0,1.157,0,1,1,1,new T.MeshBasicMaterial({color:0xc397ff}))
-  $('mapBtn').firstChild.textContent='路线 ';$('mapBtn').hidden=false;$('mapBtn').onclick=itinerary
+  $('mapBtn').hidden=false;$('mapBtn').onclick=itinerary
   $('mapClose').onclick=()=>routeDialog.close()
   $('choiceClose').onclick=()=>choice.close()
   $('more').textContent='再跑同一条路线'
@@ -279,5 +278,5 @@ const journey=(()=>{
   target=stops.filter(stop=>(s.fork||stop!==crossing)&&(s.market||stop!==market)&&(s.factoryStop||!stop.factory)&&(s.fuelStop||stop!==fuelStop))[s.target]||null
   missions.restore(s.missions)
  }
- return {market,buildings,pinFurniture(k){target=find(k)},fuelStop,blueprints,perk,cargo,cargoName,openWarehouse,onLoad(){if(perk(2))cooldown=0},snapshot,restore,wanted,houses,stations,nearest,find,roll,number,routeEnd,init,active,update,stationTarget,openStation,rareName,mods,hud,report,get missions(){return missions},get boost(){return burst>0}}
+ return {market,yard,buildings,pinFurniture(k){target=find(k)},fuelStop,blueprints,perk,cargo,cargoName,openWarehouse,onLoad(){if(perk(2))cooldown=0},snapshot,restore,wanted,houses,stations,nearest,find,roll,number,routeEnd,init,active,update,stationTarget,openStation,rareName,mods,hud,report,get missions(){return missions},get boost(){return burst>0}}
 })()

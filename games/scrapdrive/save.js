@@ -4,7 +4,6 @@ const tripSave=(()=>{
  const key='salt-road.journey.v1'
  let raw=null,data=null,enabled=false,blocked='',last='',interval
  const resume=$('resumeTrip')
- const outing=new URLSearchParams(location.search).has('raid')
  let supplies=null
  const legacyKey='saltroad.raid.trade.v1'
  function legacy(){
@@ -15,30 +14,6 @@ const tripSave=(()=>{
    if(s&&Array.isArray(s.goods)&&Array.isArray(s.food)&&Number.isFinite(s.cash))return s
   }catch{}
   return null
- }
- function navigate(out){
-  const url=new URL(location.href)
-  if(!url.searchParams.has('journey'))url.searchParams.set('journey','')
-  if(out)url.searchParams.set('raid','1')
-  else url.searchParams.delete('raid')
-  location.replace(url)
- }
- function depart(){
-  if(job||expedition.active||!expedition.stable)return say('先上车，等装货完成')
-  if(!write(true))return alert(blocked||'保存失败，未出发')
-  enabled=false;clearInterval(interval)
-  navigate(true)
- }
- // Patch the parked convoy checkpoint without serializing the temporary road.
- function settle(state){
-  if(!outing||blocked||!data)return false
-  try{
-   if(localStorage.getItem(key)!==raw){warn('其他页面已更新车队，请刷新');return false}
-   const record=JSON.stringify({...data,outing:state,time:Date.now()})
-   localStorage.setItem(key,record)
-   raw=record
-   return true
-  }catch{warn('车队存档失败，请检查存储空间');return false}
  }
  function warn(text){
   blocked=text;enabled=false
@@ -71,7 +46,7 @@ const tripSave=(()=>{
   if(!enabled||blocked||job||!expedition.stable)return false
   try{
    const state=snapshot()
-   const untouched=!travel&&!count&&!metal&&autoCollect&&!state.route.missions.manual&&state.route.target<0
+   const untouched=!supplies?.dead?.length&&!travel&&!count&&!metal&&autoCollect&&!state.route.missions.manual&&state.route.target<0
    if(force!==true&&!raw&&untouched&&!state.route.houses.some(([visited])=>visited)&&!state.foot.cars.some(c=>c.found))return false
    const json=JSON.stringify(state)
    if(localStorage.getItem(key)!==raw){
@@ -137,14 +112,6 @@ const tripSave=(()=>{
   location.replace(url)
  }
  function init(){
-  if(outing){
-   if(!data||blocked){navigate(false);return}
-   levels.splice(0,5,...data.levels.slice(0,5))
-   if(data.special)special.splice(0,5,...data.special.slice(0,5))
-   shelves=data.shelves
-   refresh()
-   return
-  }
   const fresh=()=>{
    if(confirm('重新出发会清空车队、现金和搜刮装备，确定吗？'))restart(Math.floor(Math.random()*999999)+1)
   }
@@ -170,7 +137,5 @@ const tripSave=(()=>{
    resume.showModal()
   }catch(error){console.error(error);warn('存档恢复失败，已停用写入以保护旧进度')}
  }
- return {read,init,write,restart,depart,settle,outing,
-  get convoy(){return data},get supplies(){return supplies},
-  home(){navigate(false)},get open(){return resume.open}}
+ return {read,init,write,restart,get supplies(){return supplies??={}},get open(){return resume.open}}
 })()

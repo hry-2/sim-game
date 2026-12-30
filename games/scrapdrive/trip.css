@@ -617,3 +617,44 @@ body:has(dialog[open]) #deviceEntry{display:none}
 @media(orientation:landscape){
  body:has(#cabinUI.factory) #dayDial.indoors{left:auto;right:16px;bottom:145px;transform:none}
 }
+
+/* Narrow portrait: keep driving controls and the changing combat row separate. */
+@media(max-width:390px) and (orientation:portrait){
+ #hud header{gap:6px}
+ #hud .route.plate{max-width:none;min-width:0;height:85px;padding:7px 8px}
+ #hud .route .row{flex-wrap:nowrap;gap:3px;height:28px}
+ #hud .route .track{margin:5px 0}
+ #hud #missionBtn{margin:0;padding:4px 6px;min-height:30px}
+ #hud #dist{font-size:11px;white-space:nowrap}
+ #hud #goal{font-size:12px;line-height:15px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+ #hud .right{width:clamp(124px,37vw,142px);gap:5px}
+ #hud .right .resources{padding:0 6px;gap:3px;font-size:12px;white-space:nowrap}
+ #hud .resources svg{width:16px;flex-shrink:0}
+ #hud .resources em{margin:0 2px}
+ #hud header .right button{min-height:38px;padding:3px 1px;white-space:nowrap;gap:2px}
+ #hud #resetCam{width:100%}
+ #hud #exitTruck{height:39px;min-height:39px;top:calc(100% + 8px);padding:4px 10px}
+ #trip #dayDial:not(.indoors){top:calc(var(--top) + 91px);left:calc(var(--left) + 80px);min-height:39px;padding:6px 6px;white-space:nowrap;font-size:11px}
+ #hud #parkCart{top:calc(var(--top) + 91px);left:var(--left);padding-inline:7px}
+ #hud #roadFight{top:calc(var(--top) + 136px);left:var(--left);gap:4px}
+ #hud #roadFight button{white-space:nowrap;min-height:38px;font-size:12px;padding:5px 6px}
+ #hud #roadNote{top:calc(var(--top) + 181px);font-size:12px}
+ #hud:has(#factoryBtn:not([hidden])) #roadNote{top:calc(var(--top) + 217px)}
+ #hud #focus{left:auto!important;top:auto!important;transform:none;right:var(--right);bottom:calc(var(--bottom) + 88px);max-width:53vw;white-space:normal;min-height:37px;padding:5px 8px;gap:5px}
+ #hud #focus:after{display:none}
+ #hud #focus small{font-size:11px}
+ #hud #target{flex-shrink:0}
+ #hud #salvageMark{font-size:12px;padding:6px 8px;max-width:160px;white-space:normal;min-height:36px}
+ #hud #homeGuide{min-width:76px;max-width:130px;white-space:normal;font-size:12px}
+ #trip #deviceEntry:not(.inFactory){top:calc(var(--top) + 216px)}
+ #hud:not(.walking) main{right:var(--right);bottom:calc(var(--bottom) + 12px)}
+ #hud #hint{font-size:12px}
+ #trip #atlas .saveRow{gap:4px;flex-wrap:wrap}
+ #trip #atlas .saveRow button{padding-inline:7px}
+ #trip #depot button{padding-inline:8px}
+ #trip #depot nav{gap:5px}
+ #trip #depot strong{font-size:17px;padding:10px 10px 4px}
+ #trip #depot label{padding:8px 10px}
+ #trip #raidLoot .kitRow{gap:5px}
+ #trip #raidLoot .kitRow button{padding:6px 9px}
+}
