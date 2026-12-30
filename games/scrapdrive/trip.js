@@ -21,9 +21,20 @@ for(const d of [-1,1]){
  for(let i=0;i<3;i++)box(camp,d*4.647,.225+.194*i,.328,.572,.099,.032,paint)
 }
 batchParts(camp)
+const partSizes=[1,1,2,3,1]
+const partSlots=k=>partSizes[k]??0
+const totalLoad=(end=bag.length)=>{
+ let used=marketSlots()+(workshop.reserved||0)
+ for(let i=0;i<end;i++)used+=partSlots(bag[i].k)
+ return used
+}
+const roomLeft=()=>cap()-totalLoad()
+const spaceFor=k=>!partSlots(k)||roomLeft()>=partSlots(k)
+const spaceHint=k=>types[k]+'占 '+partSlots(k)+' 格，还差 '+Math.max(0,partSlots(k)-roomLeft())+' 格'
+const marketSlots=()=>journey?(journey.market.state.taken.includes('fridge')&&!journey.market.state.devices?.fridge?.scrapped?partSlots(3):0)+(journey.market.state.devices?.motor?.aboard?partSlots(2):0)+Number(journey.market.state.folded):0
 const cap=()=>4+(journey?.missions?.effects.slots??0)+2*(levels[3]+shelves)+6*levels[5]
 const say=(s,t=2.4)=>{message=s;timer=t}
-const modal=()=>$('shop').open||$('end').open||!!journey?.active()
+const modal=()=>$('cargoChoice').open||!!$('appraisal')?.open||!!$("devicePanel")?.open||!!$('supplyPack')?.open||!!$('nightCamp')?.open||$('shop').open||$('end').open||!!journey?.active()
 const stash=group(chassis),motor=group(chassis),fridge=group(chassis),wagon=group(rig,0,0,4.8)
 const models=[],hoops=new Map()
 function model(k){
@@ -156,7 +167,7 @@ function model(k){
    box(p,d*.97,.9,0,.11,.57,3.04,enamel)
    box(p,0,.93,d*1.48,2,.47,.09,green)
    for(let z of [-1.38,0,1.38])box(p,d*1.04,.94,z,.063,.62,.1,iron)
-   const wheel=model(1);wheel.position.set(d*1.06,.43,.21);wheel.rotation.z=PI/2;wheel.scale.setScalar(1.37);p.add(wheel)
+   const wheel=model(1);wheel.name="trailerWheel";wheel.position.set(d*1.06,.43,.21);wheel.rotation.z=PI/2;wheel.scale.setScalar(1.37);p.add(wheel)
    box(p,d*1.127,.932,.21,.348,.083,1.14,petrol)
    for(const s of sides){
     box(p,d*1.124,.832,.21+s*.614,.347,.083,.279,petrol).rotation.x=s*.81
@@ -183,20 +194,33 @@ const pinMarks=[.21,.32].map(r=>{
 const link=add(guides,new T.Line(new T.BufferGeometry().setFromPoints([new T.Vector3(),new T.Vector3()]),new T.LineDashedMaterial({color:0xffcf63,dashSize:.16,gapSize:.1,depthTest:false,depthWrite:false})))
 link.frustumCulled=false;link.renderOrder=9
 guides.visible=false
+const workshop=buildWorkshop()
+function looseTrailer(){
+ if(!wagon.visible)return roadside.find(o=>o.k===5)
+ if(journey&&!workshop.attached)return workshop.stop
+}
+function hitchPoint(o,yaw=rig.rotation.y){
+ const extra=o.factory?drawbar+workshop.rear:0
+ const angle=yaw+(o.factory?towPivot.rotation.y:0)
+ return {x:rearPin*sin(yaw)+extra*sin(angle),z:rearPin*cos(yaw)+extra*cos(angle),angle}
+}
 let docking=null
 function alignment(o){
- const yaw=rig.rotation.y
- const x=o.x-pos-rearPin*sin(yaw),z=travel-o.s-drawbar-rearPin*cos(yaw)
+ const pin=hitchPoint(o),yaw=pin.angle
+ const x=o.x-pos-pin.x,z=travel-o.s-drawbar-pin.z
  const distance=Math.hypot(x,z)
  const ready=o.passed&&distance<=.35&&Math.abs(yaw)<.085&&Math.hypot(v,side)<.65
- const turn=x>0?'向右':'向左'
- const message=!o.passed?'从旁边开过拖车，再倒车对准':z<2.5&&(Math.abs(x)>.35||Math.abs(yaw)>=.085)?'先向前开远一点，回正再倒车':Math.abs(x)>.24?
-  turn+'调整 '+Math.abs(x).toFixed(1)+' 米':z>.25?'倒车 '+z.toFixed(1)+' 米':z<-.25?'前进 '+(-z).toFixed(1)+' 米':touchUI.matches?'松开摇杆停稳':'松开方向，刹车停稳'
- return {ready,distance,message}
+ const lateral=Math.abs(x),straight=Math.abs(yaw)<.085
+ const offset=lateral<.19?'左右居中':(x>0?'右移 ':'左移 ')+lateral.toFixed(1)+' m'
+ const message=ready?'已对准 · 点挂接':!o.passed?(o.factory?'从左侧开过 134 米再倒车':'从旁边开过 70 米再倒车'):
+  z<4&&lateral>1?'继续前进，先对齐车道':
+  z<1.4&&(lateral>.35||!straight)?'前进拉开距离，再回正倒车':
+  z<-.25?'前进 '+(-z).toFixed(1)+' m':z>.25?'倒车 '+z.toFixed(1)+' m':touchUI.matches?'松开摇杆停稳':'刹车停稳'
+ return {ready,distance,message,pin,factory:!!o.factory,offset:o.passed?offset:''}
 }
 function guideTrailer(o){
  docking=alignment(o)
- const a=pinMarks[0].position.set(rearPin*sin(rig.rotation.y),.86,rearPin*cos(rig.rotation.y))
+ const a=pinMarks[0].position.set(docking.pin.x,.86,docking.pin.z)
  const b=pinMarks[1].position.set(o.x-pos,.86,travel-o.s-drawbar)
  pinPaint.color.setHex(docking.ready?0x60ffc0:0xffc050)
  const points=link.geometry.attributes.position
@@ -206,12 +230,12 @@ function guideTrailer(o){
 }
 wagon.add(model(5));contact(wagon,4.3)
 // Build once. Only installed equipment contributes, including after undo and restore.
-const truckForms=['旧皮卡','拾荒皮卡','六轮重卡','公路巨兽']
+const truckForms=['破旧皮卡','拾荒工程车','重型回收车','移动工业基地']
 const formThresholds=[0,2,5,9]
-function truckForm(){
- const score=levels.reduce((sum,n)=>sum+n,shelves)
+function truckForm(kit=levels){
+ const score=kit.reduce((sum,n)=>sum+n,shelves)
  // Retain the original reinforced chassis unlocks for existing journeys.
- const reinforced=levels[2]+levels[4]>=2||levels[5]
+ const reinforced=kit[2]+kit[4]>=2||kit[5]
  const tier=Math.max(reinforced?2:0,formThresholds.filter(n=>score>=n).length-1)
  return {tier,score}
 }
@@ -424,29 +448,55 @@ batchParts(chiller)
 fridge.scale.z=.83;fridge.position.z=-.22
 const enamelPieces=chassis.children.filter(m=>m.material===enamel)
 let displayedTier=0
-function refresh(){
- const {tier}=truckForm(),reinforced=tier>=2
- displayedTier=tier
+// Bolt-on rim caps, segmented tread shoes and a hydraulic cargo frame.
+const tyreKits=wheels.slice(0,6).map(w=>{
+ const side=Math.sign(w.position.x),cap=group(w),shoes=group(w)
+ cyl(cap,side*.264,0,0,.144,.035,ochre,'x')
+ for(let i=0;i<16;i++){
+  const a=2*PI*i/16
+  for(const d of [-1,1]){
+   const pad=box(shoes,d*.122,.513*sin(a),.513*cos(a),.24,.103,.062,graphite)
+   pad.rotation.order='XYZ';pad.rotation.x=-a;pad.rotation.z=d*.31
+  }
+  if(i%2===0)cyl(shoes,side*.295,.218*sin(a),.218*cos(a),.037,.058,brass,'x')
+ }
+ cyl(shoes,side*.31,0,0,.117,.065,oxideRed,'x')
+ batchParts(shoes)
+ return {cap,shoes}
+})
+const liftFrame=group(chiller)
+for(const z of [.59,1.85]){
+ cyl(liftFrame,-1.59,1.81,z,.081,.83,ochre)
+ cyl(liftFrame,-1.59,2.25,z,.053,.34,alloy)
+ cyl(liftFrame,-1.59,2.44,z,.092,.08,brass,'x')
+ box(liftFrame,-1.27,2.43,z,.74,.064,.073,graphite)
+}
+for(let i=0;i<8;i++)box(liftFrame,-1.62,2.04,.75+i*.13,.05,.15,.081,i%2?iron:ochre).rotation.x=.32
+batchParts(liftFrame)
+function refresh(kit=levels){
+ const {tier}=truckForm(kit),reinforced=tier>=2
+ if(kit===levels)displayedTier=tier
+ for(const {cap,shoes} of tyreKits){cap.visible=kit[1]>0;shoes.visible=kit[1]>=3}
  roofKit.visible=tier>=1&&tier<3;outriggers.visible=reinforced;expeditionKit.visible=tier>=3
- coilGuard.visible=levels[0]>=2;coilBoost.visible=levels[0]>=3
- blade.visible=levels[4]>=2;teeth.visible=levels[4]>=3
- heavy.visible=!!levels[4];bumper.visible=!heavy.visible;scars.visible=tier===0
+ coilGuard.visible=kit[0]>=2;coilBoost.visible=kit[0]>=3
+ blade.visible=kit[4]>=2;teeth.visible=kit[4]>=3
+ heavy.visible=!!kit[4];bumper.visible=!heavy.visible;scars.visible=tier===0
  enamelPieces.forEach(m=>m.material=reinforced?enamel:petrol)
- wheelTrim.forEach(g=>g.visible=levels[1]>=2)
+ wheelTrim.forEach(g=>g.visible=kit[1]>=2)
  narrowBody.visible=!reinforced
- const radius=(reinforced ? .625 : .547)+levels[1]*.013
+ const radius=(reinforced ? .625 : .547)+kit[1]*.013
  wheels.slice(0,6).forEach(w=>{
   w.visible=!!reinforced||w.position.z!==.7
   w.position.y=radius
   w.position.x=Math.sign(w.position.x)*(reinforced?1.485:1.178)
-  w.scale.set((reinforced?1.64:1.16)+levels[1]*.105,radius/.525,radius/.525)
+  w.scale.set((reinforced?1.64:1.16)+kit[1]*.105,radius/.525,radius/.525)
  })
- rack.visible=tier>=1||!!levels[2];crane.visible=true;cargo.visible=spare.visible=false
- magnet.visible=!!levels[0];magnet.scale.setScalar(1+.055*Math.max(0,levels[0]-1))
- motor.children.forEach((m,i)=>m.visible=i<levels[2])
- fridge.children.forEach((m,i)=>m.visible=i<levels[3])
+ rack.visible=tier>=1||!!kit[2];crane.visible=true;cargo.visible=spare.visible=false
+ magnet.visible=!!kit[0];magnet.scale.setScalar(1+.055*Math.max(0,kit[0]-1))
+ motor.children.forEach((m,i)=>m.visible=i<kit[2])
+ fridge.children.forEach((m,i)=>m.visible=i<kit[3])
  stash.children.forEach((m,i)=>m.visible=i<shelves)
- wagon.visible=!!levels[5];view.tail=wagon.visible?4.8:0
+ wagon.visible=!!kit[5];view.tail=workshop.attached?hitchSpan+workshop.rear+drawbar:wagon.visible?4.8:0
 }
 refresh()
 const heightOf=[.273,.22,.56,.46,.21,0]
@@ -456,7 +506,7 @@ function spawn(k,x,s){
  roadside.push({k,x,s,p})
 }
 function wreck(x,s){
- const donor=expedition.createDonor(obstacles.length%2?salvageRust:fadedSea)
+ const donor=expedition.createDonor(obstacles.length%2?salvageRust:fadedSea,obstacles.length+1)
  obstacles.push({x,s,p:donor.car,donor})
 }
 // Each 300 m leg offers every piece once. Teach the first collection in order.
@@ -470,11 +520,16 @@ while(shuffledRooms.length){
 const dropDistance=n=>n*10+([3,1,0,0,0,0,-3,6][n%30]??3)
 function populate(){
  const random=journey?journey.roll:Math.random
- const reserved=s=>journey&&(journey.stations.some(t=>Math.abs(t.s-s)<11)||journey.houses.some(t=>Math.abs(t.s-s)<9))
+ const reserved=s=>journey&&(fork.active(s)||Math.abs(workshop.stop.s-s)<12||journey.stations.some(t=>Math.abs(t.s-s)<11)||journey.houses.some(t=>Math.abs(t.s-s)<9))
  while(next<travel+55){
   const k=next===5?0:next===14||next===24?2:next===64?5:Math.floor(random()*5)
   const d=next===5?1:next===14?-1:random()>.5?1:-1
   if((next<=64||!reserved(next))&&(k!==5||!wagon.visible))spawn(k,d*(k===5?3.45:2+random()*1.45),next)
+  // The first loose pile is in reach of a single magnet sweep from either lane.
+  if(journey&&next===52){
+   spawn((k+1)%5,-d*2.34,52)
+   spawn((k+3)%5,d*2.65,54)
+  }
   if(next>66&&!reserved(next)&&random()<(journey ? .18 : .45))spawn((k+1+Math.floor(random()*4))%5,-d*3.35,next+.5)
   next=next===5?14:next===14?24:next===24?34:next===34?52:next===52?64:next+(journey?20+random()*15:9+random()*6)
  }
@@ -506,6 +561,7 @@ for(const d of [-1,1]){
 }
 // The slewing base stays fixed. Only the last boom section and its pulley extend.
 const smooth=x=>{x=clamp(x,0,1);return x*x*(3-2*x)}
+const fork=journey?buildFork(journey.number):null
 const vertical=new T.Vector3(0,1,0),forward=new T.Vector3(0,0,1)
 const glow=add(rig,new T.PointLight(0x47ffed,0,4))
 const current=group(rig)
@@ -596,6 +652,15 @@ function guide(b,dest,k){
 function operate(o,dt){
  o.t+=dt
  const t=o.t-o.delay,b=o.b
+ if(o.extras)for(let i=0;i<o.extras.length;i++){
+  const extra=o.extras[i],f=smooth((o.t-i*.16)/1.65)
+  const end=storagePose(extra.slot)
+  const target=rig.worldToLocal(end.parent.localToWorld(end.xyz))
+  extra.p.position.lerpVectors(extra.from,target,f)
+  extra.p.position.y+=Math.sin(f*PI)*(2.95+i*.7)
+  extra.p.scale.setScalar(1.45-.63*f)
+  extra.p.rotation.y=f*PI*2
+ }
  if(t<0){
   const f=smooth(o.t/o.delay)
   const dest=o.origin.clone().lerp(o.start,f)
@@ -641,6 +706,47 @@ function operate(o,dt){
 }
 const extraReach=()=>journey?.missions?.effects.reach??0
 const power=()=>extraReach()+(levels[0]?4.6+levels[0]*1.55+(journey&&levels[0]>=2?1:0)+(livingRoom.has(7)?1.5:0):3.85)+(livingRoom.has(6)?1:0)
+let receipt='',receiptLeft=0
+const special=[false,false,false,false,false]
+const rareEffect=['','沙地速度额外提高 20%','最高时速增加 7.2 km/h','','撞开路障所需速度降低 3.6 km/h']
+const repairCost=o=>o.l+1
+const partQuality=o=>o.ruined?'报废':o.broken?(o.rare?'稀有·破损':'破损'):o.rare?'稀有':'完好'
+const pairFor=o=>o&&!o.broken&&o.l<3&&bag.find(a=>a!==o&&!a.broken&&a.k===o.k&&a.l===o.l)
+const fits=o=>o&&!o.broken&&(o.l>levels[o.k]||o.l===3&&o.rare&&!special[o.k])
+function partUse(k,l,skip){
+ if(skip?.broken)return '待维修'
+ if(l<3&&(levels[k]===l||bag.some(item=>item!==skip&&!item.broken&&item.k===k&&item.l===l)))return '可合成'
+ return (skip?fits(skip):l>levels[k])?'可安装':'备件'
+}
+function cargoReceipt(o,extras=[]){
+ const use=partUse(o.k,o.l,o)
+ receipt=(extras.length?'+'+(1+extras.length)+' 件 · ':'+1 ')+(o.rare?'★':'')+partName(o.k,o.l)+' · '+use
+ receiptLeft=2.15
+ say(receipt,receiptLeft)
+ if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
+  $('load').parentElement.animate?.([{boxShadow:'0 0 0 2px #ffc652',transform:'scale(1.055)'},{transform:'scale(1)'}],{duration:440})
+ }
+}
+function cargoChoice(item){
+ const dialog=$('cargoChoice'),k=item.k
+ const part=item.stored||{k,l:item.level||1}
+ const scrap=$('scrapLoose')
+ $('cargoShortage').textContent=spaceHint(k)
+ $('cargoAdvice').textContent=(item.stored?partQuality(part)+' · '+part.l+' 级暂存件。':'')+'已用 '+totalLoad()+' / '+cap()+' 格。改装里可安装、合成或把备件放到路边。'
+ scrap.hidden=!roadside.includes(item)||!!item.donor
+ const gain=salvageValue(part)
+ scrap.textContent='现场拆解 +'+gain+' 材料'
+ scrap.onclick=()=>{
+  const i=roadside.indexOf(item)
+  if(i<0)return
+  spray(item.p.position,15);item.p.removeFromParent();roadside.splice(i,1)
+  near=null;metal+=gain;dialog.close();say('材料 +'+gain+' · 不占车斗')
+  if(journey)tripSave.write()
+ }
+ $('sortCargo').onclick=()=>{dialog.close();openShop(spaceHint(k))}
+ $('keepCargo').onclick=()=>dialog.close()
+ dialog.showModal()
+}
 function pickup(automatic=false){
  if(job||modal()||!near)return
  if(near.station)return journey.openStation(near.station)
@@ -649,11 +755,16 @@ function pickup(automatic=false){
  if(!automatic)releaseDrive()
  v=side=0
  if(near.k===5){
-  guides.visible=false;docking=null;resetSteering()
+  guides.visible=false;docking=null
+  if(near.factory){
+   workshop.attach(-rig.rotation.y-towPivot.rotation.y)
+   near=null;turnWheels(0);say('工厂已挂接 · 点工厂进入车厢',4);tripSave.write();return
+  }
+  resetSteering()
   levels[5]=1;near.p.removeFromParent();roadside.splice(roadside.indexOf(near),1);near=null
-  refresh();say('挂接成功 · 货位 +6，升级六轮底盘');return
+  refresh();journey&&tripSave.write();say('挂接成功 · 货位 +6，升级六轮底盘');return
  }
- if(near.k<6&&bag.length>=cap())return openShop('车斗已满，请安装或拆解零件')
+ if(!spaceFor(near.k))return cargoChoice(near)
  const {p,k}=near
  const index=roadside.indexOf(near)
  if(index>=0)roadside.splice(index,1)
@@ -661,13 +772,28 @@ function pickup(automatic=false){
  p.scale.setScalar(1);const a=p.position
  const b=solid(mass[k]??4,a.x,a.y,a.z,...(p.userData.size??[[.51,.26,.45],[.59,.22,.59],[.68,.56,.57],[.43,.5,.8],[.68,.21,.53]][k]))
  b.angularDamping=.6;b.quaternion.copy(p.quaternion)
- const lift=!levels[0]||k===2||k===3||k>=6
- const delay=levels[0]&&lift ? .78 : 0
+ const lift=near.warehouse||!levels[0]||k===2||k===3||k>=6
+ const delay=!near.warehouse&&levels[0]&&lift ? .78 : 0
  const start=delay?new T.Vector3((a.x<0?-1:1)*2.94,a.y,.18):a.clone()
  const angle=Math.atan2(start.z-boom.position.z,boom.position.x-start.x)
- job={donor:near.donor,level:near.level||1,p,k,b,t:0,start,origin:a.clone(),delay,slot:bag.length%4,lift,magnetic:!!levels[0],
+ job={stored:near.stored,donor:near.donor,level:near.level||1,p,k,b,t:0,start,origin:a.clone(),delay,slot:totalLoad()%4,lift,magnetic:!!levels[0],
   angle:angle>PI/2?angle-2*PI:angle,radius:Math.hypot(start.x-boom.position.x,start.z-boom.position.z),
   drop:delay+(lift?3.05:1.71),ready:delay+(lift?3.79:2.02)}
+ // Reserve the additional slots at pick-up and commit all items together.
+ if(index>=0&&k<5&&journey?.perk(0)){
+  let cursor=totalLoad()+partSlots(k)
+  const extras=roadside.filter(item=>!item.stored&&item.k<5&&Math.hypot(item.x-pos,item.s-travel)<=power())
+   .sort((a,b)=>Math.hypot(a.x-pos,a.s-travel)-Math.hypot(b.x-pos,b.s-travel))
+  job.extras=[]
+  for(const item of extras){
+   if(cursor+partSlots(item.k)>cap())continue
+   roadside.splice(roadside.indexOf(item),1)
+   rig.attach(item.p)
+   job.extras.push({p:item.p,k:item.k,l:1,slot:cursor,from:item.p.position.clone()})
+   cursor+=partSlots(item.k)
+   if(job.extras.length===2)break
+  }
+ }
  turnWheels(0);chassis.rotation.x=chassis.rotation.z=0
  spray(a,12)
  near=null
@@ -681,7 +807,7 @@ function stow(o){
  if(o.b){world.removeBody(o.b);o.b=null}
  const i=bag.indexOf(o)
  if(i<0)return
- const {parent,xyz}=storagePose(i)
+ const {parent,xyz}=storagePose(totalLoad(i))
  parent.add(o.p);o.p.scale.setScalar(o.door?.61:.82)
  o.p.rotation.set(0,0,o.door?PI/2:0);o.p.position.copy(xyz)
 }
@@ -706,11 +832,17 @@ function physics(dt,accel,lateral){
    world.removeBody(b);p.removeFromParent();job=null;count++;livingRoom.collect(k)
    return
   }
-  if(job.donor)journey?.missions.record(job.donor)
-  const o={k,p,b,l:job.level};bag.push(o);count++;selected=bag.length-1
-  if(bag.length>4||!job.hit||b.position.y<1.3)stow(o)
+  if(job.donor){journey?.missions.record(job.donor);if(job.k===2)journey?.missions.mark('engine')}
+  const o={k,p,b,l:job.level,...job.stored,...job.donor?.nodes[0].part};bag.push(o);count++;selected=bag.length-1
+  if(totalLoad()>4||!job.hit||b.position.y<1.3)stow(o)
   bounce=-.04;springV=-.42
-  say(partName(k,o.l)+' 已装车');job=null
+  for(const extra of job.extras||[]){
+   const item={k:extra.k,p:extra.p,l:1}
+   bag.push(item);stow(item);count++
+  }
+  journey?.onLoad()
+  cargoReceipt(o,job.extras)
+  job=null
  }
 }
 // Render each inventory icon from the corresponding roadside model.
@@ -719,7 +851,7 @@ function partIcon(k){
  if(icons.has(k))return icons.get(k)
  const studio=new T.Scene(),lensCam=new T.OrthographicCamera(-.58,.58,.43,-.43,.01,12)
  studio.environment=scene.environment
- studio.add(model(k),new T.HemisphereLight(0xffffff,0xe7ba91,1.85))
+ studio.add(typeof k==='string'?supplyModel(k.slice(5)):model(k),new T.HemisphereLight(0xffffff,0xe7ba91,1.85))
  const keyLight=new T.DirectionalLight(0xffebcb,3.4)
  keyLight.position.set(3,4,2);studio.add(keyLight)
  lensCam.position.set(2.3,2.5,3.5);lensCam.lookAt(0,0,0)
@@ -737,39 +869,197 @@ function partIcon(k){
 }
 const statName=['拾取距离','沙地速度','最高时速','总货位','撞开路障']
 const partName=(k,l)=>journey?journey.rareName(k,l):types[k]
-function stat(k,l){
- return [l?(extraReach()+4.6+l*1.55+(journey&&l>=2?1:0)).toFixed(1)+' 米':'手动 '+(3.85+extraReach()).toFixed(1)+' 米',(journey&&l>=2?100:48+16*l)+'%',Math.round((10+l*3)*3.6)+' km/h',cap()+2*(l-levels[3])+' 格',l?Math.round((7-l)*3.6)+' km/h':'无法撞开'][k]
+function stat(k,l,rare=special[k]){
+ return [l?(extraReach()+4.6+l*1.55+(journey&&l>=2?1:0)).toFixed(1)+' 米':'手动 '+(3.85+extraReach()).toFixed(1)+' 米',Math.round((journey&&l>=2?(blueprint(1,l)?135:100):48+16*l)*(k===1&&rare?1.2:1))+'%',Math.round((10+l*3+(k===2&&rare?2:0))*3.6)+' km/h',cap()+2*(l-levels[3])+' 格',l?Math.round((7-l-(k===4&&rare?1:0))*3.6)+' km/h':'无法撞开'][k]
 }
-const canUpgradeMounted=o=>!!o&&o.l<3&&levels[o.k]===o.l
+const canUpgradeMounted=o=>!!o&&!o.broken&&o.l<3&&levels[o.k]===o.l
+function blueprint(k,l){
+ const site=journey?.fuelStop
+ return site?.stage===4&&site.selected===k&&l>=2?journey.blueprints[k]:null
+}
+function salvageValue(o){
+ return Math.max(1,partSlots(o.k)*2**(o.l-1)-Number(!!o.broken))+(livingRoom.has(3)?1:0)+(fork?.benefit()==='steel'?1:0)
+}
+// Garage drawings never touch inventory or the levels used by driving and saves.
+const mountPoints=[[2.12,2.1,1.36],[1.54,.72,-1.74],[0,2.18,-1.9],[-1.46,2.35,.8],[0,.88,-3.19]]
+const slotNames=['磁吸','轮胎','动力','货舱','前铲']
+const kitNames=[
+ ['绞盘','电磁铁','护架磁吸臂','双层铜线圈'],
+ ['原厂胎','旧轮胎','沙地宽胎','重型履齿胎'],
+ ['原厂引擎','外置进气口','双涡轮引擎','双排气引擎'],
+ ['原厂车斗','冷藏箱','双联货箱','液压冷藏舱'],
+ ['保险杠','钢板','液压撞角','破碎齿铲']
+]
+let drawing=null,assembly=null,focusSlot=null
+const shop=$('shop')
+const pins=mountPoints.map((point,k)=>{
+ const b=document.createElement('button')
+ b.className='mountPin';b.setAttribute('aria-label','查看'+slotNames[k])
+ b.onclick=()=>inspectSlot(k)
+ shop.append(b)
+ return b
+})
+function inspectSlot(k){
+ const options=bag.map((o,i)=>o.k===k?i:-1).filter(i=>i>=0)
+ const i=options.find(i=>canUpgradeMounted(bag[i])||fits(bag[i]))??options[0]
+ if(i!=null){selectPart(i);return}
+ finishAssembly()
+ focusSlot=k;drawing=null;refresh()
+ $('comparePart').hidden=true
+ $('installed').textContent='当前 · '+truckForms[displayedTier]+' / '+kitNames[k][levels[k]]
+ $('note').textContent=slotNames[k]+' · '+kitNames[k][levels[k]]+'　'+stat(k,levels[k])+' · 车斗无同类件'
+ $('actions').hidden=true;$('leaveCargo').hidden=true
+ $('spec').textContent=levels[k]===3?'已满级':'寻找 '+(levels[k]||1)+' 级'+types[k]+(levels[k]?'，可与车上零件合成':'，可直接安装')
+ for(const b of $('parts').children){b.classList.remove('on');b.setAttribute('aria-pressed','false')}
+ frameShop()
+}
+function selectPart(i){
+ finishAssembly()
+ selected=i;$('note').textContent='';actions();previewPart()
+ $('parts').children[i]?.scrollIntoView({block:'nearest',inline:'nearest'})
+}
+function previewPart(preview=true){
+ const o=bag[selected]
+ focusSlot=o?.k??null
+ drawing=null
+ if(fits(o)||canUpgradeMounted(o)){
+  drawing=levels.slice();drawing[o.k]=o.l+Number(canUpgradeMounted(o))
+ }
+ $('comparePart').hidden=!drawing
+ showDrawing(preview&&!!drawing)
+}
+function showDrawing(preview){
+ refresh(preview?drawing:levels)
+ $('comparePart').textContent=preview?'看原车':'看预览'
+ $('comparePart').setAttribute('aria-pressed',preview)
+ if(drawing){
+  const k=focusSlot,kit=preview?drawing:levels
+  $('installed').textContent=(preview?'预览':'当前')+' · '+truckForms[truckForm(kit).tier]+' / '+kitNames[k][kit[k]]
+ }
+ frameShop()
+}
+$('comparePart').onclick=()=>showDrawing($('comparePart').getAttribute('aria-pressed')!=='true')
+function placePins(){
+ if(!shop.open)return
+ const positions=[]
+ const limit=shop.getBoundingClientRect()
+ pins.forEach((b,k)=>{
+  const q=new T.Vector3(...mountPoints[k])
+  if(k===1&&yaw<0)q.x*=-1
+  rig.localToWorld(q).project(cam)
+  let x=(q.x+1)*innerWidth/2,y=(1-q.y)*innerHeight/2
+  const active=focusSlot===k
+  const top=k===2||k===3||k===0
+  y+=top?-33:31
+  y=clamp(y,21,(limit.width>innerWidth*.85?limit.top:innerHeight)-21)
+  x=clamp(x,32,(limit.width>innerWidth*.85?innerWidth:limit.left)-32)
+  for(const a of positions)if(Math.hypot(x-a.x,y-a.y)<39)x+=x>a.x?37:-37
+  positions.push({x,y})
+  b.style.left=x+'px';b.style.top=y+'px'
+  b.classList.toggle('chosen',focusSlot===k)
+  b.classList.toggle('available',bag.some(o=>o.k===k&&(canUpgradeMounted(o)||fits(o))))
+  b.classList.toggle('above',top)
+  if(active&&assembly)b.style.visibility='hidden'
+  else b.style.visibility=''
+  const level=drawing&&$('comparePart').getAttribute('aria-pressed')==='true'?drawing[k]:levels[k]
+  const text=active?slotNames[k]+(level?' '+level:' 原厂'):String(level||'+')
+  if(b.textContent!==text)b.textContent=text
+  b.title=slotNames[k]+' · '+kitNames[k][levels[k]]
+ })
+}
+function finishAssembly(){
+ if(!assembly)return
+ for(const a of sparks)a.m.visible=false
+ for(const [node,base] of assembly.parts)node.position.copy(base)
+ assembly=null
+}
+function installMotion(k){
+ if(matchMedia('(prefers-reduced-motion: reduce)').matches)return
+ const mounts=[[magnet,coilGuard,coilBoost],wheels.slice(0,6),[motor],[fridge],[heavy]][k]
+ assembly={k,t:0,parts:mounts.map(node=>[node,node.position.clone()])}
+}
+function garageTick(dt){
+ if(!assembly)return
+ const a=assembly
+ a.t+=dt
+ const f=1-smooth(a.t/.39)+.052*Math.sin((a.t-.39)*38)*Math.max(0,1-a.t/.64)
+ for(const [node,base] of a.parts){
+  node.position.copy(base)
+  if(a.k===1)node.position.x+=Math.sign(base.x)*.52*f
+  else if(a.k===4)node.position.z-=.64*f
+  else node.position.y+=.72*f
+ }
+ if(!a.locked&&a.t>=.36){
+  a.locked=true
+  spray(new T.Vector3(...mountPoints[a.k]),32)
+ }
+ stepSparks(dt)
+ dirty=true
+ if(a.t>=.94)finishAssembly()
+}
 function actions(){
- const o=bag[selected],match=o&&bag.find(a=>a!==o&&a.k===o.k&&a.l===o.l)
+ const o=bag[selected],match=pairFor(o)
  $('undo').hidden=!historyStack.length
- $('summary').textContent=bag.length+' / '+cap()+' 格　·　材料 '+metal
+ const free=roomLeft()
+ $('summary').textContent=totalLoad()+' / '+cap()+' 格 · '+(free<0?'超出 '+(-free):'空余 '+free)+' 格 · 材料 '+metal
+ $('summary').classList.toggle('overload',free<0)
+ $('gearLoad').hidden=!marketSlots()&&!workshop.reserved
+ $('gearLoad').textContent=[marketSlots()?'随车设备 '+marketSlots()+' 格':'',workshop.reserved?'轮胎生产预留 1 格':''].filter(Boolean).join(' · ')
+ const meter=$('cargoMeter')
+ meter.replaceChildren()
+ const segment=(size,kind,label)=>{
+  const el=document.createElement('i');el.style.flex=size;el.className=kind;el.title=label;meter.append(el)
+ }
+ if(workshop.reserved)segment(1,'equipment','工厂预留')
+ if(marketSlots())segment(marketSlots(),'equipment','随车设备 '+marketSlots()+' 格')
+ bag.forEach((part,i)=>segment(partSlots(part.k),i===selected?'selected':'occupied',types[part.k]+' '+partSlots(part.k)+' 格'))
+ if(free>0)segment(free,'empty','空余 '+free+' 格')
+ meter.setAttribute('aria-label',$('summary').textContent)
+ $('leaveCargo').hidden=!o||!journey
  const {tier,score}=truckForm()
  const next=formThresholds[tier+1]
- $('installed').textContent=truckForms[tier]+(next?' · 改装 '+score+'/'+next+' → '+truckForms[tier+1]:' · 满阶')+'　｜　'+(levels.map((n,i)=>n?partName(i,n)+(i===5?'':' Lv.'+n):'').filter(Boolean).join('　')||'原厂四轮底盘')
+ $('installed').textContent=truckForms[tier]+(next?' · 改装 '+score+'/'+next+' → '+truckForms[tier+1]:' · 满阶')+'　｜　'+(levels.map((n,i)=>n?(special[i]?'★':'')+(blueprint(i,n)?.[0]||partName(i,n))+(i===5?'':' Lv.'+n):'').filter(Boolean).join('　')||'原厂四轮底盘')
  $('parts').replaceChildren()
  bag.forEach((a,i)=>{
   const b=document.createElement('button')
-  b.innerHTML='<img alt="" src="'+partIcon(a.k)+'"><span>'+partName(a.k,a.l)+' '+a.l+'级</span>'
-  if(canUpgradeMounted(a)){b.classList.add('upgradeable');b.title='可与车上同级零件合成'}
+  b.innerHTML='<img alt="" src="'+partIcon(a.k)+'"><span>'+(blueprint(a.k,a.l)?.[0]||partName(a.k,a.l))+' '+a.l+'级</span>'
+  const size=document.createElement('small')
+  size.textContent=partSlots(a.k)+' 格';b.append(size)
+  if(a.rare||a.broken){
+   b.classList.toggle('fault',!!a.broken)
+   b.querySelector('span').textContent=(a.rare?'★':'')+(a.broken?'破损':'')+types[a.k]+' '+a.l+'级'
+  }
+  if(partUse(a.k,a.l,a)==='可合成'){
+   b.classList.add('upgradeable');b.title=canUpgradeMounted(a)?'车上合成':'备件合成'
+   b.dataset.merge=b.title
+  }
   b.classList.toggle('on',i===selected);b.setAttribute('aria-pressed',i===selected)
-  b.onclick=()=>{selected=i;$('note').textContent='';actions()};$('parts').append(b)
+  b.onclick=()=>selectPart(i);$('parts').append(b)
  })
  $('actions').hidden=!o
+ $('fixPart').hidden=!o?.broken
  if(!o)$('spec').textContent=count?'车斗已清空，可以继续拾荒。':'车斗是空的。靠近路边的废品，点它的名字装车。'
  else{
-  const old=levels[o.k],better=o.l>old,mounted=canUpgradeMounted(o)
+  const old=levels[o.k],better=fits(o),mounted=canUpgradeMounted(o)
   const nextLevel=mounted?o.l+1:o.l
-  const change=better||mounted?stat(o.k,old)+' → <strong>'+stat(o.k,nextLevel)+'</strong>':'已安装 '+old+' 级'
+  const change=better||mounted?stat(o.k,old)+' → <strong>'+stat(o.k,nextLevel,!!o.rare||mounted&&special[o.k])+'</strong>':'已安装 '+old+' 级'
   const extra=mounted?'消耗这件备件，车上零件直接升至 '+nextLevel+' 级。':
-   o.l===3?'已到最高等级':match?'两件备件合成后，'+statName[o.k]+' '+stat(o.k,o.l+1):
+   o.l===3?'已到最高等级':match?'两件备件合成后，'+statName[o.k]+' '+stat(o.k,o.l+1,o.rare||match.rare):
    o.k===0&&better?'安装后自动停车吸取废品，可随时关闭。':'再捡一件同级'+types[o.k]+'可合成。'
-  $('spec').innerHTML='<b>'+partName(o.k,o.l)+' · '+o.l+' 级</b><br>'+statName[o.k]+'　'+change+'<br>'+(journey&&nextLevel>=2?controlHint(journey.mods[o.k][1])+' · ':'')+extra
+  const perk=blueprint(o.k,nextLevel)
+  $('spec').innerHTML='<b>'+(perk?.[0]||partName(o.k,o.l))+' · '+o.l+' 级</b><br>'+statName[o.k]+'　'+change+'<br>'+(perk?perk[1]+' · ':journey&&nextLevel>=2?controlHint(journey.mods[o.k][1])+' · ':'')+extra
+  if(o.rare)$('spec').innerHTML+=' · ★ '+rareEffect[o.k]
+  if(o.broken){
+   const cost=repairCost(o)
+   $('spec').textContent=partQuality(o)+' '+types[o.k]+' '+o.l+' 级 · '+(o.rare?rareEffect[o.k]+'。':'')+(workshop.attached?'修复后可用。':'先接 64 米生活拖车和 124 米工厂，再回改装维修。')
+   $('fixPart').textContent='维修 · '+cost+' 材料'
+   $('fixPart').disabled=!workshop.attached||metal<cost
+  }
   $('fit').hidden=!better;$('fit').textContent=old?'换装':'安装'
   $('upgradeMounted').hidden=!mounted;$('upgradeMounted').textContent='车上合成 '+nextLevel+' 级'
   $('merge').hidden=!match||o.l===3;$('merge').textContent='备件合成 '+(o.l+1)+' 级'
-  $('breakup').textContent='拆解 +'+2**(o.l-1)+' 材料'
+  $('leaveCargo').textContent='放路边 · 腾 '+partSlots(o.k)+' 格'
+  $('breakup').textContent='拆解 +'+salvageValue(o)+' 材料'
  }
  $('build').disabled=metal<3||shelves>=3
  $('build').textContent=shelves>=3?'已满级':metal<3?'还缺 '+(3-metal)+' 材料':'消耗 3 材料'
@@ -777,12 +1067,19 @@ function actions(){
 // Keep the original bodies while the game is paused so undo also restores load positions.
 const historyStack=[]
 function remember(){
- historyStack.push({levels:[...levels],bag:bag.map(o=>({...o})),selected,metal,shelves})
+ historyStack.push({repaired:journey?.missions.hasEvent('repairPart'),special:[...special],levels:[...levels],bag:bag.map(o=>({...o})),selected,metal,shelves})
 }
 $('undo').onclick=()=>{
  const state=historyStack.pop()
  if(!state)return
+ if(state.left){
+  const index=roadside.indexOf(state.left)
+  if(index>=0)roadside.splice(index,1)
+  state.left.p.removeFromParent()
+ }
  for(const o of [...bag])consume(o)
+ if(!state.repaired)journey?.missions.undoRepair()
+ special.splice(0,special.length,...state.special)
  levels.splice(0,levels.length,...state.levels)
  selected=state.selected;metal=state.metal;shelves=state.shelves
  for(const o of state.bag){
@@ -790,32 +1087,38 @@ $('undo').onclick=()=>{
   if(o.b){rig.add(o.p);world.addBody(o.b)}
   else stow(o)
  }
- updated('已撤销上一步')
+ updated('已撤销上一步',undefined,false)
 }
-let savedView
+let savedView,shopScenery=[]
 function frameShop(){
- const small=matchMedia('(max-width:780px),(pointer:coarse)').matches
- const w=innerWidth,h=innerHeight
- cam.setViewOffset(w,h,small?0:$('shop').offsetWidth*.5,small?$('shop').offsetHeight*.5:0,w,h)
- yaw=levels[2]?2.36:.86;pitch=.57
- zoom=Math.max(1,small?11/(1-$('shop').offsetHeight/h):13,12/(cam.aspect*(small?1:1-$('shop').offsetWidth/w)))/view.frame()
- if(wagon.visible)zoom*=1.44
+ if(!shop.open)return
+ const w=innerWidth,h=innerHeight,r=shop.getBoundingClientRect()
+ const bottom=r.width>w*.85
+ const width=bottom?w:r.left,height=bottom?r.top:h
+ cam.setViewOffset(w,h,(w-width)*.5,(h-height)*.5,w,h)
+ yaw=focusSlot===3?-1.92:focusSlot===0?1.17:2.06;pitch=.56
+ zoom=Math.max(9.7*h/Math.max(1,height),14.6*h/Math.max(1,width))/view.frame()
  dirty=true
 }
-function openShop(note=''){
+function openShop(note='',preferred=null){
  if(job||modal())return
- if(!levels[0]&&bag.some(o=>o.k===0))selected=bag.findIndex(o=>o.k===0)
+ if(preferred!==null)selected=preferred
+ else if(!levels[0]&&bag.some(o=>o.k===0))selected=bag.findIndex(o=>o.k===0)
  historyStack.length=0;v=side=0;keys.clear();clearPressed()
  savedView=[yaw,pitch,zoom]
+ shopScenery=[...expedition.scenery,garage,...obstacles.map(w=>w.p),...roadside.map(o=>o.p)].filter(o=>o?.visible)
+ for(const o of shopScenery)o.visible=false
  $('back').textContent=expedition.active?'返回拆车':'继续驾驶'
- $('note').textContent=note;actions();$('shop').showModal()
+ $('note').textContent=note;actions();$('shop').showModal();previewPart()
  $('parts').querySelector('.on')?.scrollIntoView({block:'nearest'})
  frameShop()
 }
 new ResizeObserver(()=>{if($('shop').open)frameShop()}).observe($('shop'))
 addEventListener('resize',()=>{if($('shop').open)frameShop()})
 $('shop').onclose=()=>{
- cam.clearViewOffset();[yaw,pitch,zoom]=savedView
+ for(const o of shopScenery)o.visible=true
+ shopScenery=[]
+ finishAssembly();drawing=null;refresh();cam.clearViewOffset();[yaw,pitch,zoom]=savedView
  if(historyStack.length&&$('note').textContent)say($('note').textContent)
  dirty=true
 }
@@ -823,40 +1126,100 @@ $('close').onclick=()=>$('shop').close()
 $('shop').onclick=e=>{
  if(e.target!==$('shop'))return
  const r=$('shop').getBoundingClientRect()
- if(e.clientX<r.left||e.clientY<r.top||e.clientX>r.right||e.clientY>r.bottom)$('shop').close()
+ if(e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom)return
+ const ray=new T.Raycaster()
+ ray.setFromCamera({x:e.clientX/innerWidth*2-1,y:1-e.clientY/innerHeight*2},cam)
+ const areas=[[magnet,coilGuard,coilBoost,crane],wheels.slice(0,6),[motor],[fridge,stash],[heavy,bumper]]
+ for(const hit of ray.intersectObject(rig,true)){
+  let k=-1,visible=true
+  for(let n=hit.object;n;n=n.parent){
+   if(!n.visible){visible=false;break}
+   if(k<0)k=areas.findIndex(area=>area.includes(n))
+  }
+  if(!visible)continue
+  if(k<0){
+   const local=rig.worldToLocal(hit.point.clone())
+   k=local.z<-2.38?4:local.z<-1.12?2:local.x>0?0:3
+  }
+  inspectSlot(k)
+  return
+ }
+ shop.close()
 }
 function consume(o){
  if(o.b)world.removeBody(o.b)
  o.p.removeFromParent();bag.splice(bag.indexOf(o),1)
 }
-function updated(note){
+function updated(note,weld,preview=true){
+ finishAssembly();drawing=null;$('comparePart').hidden=true;focusSlot=weld??null
+ if(weld!==undefined){
+  if(journey?.perk(weld))note=journey.blueprints[weld].join(' · ')
+ }
  const previous=displayedTier
  selected=clamp(selected,0,Math.max(0,bag.length-1));refresh()
  bag.forEach(a=>{if(!a.b)stow(a)})
  const tier=displayedTier
+ if(weld!==undefined)installMotion(weld)
  if(tier>previous)note='进化为'+truckForms[tier]+'！'+note
- $('note').textContent=note;actions();frameShop();dirty=true
+ $('note').textContent=note;actions()
+ if(weld===undefined)previewPart(preview)
+ else{
+  $('installed').textContent=truckForms[tier]+' · '+kitNames[weld][levels[weld]]+' '+levels[weld]+' 级'
+  frameShop()
+ }
+ dirty=true
+}
+$('fixPart').onclick=()=>{
+ const o=bag[selected]
+ if(!o?.broken||!workshop.attached||metal<repairCost(o))return
+ remember();metal-=repairCost(o);o.broken=false
+ journey?.missions.mark('repairPart')
+ updated('工厂修复完成 · '+partQuality(o)+types[o.k])
 }
 $('fit').onclick=()=>{
+ if(!fits(bag[selected]))return
  remember()
  const o=bag[selected],old=levels[o.k];levels[o.k]=o.l
- if(old)o.l=old;else consume(o)
- updated(types[o.k]+'已安装 · '+statName[o.k]+' '+stat(o.k,levels[o.k])+(old?'，旧件已放回':''))
+ const wasRare=special[o.k]
+ special[o.k]=!!o.rare
+ if(old){o.l=old;o.rare=wasRare;delete o.forged}else consume(o)
+ updated(types[o.k]+'已安装 · '+statName[o.k]+' '+stat(o.k,levels[o.k])+(old?'，旧件已放回':''),o.k)
 }
 $('upgradeMounted').onclick=()=>{
  const o=bag[selected]
  if(!canUpgradeMounted(o))return
  remember()
  consume(o)
+ journey?.missions.mark('merge')
+ if(o.rare)special[o.k]=true
  const level=++levels[o.k]
- updated(partName(o.k,level)+'已升至 '+level+' 级 · '+statName[o.k]+' '+stat(o.k,level))
+ updated(partName(o.k,level)+'已升至 '+level+' 级 · '+statName[o.k]+' '+stat(o.k,level),o.k)
 }
 $('merge').onclick=()=>{
- const o=bag[selected],pair=bag.find(a=>a!==o&&a.k===o.k&&a.l===o.l)
+ const o=bag[selected],pair=pairFor(o)
  if(!pair||o.l===3)return
- remember();consume(pair);o.l++;selected=bag.indexOf(o);updated(canUpgradeMounted(o)?'备件已合成，可继续与车上零件合成':o.l>levels[o.k]?'备件已合成，可安装到车上':'备件已合成，已留在车斗')
+ remember();if(pair.rare)o.rare=true;consume(pair);journey?.missions.mark('merge');o.l++;selected=bag.indexOf(o);updated(canUpgradeMounted(o)?'备件已合成，可继续与车上零件合成':o.l>levels[o.k]?'备件已合成，可安装到车上':'备件已合成，已留在车斗')
 }
-$('breakup').onclick=()=>{remember();const o=bag[selected];metal+=2**(o.l-1)+(livingRoom.has(3)?1:0);consume(o);updated('已回收材料')}
+$('leaveCargo').onclick=()=>{
+ const o=bag[selected]
+ if(!journey||!o)return
+ remember()
+ const {k,l,rare,broken,door,forged}=o
+ const left=roadside.filter(item=>item.stored&&Math.abs(item.s-travel)<5).length
+ const side=pos>=0?1:-1
+ const x=clamp(pos+side*(2.42+.53*(left%3)),-5,5)
+ spawn(k,x,travel+1.1+(left%4)*.68)
+ const drop=roadside.at(-1)
+ drop.level=l;drop.stored={k,l,rare,broken,door,forged};drop.p.visible=false
+ historyStack.at(-1).left=drop
+ consume(o)
+ updated(types[k]+'留在 '+Math.round(drop.s)+' 米 · 手动收回')
+}
+$('breakup').onclick=()=>{
+ const o=bag[selected];if(!o)return
+ remember();const value=salvageValue(o);metal+=value;consume(o)
+ updated('材料 +'+value+' · 腾出 '+partSlots(o.k)+' 格')
+}
 $('build').onclick=()=>{remember();metal-=3;shelves++;updated('焊接完成，货位 +2')}
 $('back').onclick=()=>$('shop').close()
 $('garage').onclick=()=>openShop()
@@ -893,7 +1256,9 @@ function steerDrive(e){
  const x=e.clientX-rect.left-rect.width/2,y=e.clientY-rect.top-rect.height/2
  const scale=1/Math.max(radius,Math.hypot(x,y))
  const axis=(n,dead)=>Math.sign(n)*Math.max(0,(Math.abs(n)-dead)/(1-dead))
- driveStick.set(axis(x*scale,.12),axis(-y*scale,.25))
+ // Keep most of the centre travel available for small corrections.
+ const lateral=axis(x*scale,.14),pedal=axis(-y*scale,.16)
+ driveStick.set(lateral*(.64+.36*Math.abs(lateral)),pedal*(.55+.45*Math.abs(pedal)))
  drivePad.lastChild.style.transform='translate('+x*scale*radius+'px,'+y*scale*radius+'px)'
 }
 drivePad.onpointerdown=e=>{
@@ -924,7 +1289,7 @@ function turnWheels(angle){
 }
 function resetSteering(){
  turnWheels(0)
- rig.rotation.y=towPivot.rotation.y=0
+ rig.rotation.y=towPivot.rotation.y=workshop.pivot.rotation.y=0
 }
 function driveArc(input,dt){
  const heading=-rig.rotation.y,speed=Math.abs(v),direction=v<0?-1:1
@@ -933,9 +1298,9 @@ function driveArc(input,dt){
  const headingLimit=.56/(1+.003*speed*speed)
  const desired=direction*input*headingLimit
  const unwind=direction>0&&Math.abs(desired)<Math.abs(heading)
- const gain=unwind?1.38:2.7
+ const gain=unwind?1.7:direction<0?2.1:2.55
  const target=speed<.05?input*lock:clamp(direction*(desired-heading)*gain,-lock,lock)
- const curvature=turnWheels(steerAngle+(target-steerAngle)*(1-Math.exp(-dt*14)))
+ const curvature=turnWheels(steerAngle+(target-steerAngle)*(1-Math.exp(-dt*(Math.abs(input)<.04?17:11))))
  const distance=v*dt,delta=distance*curvature
  const mid=heading+delta*.5,nextHeading=heading+delta
  const arc=distance*(1-delta*delta/24)
@@ -948,28 +1313,41 @@ function controls(dt){
  const steering=(Number(keys.has('d'))-Number(keys.has('a')))||driveStick.x
  const throttle=(Number(keys.has('w'))-Number(keys.has('s')))||driveStick.y
  const autoBrake=touchUI.matches&&!throttle
- const brake=keys.has(' ')||autoBrake,rough=Math.abs(pos)>3.9
- const max=(10+levels[2]*3)*(livingRoom.has(1)?1.15:1)*(expedition.boost?1.25:1)*(journey?.boost?1.38:1)*(rough&&!(journey&&levels[1]>=2) ? .48+.16*levels[1] : 1)
- const trailer=roadside.find(o=>o.k===5)
+ const brake=keys.has(' ')||autoBrake,rough=Math.abs(Math.abs(pos)-(fork?.split(travel)||0))>3.9
+ const dune=rough&&journey?.perk(1)
+ const max=(10+levels[2]*3+(special[2]?2:0))*(rough&&special[1]?1.2:1)*(dune?1.35:1)*(livingRoom.has(1)?1.15:1)*(expedition.boost?1.25:1)*(journey?.boost?1.38:1)*(rough&&!(journey&&levels[1]>=2) ? .48+.16*levels[1] : 1)
+ const trailer=journey&&!workshop.attached&&Math.abs(travel-workshop.stop.s)<15?workshop.stop:looseTrailer()
  const gap=trailer?travel-trailer.s:Infinity
- const backing=trailer&&trailer.passed&&gap>4.25&&gap<8
+ const span=trailer?.factory&&wagon.visible?hitchSpan+workshop.rear+drawbar:hitchSpan
+ const backing=trailer?.passed&&gap>span-.72&&gap<span+7&&Math.abs(trailer.x-pos)<2.5
+ const reverseLimit=backing?clamp(.6+(gap-span)*.62,.6,4):4
  if(!job){
-  v=throttle&&!brake?clamp(v+throttle*(throttle*v<0?17:(5+levels[2])*(journey?.missions.effects.accel??1)*(livingRoom.has(9)?1.25:1))*dt,-4,max):Math.sign(v)*Math.max(0,Math.abs(v)-(autoBrake?36:brake?23:6)*dt)
+  v=throttle&&!brake?clamp(v+throttle*(throttle*v<0?17:(5+levels[2])*(dune?2:1)*(journey?.missions.effects.accel??1)*(livingRoom.has(9)?1.25:1))*dt,-4,max):Math.sign(v)*Math.max(0,Math.abs(v)-(autoBrake?(backing?28:18+Math.abs(v)*1.5):brake?23:6)*dt)
   // Partial stick tilt sets a low cruising speed for precise hitch alignment.
   if(throttle&&Math.abs(throttle)<1&&!brake&&v*throttle>0){
-   const limit=(v>0?max:4)*Math.abs(throttle)
+   const limit=(v>0?max:reverseLimit)*Math.abs(throttle)
    if(Math.abs(v)>limit)v=Math.sign(v)*Math.max(limit,Math.abs(old)-12*dt)
   }
-  if(backing&&v<0)v=Math.max(v,-1.55)
+  if(v<0&&backing)v=Math.max(v,-reverseLimit)
   if(travel+v*dt<0)v=0
  }
- const arc=driveArc(job?0:steering,dt)
+ if(fork&&travel>=210&&travel<265&&v>8)v=Math.max(8,v-dt*18)
+ // Counter the rear pin drift while reversing straight. The wheels still
+ // drive the arc; neither the hitch tolerance nor the truck position snaps.
+ let input=steering
+ if(v<0&&throttle<0&&trailer?.passed&&Math.abs(steering)<.04&&Math.abs(rig.rotation.y)<.17){
+  const remaining=gap-span,error=trailer.x-pos
+  if(remaining>1&&remaining<13&&Math.abs(error)<1)
+   input=clamp(error*.32,-.2,.2)*smooth((remaining-1)/3)*smooth((13-remaining)/2)
+ }
+ const arc=driveArc(job?0:fork?fork.steer(input):input,dt)
  const origin=pos,heading=-rig.rotation.y
- pos=clamp(pos+arc.dx,-4.47,4.47)
+ pos=fork?fork.constrain(arc,pos):clamp(pos+arc.dx,-4.47,4.47)
  if(trailer){
-  if(gap>hitchSpan+.36)trailer.passed=true
-  const lateral=Math.abs(trailer.x-pos)
-  const stop=hitchSpan+rearPin*(cos(arc.nextHeading)-1)
+  if(gap>span+.36&&(!trailer.factory||wagon.visible))trailer.passed=true
+  const pin=hitchPoint(wagon.visible?trailer:{},-arc.nextHeading)
+  const lateral=Math.abs(trailer.x-pos-(gap>span-1?pin.x:0))
+  const stop=drawbar+pin.z
   if(arc.ds<0&&gap>=stop-.001&&gap+arc.ds<stop&&lateral<2.16){
    const fraction=(stop-gap)/arc.ds
    pos=origin+(pos-origin)*clamp(fraction,0,1)
@@ -991,8 +1369,9 @@ function controls(dt){
  for(const w of obstacles){
   const gap=w.s-travel
   if(Math.abs(w.x-pos)>2.08||Math.abs(gap)>4.51||w.hit)continue
-  if(levels[4]&&Math.abs(v)>=7-levels[4]){
-   w.hit=1;v*=journey&&levels[4]>=2 ? .93 : .69;springV=1.1;say('撞开废车')
+  if(levels[4]&&Math.abs(v)>=7-levels[4]-(special[4]?1:0)){
+   w.hit=1;v*=journey&&levels[4]>=2 ? .93 : .69;springV=1.1
+   if(journey?.perk(4)){metal+=3;say('粉碎回收 · 材料 +3');spray(w.p.position,20)}else say('撞开废车')
   }else if(gap*v>0){
    v=-Math.sign(v)*3.8;side=0;springV=.85;say('废车挡路 · 转向绕开或加装钢板')
   }
@@ -1010,6 +1389,19 @@ function controls(dt){
   const trailerHeading=heading-towPivot.rotation.y
   const follow=Math.atan2(pinX+drawbar*sin(trailerHeading),pinS+drawbar*cos(trailerHeading))
   towPivot.rotation.y=clamp(nextHeading-follow,-.54,.54)
+  // Stabilise a straight reverse approach while the driver centres the stick.
+  if(arc.ds<0&&Math.abs(steering)<.05&&Math.abs(nextHeading)<.085)
+   towPivot.rotation.y*=Math.exp(-4*dt)
+  if(workshop.attached){
+   const lead=nextHeading-towPivot.rotation.y,len=drawbar+workshop.rear
+   const dx=pinX-len*(sin(lead)-sin(trailerHeading))
+   const ds=pinS-len*(cos(lead)-cos(trailerHeading))
+   const oldTail=trailerHeading-workshop.pivot.rotation.y
+   const tail=Math.atan2(dx+drawbar*sin(oldTail),ds+drawbar*cos(oldTail))
+   workshop.pivot.rotation.y=clamp(lead-tail,-.52,.52)
+   if(arc.ds<0&&Math.abs(steering)<.05&&Math.abs(lead)<.085)
+    workshop.pivot.rotation.y*=Math.exp(-4*dt)
+  }
  }
  const acc=(v-old)/dt,lat=(side-sx)/dt
  const bump=sin(travel*3.6)*(rough?.093:.017)*Math.min(1,Math.abs(v)/4)
@@ -1024,19 +1416,22 @@ depot(garage,true)
 waterTower(group(garage,-4.336,0,-.892))
 garage.rotation.y=-PI/2;garage.visible=false
 function updateWorld(dt){
+ fork?.update(dt)
  const garageAt=journey?journey.nearest(journey.stations).s:98
  garage.position.set(10.913-pos,0,travel-garageAt)
  garage.visible=Math.abs(travel-garageAt)<32
  populate()
  camp.position.set(-pos,0,travel-finish)
  camp.visible=travel>finish-42
- let best=Infinity;near=null;docking=null;guides.visible=false
+ let best=Infinity,attract=null,attractDistance=power()-.15
+ const collecting=autoCollect&&levels[0]&&v>0&&run&&!job&&!expedition.ready
+ near=null;docking=null;guides.visible=false
  for(const o of [...roadside,...obstacles]){
   const z=travel-o.s,p=o.p
-  if(z>45&&o.k!==5&&!o.donor){
+  if(z>45&&!o.stored&&o.k!==5&&!o.donor&&!(journey&&o.k===0&&!levels[0])){
    p.removeFromParent();roadside.splice(roadside.indexOf(o),1);continue
   }
-  p.visible=z>-34&&z<22
+  p.visible=z>-34&&z<(o.k===5?27:22)
   if(o.donor){
    // Retain the parts for backtracking, without updating distant scene graphs.
    if(!p.visible){if(p.parent)p.removeFromParent();continue}
@@ -1047,11 +1442,18 @@ function updateWorld(dt){
   if(o.k===undefined||o.k===5&&wagon.visible||o.k>=6&&livingRoom.owns(o.k))continue
   const d=Math.hypot(o.x-pos,z)
   if(d<best){best=d;near=o}
+  if(collecting&&!o.stored&&o.k!==5&&d<attractDistance&&spaceFor(o.k)){
+   attract=o;attractDistance=d
+  }
  }
  const offer=journey?.stationTarget()
  if(offer&&offer.d<best){near=offer;best=offer.d}
- const tow=roadside.find(o=>o.k===5&&travel-o.s>=-6&&travel-o.s<19)
- if(tow){near=tow;guideTrailer(tow);best=docking.distance}
+ const tow=looseTrailer()
+ if(tow&&travel-tow.s>=-6&&travel-tow.s<(tow.factory?34:27)){
+  guideTrailer(tow)
+  if(!near?.stored||best>power()||docking.ready){near=tow;best=docking.distance}
+  else{docking=null;guides.visible=false}
+ }
  const tag=$('focus')
  tag.hidden=!near||!!job||best>13
  if(!tag.hidden){
@@ -1059,14 +1461,17 @@ function updateWorld(dt){
   const narrow=innerWidth<=780
   const tx=clamp((q.x+1)*innerWidth*.5,74,innerWidth-74)
   const limit=narrow?(tx>innerWidth-155?208:145):145
-  tag.style.left=tx+'px'
+  tag.style.left=(docking?.factory?clamp(tx+98,74,innerWidth-74):tx)+'px'
   tag.style.top=clamp((1-q.y)*innerHeight*.5,Math.min(limit,innerHeight*.48),innerHeight-100)+'px'
   if(q.z>1||Math.abs(q.x)>1.1||Math.abs(q.y)>1.12)tag.hidden=true
-  setHudText('target',near.station?'稀有零件':types[near.k]);setHudText('distance',best.toFixed(1)+' m')
+  setHudText('target',near.factory?'工厂拖车':near.station?'稀有零件':types[near.k]);const inReach=best<=power()&&near.k>=0&&near.k<5
+  const detail=inReach?(!spaceFor(near.k)?'差 '+(partSlots(near.k)-roomLeft())+' 格':partSlots(near.k)+'格 · '+(near.stored?'暂存':partUse(near.k,near.level||1))):best.toFixed(1)+' m'
+  setHudText('distance',docking?.ready?'已对准':detail)
   tag.classList.toggle('ready',docking?docking.ready:near.k!==5&&best<=power())
  }
  if(near?.k===5 ? !docking?.ready : best>power())near=null
- if(!expedition.ready&&near&&!near.station&&autoCollect&&levels[0]&&near.k!==5&&(near.k>=6||bag.length<cap())&&!job&&run&&best<power()-.15)pickup(true)
+ // Reversing should never interrupt the driver's approach to a hitch.
+ if(attract&&!docking&&!near?.station){near=attract;pickup(true)}
  if(dt>0&&travel>=finish&&!job){
   keys.clear();v=side=0;run=false
   $('result').textContent='走了 '+finish+' 米，捡到 '+count+' 件废品，装上 '+levels.filter(Boolean).length+' 种配件。'
@@ -1108,10 +1513,10 @@ function hud(){
  setHudText('dist',Math.floor(travel)+' / '+finish+' m')
  $('progress').style.width=Math.min(100,travel/finish*100)+'%'
  const magnetInBag=bag.some(a=>a.k===0)&&!levels[0]
- const full=bag.length>=cap()
+ const full=roomLeft()<=0
  setHudText('goal',wagon.visible?'拖车已挂接，前往营地':levels[0]?'在 64 米处挂接拖车':magnetInBag?'打开改装，安装电磁铁':travel>10?'沿路收集零件，前往营地':'靠近路边的电磁铁')
  if(!docking&&!wagon.visible&&travel>74)setHudText('goal','已驶过拖车，可倒车返回')
- setHudText('load',bag.length+' / '+cap());setHudText('metal',String(metal))
+ setHudText('load',totalLoad()+' / '+cap());setHudText('metal',String(metal))
  $('load').style.color=full?'#ffba5b':''
  $('garage').classList.toggle('hot',!job&&(magnetInBag||full))
  $('auto').hidden=!levels[0];setHudText('auto',autoCollect?'磁吸 · 开':'磁吸 · 关')
@@ -1121,8 +1526,8 @@ function hud(){
  if(expedition.active)return
  $('work').hidden=!job
  if(job)$('work').firstElementChild.style.width=Math.min(100,job.t/job.ready*100)+'%'
- if(docking)setHudText('goal',docking.ready?'车钩已对准':'对接拖车 · 两个黄圈重合')
- const action=near?(near.station?'挑选稀有件':near.k===5?'挂接拖车':full&&near.k<6?'整理车斗':'收取'+types[near.k]):''
+ if(docking)setHudText('goal',docking.ready?'车钩已对准':(docking.factory?'工厂':'生活拖车')+' · '+(docking.offset||'先从旁边驶过'))
+ const action=near?(near.station?'挑选稀有件':near.factory?'挂接工厂':near.k===5?'挂接拖车':!spaceFor(near.k)?'处理'+types[near.k]:(near.stored?'取回':'收取')+types[near.k]):''
  $('pick').hidden=!!job||!action
  if(action){
   const key='F'
@@ -1132,32 +1537,48 @@ function hud(){
   }
  }
  const touch=touchUI.matches
- const text=job?job.label+' · '+types[job.k]:action?'':docking?docking.message:timer>0?message:magnetInBag?'打开改装，安装电磁铁':full?'车斗已满，打开改装整理货物':travel<.4?(touch?'上推前进 · 下拉倒车 · 松手停':'按住 W 出发'):run?'':bag.length? '打开改装，查看刚捡到的零件':''
+ const text=job?job.label+' · '+types[job.k]:action?'':docking?docking.message:timer>0?message:magnetInBag?'打开改装，安装电磁铁':full?(roomLeft()<0?'超出 '+(-roomLeft())+' 格 · 物品已保留':'车斗已满，打开改装整理货物'):travel<.4?(touch?'上推前进 · 下拉倒车 · 松手停':'按住 W 出发'):run?'':bag.length? '打开改装，查看刚捡到的零件':''
  setHudText('hint',text)
  pads.forEach(b=>b.classList.toggle('pressed',keys.has(b.dataset.key)))
 }
+function stepSparks(dt){
+ for(const a of sparks)if(a.m.visible){
+  a.life-=dt;a.m.visible=a.life>0
+  a.vel.y-=dt*9.81;a.m.position.addScaledVector(a.vel,dt)
+ }
+}
+view.afterCamera=placePins
 let remainder=0
 view.suspension=true
 view.simulate=dt=>{
  if(livingRoom.open){livingRoom.tick(dt);return}
+ if(shop.open){run=false;garageTick(dt);return}
  if(modal()||dt<=0){run=false;return}
  journey?.update(dt)
- dirty=true;timer-=dt
+ workshop.update(dt)
+ $('factoryBtn').hidden=!workshop.attached||(expedition.active&&!expedition.atFactory)
+ $('factoryBtn').disabled=!!job
+ dirty=true;timer-=dt;receiptLeft-=dt
  const [a,l]=expedition.active?[0,0]:controls(dt)
  if(!expedition.active)updateWorld(dt)
  expedition.tick(dt)
  remainder+=dt
  while(remainder>=1/120){physics(1/120,a,l);remainder-=1/120}
- for(const a of sparks)if(a.m.visible){
-  a.life-=dt;a.m.visible=a.life>0
-  a.vel.y-=dt*9.81;a.m.position.addScaledVector(a.vel,dt)
- }
+ stepSparks(dt)
  rigLoad()
- hud();expedition.display(dt);livingRoom.tick(dt);journey?.hud()
+ hud();expedition.display(dt);livingRoom.tick(dt);journey?.hud();fork?.hud()
+ if(receiptLeft>0&&!job&&!docking&&!expedition.active&&message===receipt&&$('hint').textContent!==receipt&&!(fork&&travel>=209&&travel<=265))
+  setHudText('goal',receipt)
 }
-view.frame=()=>T.MathUtils.lerp(Math.max(wagon.visible||docking?26:19,13.5/cam.aspect),Math.max(8.5+expedition.houseBlend*5.6,(6.1+expedition.houseBlend*3.2)/cam.aspect),expedition.blend)
+view.frame=()=>{
+ const normal=Math.max(workshop.attached||docking?.factory?33:wagon.visible||docking?26:19,13.5/cam.aspect)
+ const wide=T.MathUtils.lerp(normal,Math.max(normal,36,24/cam.aspect),fork?.overview()||0)
+ return T.MathUtils.lerp(wide,Math.max(8.5+expedition.houseBlend*5.6,(6.1+expedition.houseBlend*3.2)/cam.aspect),expedition.blend)
+}
 view.target=()=>{
- const center=$('shop').open?[0,1.52,wagon.visible?1.55:0]:[0,.9,wagon.visible||docking?1.24:-.85]
+ if(shop.open)return [0,1.42,-.12]
+ const center=[0,.9,workshop.attached||docking?.factory?3.2:wagon.visible||docking?1.24:-.85]
+ if(fork&&!$('shop').open)center[2]=T.MathUtils.lerp(center[2],workshop.attached?-2:-4.1,fork.lead())
  if(!expedition.blend)return center
  const a=expedition.actor
  return [a.x,.85,a.z].map((n,i)=>T.MathUtils.lerp(center[i],n,expedition.blend))

@@ -498,13 +498,17 @@ const offset={value:0}
 const asphalt=new T.MeshStandardMaterial({map:seams,roughness:.89})
 asphalt.onBeforeCompile=s=>{
  s.uniforms.travel=offset
- s.fragmentShader='uniform float travel;\n'+noiseGL+s.fragmentShader.replace('#include <map_fragment>',`
+ s.uniforms.splitRoad={value:view.splitRoad?1:0}
+ s.fragmentShader='uniform float splitRoad; uniform float travel;\n'+noiseGL+s.fragmentShader.replace('#include <map_fragment>',`
  vec2 p=(vMapUv-.5)*vec2(120.,120.);p.y+=travel;
  float x=abs(p.x),grain=mix(grit(p*83.),.5,.76*smoothstep(.35,1.65,length(fwidth(p))*83.)),mottle=layers(p*.85),dirt=layers(p*9.);
- float dust=smoothstep(4.32,5.12,x+1.1*(dirt-.5)+.9*(mottle-.5));
+ float branch=splitRoad*smoothstep(0.,20.,min(p.y-218.,266.-p.y));
+ x=abs(x-5.7*branch);
+ float width=4.27-1.42*branch;
+ float dust=smoothstep(width+.05,width+.85,x+1.1*(dirt-.5)+.9*(mottle-.5));
  float paintMask=smoothstep(.31,.55,dirt*.55+grain*.45);
  float stripe=(1.-smoothstep(.066,.079,x))*step(2.3,mod(p.y,4.));
- float border=1.-smoothstep(.045,.065,abs(x-4.27));
+ float border=1.-smoothstep(.045,.065,abs(x-width));
  float tracks=abs(abs(x-2.14+.095*sin(p.y*.54))-.946);
  float rut=1.-smoothstep(.09,.33,tracks+.07*(dirt-.5));
  float patches=layers(p*vec2(1.54,.63)+3.);
@@ -518,7 +522,7 @@ asphalt.onBeforeCompile=s=>{
  tar*=texture2D(map,p/vec2(10.,20.)+.5).rgb;
  tar=mix(tar,vec3(.019,.026,.038)+vec3(.035,.052,.066)*smoothstep(.2,.85,mottle),wet*(1.-.76*max(border,stripe)));
  vec3 sand=mix(vec3(.43,.203,.088),vec3(.75,.494,.253),mottle)*(.44+.86*dirt);
- float drift=smoothstep(3.25,4.8,x+1.3*(patches-.5)+.37*(dirt-.5));
+ float drift=smoothstep(width-1.02,width+.53,x+1.3*(patches-.5)+.37*(dirt-.5));
  diffuseColor.rgb=mix(mix(tar,sand,.48*drift),sand,dust)*(.64+grain*.73);
  wet*=1.-dust;
 
@@ -611,7 +615,7 @@ if(qualityButton){
 }
 const rt=new T.WebGLRenderTarget(1,1,{type:T.HalfFloatType,depthTexture:new T.DepthTexture(1,1),samples:2})
 const post=new T.Scene(),flat=new T.OrthographicCamera(-1,1,1,-1,0,1)
-const uniforms={projectionScale:{value:new T.Vector2()},roadUp:{value:new T.Vector3()},colorTex:{value:rt.texture},depthTex:{value:rt.depthTexture},px:{value:new T.Vector2()},focus:{value:10}}
+const uniforms={moonlight:{value:0},projectionScale:{value:new T.Vector2()},roadUp:{value:new T.Vector3()},colorTex:{value:rt.texture},depthTex:{value:rt.depthTexture},px:{value:new T.Vector2()},focus:{value:10}}
 // On phones use the lit colour buffer directly. No depth reads for occlusion,
  // focus blur or puddle reflections, even on drivers that round sampled depth.
 const phonePost=matchMedia('(any-pointer:coarse), (max-width:780px), (max-height:540px)')
@@ -625,6 +629,7 @@ post.add(new T.Mesh(new T.PlaneGeometry(2,2),new T.ShaderMaterial({uniforms,
  uniform highp sampler2D colorTex;
  uniform vec2 px;
  uniform float focus;
+ uniform float moonlight;
  float dist(vec2 p){return 25./(100.-99.75*texture2D(depthTex,p).r);}
  uniform vec2 projectionScale;
  uniform vec3 roadUp;
@@ -704,6 +709,8 @@ post.add(new T.Mesh(new T.PlaneGeometry(2,2),new T.ShaderMaterial({uniforms,
   float shade=1.-smoothstep(.016,.34,dot(col,vec3(.21,.72,.07)));
   col*=mix(vec3(1.053,1.,.936),vec3(.817,.873,.937),shade);
   col+=vec3(.0006,.0017,.0028);
+  float unlit=1.-smoothstep(.23,1.5,col.r-col.b);
+  col*=mix(vec3(1.),vec3(.41,.56,.81),moonlight*unlit);
   col*=.83-.61*dot(uv0-.5,uv0-.5);
   col=col*(2.51*col+.03)/(col*(2.43*col+.59)+.14);
   gl_FragColor=vec4(col,1.);
@@ -749,6 +756,7 @@ cv.onwheel=e=>{zoom=T.MathUtils.clamp(zoom*Math.exp(e.deltaY*.001),.63,2.1);dirt
 function draw(t){
  const dt=Math.min(.08,(t-last)*.001);last=t
  requestAnimationFrame(draw)
+ if(document.readyState==="loading")return
  if(view.simulate)view.simulate(dt)
  if(!run&&!dirty)return
  if(run){
@@ -771,6 +779,7 @@ function draw(t){
  const az=yaw+(view.pan||0),el=Math.max(.23,pitch+(view.tilt||0))
  cam.position.set(x+sin(az)*cos(el)*r,y+sin(el)*r,z+cos(az)*cos(el)*r);cam.lookAt(x,y,z)
  cam.updateMatrixWorld()
+ view.afterCamera?.()
  uniforms.roadUp.value.set(0,1,0).transformDirection(cam.matrixWorldInverse)
  uniforms.projectionScale.value.set(cam.projectionMatrix.elements[0],cam.projectionMatrix.elements[5])
  renderer.setRenderTarget(rt);renderer.render(view.stage||scene,cam);renderer.setRenderTarget(null);renderer.render(post,flat)

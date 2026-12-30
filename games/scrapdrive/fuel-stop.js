@@ -4,7 +4,7 @@ function buildFuelStop(site){
  const root=group(scene),roof=group(root),front=group(root),walls=group(root)
  const canopy=group(root),sill=group(root)
  const gate=group(root,8.94,0,-1),shutter=group(front,6.46,0,-2.67)
- const stock=group(root),cart=group(root,7.64,0,-2.67),engine=model(2)
+ const stock=group(root),cart=group(root,7.64,0,-2.67)
  const teal=patina(0x227468),red=patina(0xb63a26),sand=0xe6c58e
  const obstacles=[]
  function wall(p,x,z,w,l,h=2.72,m=sand){
@@ -59,11 +59,25 @@ function buildFuelStop(site){
  box(stock,10.08,.83,2.11,.067,1.43,.07,scarlet).rotation.x=.23
  box(cart,0,.265,0,1.22,.147,1.06,paint)
  for(const x of [-.45,.45])for(const z of [-.39,.39])cyl(cart,x,.158,z,.114,.115,rubber,'z')
- cart.add(engine);engine.position.y=.721;engine.scale.setScalar(1.29)
- const lid=group(cart,0,.34,0)
+ const previews=site.offers.map((k,i)=>{
+  const part=model(k);cart.add(part)
+  part.position.set((i-1)*.38,.591,0);part.scale.setScalar(.48)
+  return part
+ })
+ const halo=mesh(cart,new T.TorusGeometry(.535,.019,6,32),0,.419,0,1,1,1,new T.MeshBasicMaterial({color:0xba79ff}))
+ halo.rotation.x=PI/2
+ let cargo=null,slide=1
+ const till=group(root,7.75,.981,3.01)
+ box(till,0,.14,0,.66,.27,.449,teal)
+ box(till,0,.37,.108,.639,.261,.186,iron)
+ badge(till,'07',.35,.142,0,.37,.009,PI)
+ const drawer=group(till)
+ box(drawer,0,.11,-.234,.566,.157,.311,steel)
+ box(drawer,0,.201,-.253,.37,.024,.207,cream)
+ const hinge=group(cart,-.58,.34,0),lid=group(hinge,.58,0,0)
  for(let j=0;j<5;j++)box(lid,0,.101+j*.193,0,1.19,.182,1.03,0x98643b)
  for(const x of [-.395,.395])box(lid,x,.48,0,.105,1,1.06,steel)
- badge(lid,'V8',.52,.32,0,.49,.526,0)
+ badge(lid,'?',.52,.32,0,.49,.526,0)
  // Rooftop compressor, patched sheets and the broken vent stack.
  box(roof,10.4,3.29,-2.77,1.62,.53,1.57,steel)
  for(const x of [10.05,10.76]){
@@ -123,14 +137,14 @@ function buildFuelStop(site){
  ;[root,roof,canopy,sill,front,walls,stock,gate,cart,lid,shutter].forEach(batchParts)
  const nodes=[
   ['pump','抽取余油',6.43,5.31],['shelf','翻找货架',10.14,1.06],
-  ['pry','撬开仓库',8.94,-.8],['roll','开箱并推出货物',7.64,-2.67]
+  ['till','搜收银台',7.75,2.81],['pry','撬开仓库',8.94,-.8],['roll','撬开木箱',7.64,-2.67]
  ].map(([kind,label,x,z])=>{
   const gem=mesh(root,new T.OctahedronGeometry(.161),x,1.93,z,1,1.4,1,kind==='roll'?0xbb67ff:flux)
   return {fuelStop:true,kind,label,x,z,gem}
  })
  const spot=n=>[n.x-pos,root.position.z+n.z]
  const close=()=>Math.abs(travel-site.s)<7.5
- const canLift=()=>site.stage===3&&Math.hypot(5.54-pos,travel-site.s-2.67)<7.8
+ const canLift=()=>site.stage===3&&slide>=1&&Math.hypot(5.54-pos,travel-site.s-2.67)<7.8
  function blocked(x,z){
   x+=pos;z-=root.position.z
   return obstacles.some(([a,b,w,l])=>Math.abs(a-x)<w&&Math.abs(b-z)<l)||
@@ -139,33 +153,39 @@ function buildFuelStop(site){
    Math.abs(x-cart.position.x)<.76&&Math.abs(z+2.67)<.72
  }
  function active(n){
+  if(n.kind==='till')return !site.voucher&&site.stage<3
   return n.kind==='pump'?!site.fuel:n.kind==='shelf'?site.stage===0:n.kind==='pry'?site.stage===1:site.stage===2
  }
  function choose(a){
   if(!root.visible)return
   const x=a.x+pos,z=a.z-root.position.z
-  return nodes.find(n=>active(n)&&Math.hypot(n.x-x,n.z-z)<1.43&&
-   (n.kind==='pump'||x>6.62&&(n.kind==='roll'?z< -1.26:z>-.78)))
+  return nodes.filter(n=>active(n)&&Math.hypot(n.x-x,n.z-z)<1.43&&
+   (n.kind==='pump'||x>6.62&&z<3.32&&(n.kind==='roll'?z< -1.26:z>-.78))).sort((a,b)=>Math.hypot(a.x-x,a.z-z)-Math.hypot(b.x-x,b.z-z))[0]
  }
  function animate(kind,f){
   if(kind==='shelf')stock.scale.y=1-.99*f
   if(kind==='pry')gate.position.y=2.59*f
+  if(kind==='till')drawer.position.z=-.247*f
   if(kind==='roll'){
-   lid.scale.y=Math.max(.001,1-f*3)
-   shutter.position.y=2.61*Math.min(1,f*2.5)
-   cart.position.x=7.64-2.1*Math.max(0,(f-.4)/.6)
+   hinge.rotation.z=f*1.78
+   hinge.position.y=.34+.12*f
   }
  }
  function complete(n){
-  if(n.kind==='pump'){site.fuel=true;return '收集余油 · 提速 60 米'}
+  if(n.kind==='pump'){site.fuel=true;return '收集余油 · 提速 '+site.distance+' 米'}
+  if(n.kind==='till'){site.voucher=true;return '找到保修券 · 仓库任选 3 级设备'}
+  if(n.kind==='roll'){
+   site.opened=true
+   journey.openWarehouse()
+   return '木箱已打开 · 可稍后回来挑选'
+  }
   site.stage++
   if(n.kind==='shelf'){
-   const amount=1+journey.number%3
-   metal+=amount;return '找到撬棍 · 材料 +'+amount
+   metal+=site.scrap;return '找到撬棍 · 材料 +'+site.scrap
   }
-  return n.kind==='pry'?'仓库已开 · 查看木箱':'发现 2 级涡轮发动机！回驾驶室吊装'
+  return '仓库已开 · 查看木箱'
  }
- function tick(a,outside,time,busy){
+ function tick(a,outside,time,busy,dt){
   root.position.set(-pos,0,travel-site.s)
   root.visible=Math.abs(root.position.z)<36
   if(!root.visible)return
@@ -175,12 +195,27 @@ function buildFuelStop(site){
   walls.scale.y=cut ? .26 : 1
   stock.visible=site.stage===0
   if(site.stage>=2)gate.visible=false
-  if(site.stage>=3){animate('roll',1);lid.visible=shutter.visible=false}
-  if(site.stage===4&&engine.parent===cart)engine.removeFromParent()
+  if(site.voucher)drawer.position.z=-.247
+  if(site.opened)nodes.at(-1).label='挑选设备'
+  for(const part of previews)part.visible=site.stage===2&&(site.opened||hinge.rotation.z>.36)
+  halo.visible=site.stage===3||site.opened&&site.stage===2
+  halo.scale.setScalar(1+.085*sin(time*5))
+  lid.visible=!site.opened&&site.stage<3
+  if(site.stage>=3){
+   if(!cargo&&site.stage===3){
+    cargo=model(journey.cargo());cart.add(cargo)
+    cargo.position.y=.72;cargo.scale.setScalar(1.17)
+    slide=outside?0:1
+   }
+   slide=Math.min(1,slide+dt*.73)
+   shutter.position.y=2.61*smooth(slide*2.5)
+   shutter.visible=slide<1
+   cart.position.x=7.64-2.1*smooth((slide-.4)/.6)
+  }
   for(const n of nodes){
    n.gem.visible=outside&&active(n)&&!busy
    n.gem.rotation.y=time*2
-   n.gem.position.y=(n.kind==='roll'?1.66:2.03)+.09*sin(time*3)
+   n.gem.position.y=n.kind==='till'?1.76:(n.kind==='roll'?1.66:2.03)+.09*sin(time*3)
   }
  }
  function guide(a){
@@ -196,13 +231,14 @@ function buildFuelStop(site){
  }
  function hoist(){
   if(!canLift())return false
-  if(bag.length>=cap()){openShop('给涡轮发动机腾出一个货位');return true}
+  if(!spaceFor(journey.cargo())){openShop(spaceHint(journey.cargo()));return true}
   tripSave.write()
-  scene.attach(engine)
-  near={k:2,p:engine,level:2}
+  scene.attach(cargo)
+  near={k:journey.cargo(),p:cargo,level:site.voucher?3:2,warehouse:true}
   site.stage=4;pickup()
   return true
  }
- return {guide,tick,blocked,choose,spot,animate,complete,close,canLift,hoist,
-  get hint(){return ['右侧进店 · 翻找货架','用撬棍打开仓库','进仓库 · 检查木箱','回车上吊装发动机','发动机已搬走'][site.stage]}}
+ return {root,guide,tick,blocked,choose,spot,animate,complete,close,canLift,hoist,
+  get hint(){if(site.stage===2&&site.opened)return '靠近木箱 · 挑选设备'
+   return ['右侧进店 · 翻找货架','用撬棍打开仓库','进仓库 · 检查木箱','回车上吊装设备','仓库设备已搬走'][site.stage]}}
 }

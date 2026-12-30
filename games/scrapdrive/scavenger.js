@@ -69,10 +69,10 @@ function sculptFace(female){
   const jaw=T.MathUtils.smoothstep(-y,.19,1)
   const cheek=Math.exp(-((Math.abs(x)-.52)**2*19+(y+.22)**2*29))*Math.max(0,z)
   const socket=Math.exp(-((Math.abs(x)-.4)**2*35+y*y*68))*Math.max(0,z)
-  p.setXYZ(i,x*(1-jaw*(female?.19:-.045)),y+jaw*(female?.18:.117),z+.235*jaw+.041*cheek-.035*socket)
+  p.setXYZ(i,x*(1-jaw*(female?.19:-.045)),y+jaw*(female?.18:.117),z+.235*jaw+.077*cheek-.035*socket)
   const beard=female?0:T.MathUtils.smoothstep(-y+.32*x*x,.44,.71)
   const shade=1-.27*socket-.12*jaw-.32*beard
-  colors.push(shade,shade*(1-.34*cheek),shade*(1-.3*cheek))
+  colors.push(shade,shade*(1-.47*cheek),shade*(1-.41*cheek))
  }
  geo.setAttribute('color',new T.Float32BufferAttribute(colors,3));geo.computeVertexNormals()
  return geo
@@ -119,6 +119,19 @@ for(let k=0;k<3;k++){
    const hardShell=new T.MeshPhysicalMaterial({color:coat.color,map:chip,roughness:.34,clearcoat:.52,clearcoatRoughness:.29})
    hardShell.color=coat.color
    for(const item of hat.children)if(item.material===coat)item.material=hardShell
+   // Raised crown rib with a faded safety stripe and rear adjuster.
+   cord(hat,hardShell,.015,[0,.106,-.19],[0,.206,-.128],[0,.242,-.009],[0,.207,.108],[0,.154,.16])
+   cord(hat,canvasWhite,.006,[0,.12,-.198],[0,.219,-.133],[0,.255,-.009],[0,.22,.115],[0,.167,.166])
+   box(hat,0,.077,-.189,.107,.048,.022,leather)
+   box(hat,0,.078,-.202,.057,.03,.008,steelGrey)
+   for(const d of [-1,1]){
+    for(let j=0;j<3;j++){
+     const a=.72+j*.165
+     const vent=oval(hat,d*.162*sin(a),.174,-.009-.157*cos(a),.006,.017,.004,dark)
+     vent.rotation.set(.72,-d*a,0,'YXZ')
+    }
+    cyl(hat,d*.04,.076,-.205,.007,.005,copper,'z')
+   }
    // Rolled rim, reflective tape and a caged headlamp.
    hoop(hat,0,.083,-.007,.188,.009,dark)
    hoop(hat,0,.127,-.007,.184,.012,canvasWhite)
@@ -262,6 +275,19 @@ for(let k=0;k<3;k++){
    box(pack,0,1.246,-.369,.108,.103,.017,oxblood)
    for(const a of [0,PI/2])box(pack,0,1.246,-.381,.072,.021,.009,canvasWhite).rotation.z=a
    cyl(pack,0,1.43,-.231,.079,.479,fabric,'x')
+   for(const d of [-1,1]){
+    for(let i=0;i<3;i++)hoop(pack,d*.24,1.43,-.231,.02+i*.024,.006,i===2?fabric:dark,'x')
+    box(pack,d*.139,1.445,-.316,.048,.031,.012,copper)
+    box(pack,d*.139,1.445,-.323,.028,.016,.004,leather)
+    box(pack,d*.097,1.164,-.389,.031,.029,.006,leather)
+    cyl(pack,d*.097,1.128,-.38,.009,.009,copper,'z')
+    box(pack,d*.167,1.017,-.314,.055,.063,.054,leather)
+   }
+   cord(pack,leather,.009,[-.186,1.176,-.36],[-.133,1.165,-.36],[0,1.15,-.36],[.133,1.165,-.36],[.186,1.176,-.36])
+   const pocket=group(pack,0,1.056,-.345)
+   pocket.rotation.y=PI
+   pouch(pocket,0,0,0,.144,.097,leather)
+   batchParts(pocket)
    for(let d of [-1,1])cyl(pack,d*.139,1.43,-.231,.085,.041,leather,'x')
    cyl(pack,.245,1.149,-.218,.057,.195,0x427462)
    cyl(pack,.245,1.264,-.218,.04,.034,silver)
@@ -308,7 +334,7 @@ const bare=group(head),scarf=group(head),features=group(head)
 parts[1].push(bare,scarf)
 const brown=new T.MeshStandardMaterial({color:0x311e18,roughness:.83})
 const highlight=new T.MeshBasicMaterial({color:0xfff2cc})
-const eyes=[],brows=[],fringe=group(features)
+const eyes=[],gazes=[],brows=[],fringe=group(features)
 const iris=new T.MeshStandardMaterial({color:0x653417,roughness:.32})
 const white=new T.MeshStandardMaterial({color:0xffebce,roughness:.51})
 const pupil=new T.MeshStandardMaterial({color:0x1a1210,roughness:.24})
@@ -316,16 +342,19 @@ for(const d of [-1,1]){
  const eye=group(features,d*.063,-.003,.142)
  eye.rotation.y=d*.406;eyes.push(eye)
  oval(eye,0,0,0,.034,.026,.011,white)
- oval(eye,-d*.002,.001,.008,.021,.024,.007,iris)
- oval(eye,-d*.002,.003,.013,.014,.018,.005,pupil)
- oval(eye,-.007,.012,.018,.006,.006,.003,highlight)
+ const gaze=group(eye);gazes.push(gaze)
+ oval(gaze,-d*.002,.001,.008,.022,.024,.007,iris)
+ oval(gaze,-d*.002,.002,.013,.015,.018,.005,pupil)
+ oval(gaze,-.007,.012,.018,.006,.006,.003,highlight)
+ oval(gaze,.008,-.008,.018,.003,.003,.002,highlight)
  cord(eye,brown,.004,[-d*.034,.004,-.001],[0,.025,.003],[d*.033,.012,-.002])
  const brow=group(features,d*.064,.038,.144)
  brow.rotation.y=d*.42;brows.push(brow)
  cord(brow,brown,.008,[-d*.033,-.004,-.003],[d*.006,.005,.001],[d*.032,.002,-.005])
 }
 oval(features,0,-.039,.154,.021,.019,.018,skin)
-cord(bare,cloth(0x77362b),.0036,[-.033,-.077,.146],[-.004,-.083,.15],[.019,-.08,.148],[.037,-.072,.146])
+const smile=group(bare,0,-.077,.148)
+cord(smile,cloth(0x77362b),.004,[-.033,0,-.002],[-.004,-.008,.002],[.019,-.004,0],[.037,.005,-.002])
 // Individual swept bangs under the helmet brim.
 for(const [x,y,z,w,h,a] of [[-.113,.043,.105,.027,.068,-.52],[-.084,.065,.128,.032,.053,-.69],[-.035,.07,.15,.027,.047,-.88],[.099,.061,.115,.032,.052,.61],[.125,.028,.087,.024,.063,.29]]){
  oval(fringe,x,y,z,w,h,.017,brown).rotation.z=a
@@ -374,8 +403,11 @@ cyl(locks,0,-.19,-.36,.034,.028,copper)
 oval(locks,0,-.226,-.36,.04,.043,.037,chestnut)
 parts.flat().forEach(batchParts)
 const initial=readLook()||{code:'11111111',dye:0,gender:0}
+let currentDye
 function applyLook(look){
+ currentDye=look.dye
  const female=look.gender===1
+ fringe.visible=true
  sideburns.visible=!female
  locks.visible=freckles.visible=female
  patch.visible=!female
@@ -420,14 +452,23 @@ for(const d of [-1,1]){
   legs.push({d,hip,knee,ankle})
  }
 }
-function animateFace(clock){
+function animateFace(clock,focus=0,lookSide=0){
+ const attentive=T.MathUtils.clamp(focus,0,1)
+ const glance=.0025*sin(clock*1.4)+.004*lookSide
+ for(const gaze of gazes)gaze.position.set(glance,-.004*attentive,0)
+ for(const brow of brows){
+  brow.position.y=.038-.008*attentive
+  brow.rotation.z=Math.sign(brow.position.x)*((freckles.visible?-.06:.14)+.27*attentive)
+ }
+ smile.scale.y=1-.88*attentive
+
  const blink=Math.max(0,1-Math.abs((clock+1.4)%4.5-.105)/.104)
- for(const eye of eyes)eye.scale.y=(locks.visible?1.08:.82)*(1-blink*.94)
+ for(const eye of eyes)eye.scale.y=(freckles.visible?1.13:.87)*(1-blink*.94)*(1-.13*attentive)
 }
 const mix=T.MathUtils.lerp
 // Sagittal two-link solve. Feet stay level in stance and curl as they lift.
-function animate({phase,stride,pace,clock,load,bend,reach,stroke,raise,stepOff,duck=0,working,sit=0,sleep=0}){
- animateFace(clock)
+function animate({phase,stride,pace,clock,load,bend,reach,stroke,raise,stepOff,duck=0,working,sit=0,sleep=0,focus=0,lookSide=0,haul=0,handle=0,wipe=0,stretch=0}){
+ animateFace(clock,focus,lookSide)
  if(sleep)for(const eye of eyes)eye.scale.y*=1-.96*sleep
  const wave=sin(phase),run=Math.max(0,(pace-2.6)/1.7)
  const length=Math.min(.385,pace*.116)*stride
@@ -435,7 +476,7 @@ function animate({phase,stride,pace,clock,load,bend,reach,stroke,raise,stepOff,d
  const bob=.023*stride*cos(phase*2)+.004*sin(clock*2.9)
  const height=.835-drop+bob
  waist.position.set(.025*wave*stride,height+.025,-.16*bend)
- waist.rotation.set(.08*stride+.09*run*stride+.66*bend+.83*duck+.095*load-.18*raise,.087*wave*stride*(1-load)+.098*stroke,.026*wave*stride)
+ waist.rotation.set(.08*stride+.09*run*stride+.66*bend+.83*duck+.095*load-.21*haul-.18*raise-.13*stretch,.087*wave*stride*(1-load)+.098*stroke,.026*wave*stride)
  head.rotation.x=.23*bend+.25*duck-.08*stride-.1*raise
  const idle=1-Math.max(bend,stride,duck,reach)
  head.rotation.y=-waist.rotation.y*.65+.12*idle*sin(clock*1.12)
@@ -457,19 +498,29 @@ function animate({phase,stride,pace,clock,load,bend,reach,stroke,raise,stepOff,d
  for(const {hand,sleeves,d} of arms){
   // Aim each wrist at its grip, then bend the elbow toward the body.
   const take=Math.max(load,reach)
-  const z=mix(.135+d*.212*wave*stride,.435+.041*stroke*d,take)
-  const y=mix(-.364+.046*stride,-.13+.58*raise,load)-.018*reach+.235*reach*(1-load)
+  let z=mix(.135+d*.212*wave*stride,.435+.041*stroke*d,take)
+  let y=mix(-.364+.046*stride,-.13+.58*raise,load)-.018*reach+.235*reach*(1-load)
+  const sweep=d>0?wipe:0
+  z=mix(z,.19+.04*stroke,sweep)
+  y=mix(y,.39,sweep)
+  z=mix(z,.065,stretch);y=mix(y,.43,stretch)
+  if(d>0){
+   z=mix(z,.37,handle)
+   y=mix(y,.29-.37*handle,handle)
+  }
   const r=T.MathUtils.clamp(Math.hypot(y,z),.05,.454)
   const upper=-Math.atan2(z,-y)+Math.acos(T.MathUtils.clamp((.223**2+r*r-.231**2)/(.446*r),-1,1))
   const elbow=Math.acos(T.MathUtils.clamp((.223**2+.231**2-r*r)/(.446*.231),-1,1))-PI
   const end=upper+elbow
-  const spread=d*mix(.32,.066,take)
+  const spread=d*mix(.32,.066,take)+.38*sweep-d*.55*stretch
   const vertical=-.223*cos(upper)-.231*cos(end)
   for(const {sleeve,fore} of sleeves){
    sleeve.rotation.set(upper,0,spread,'ZXY');fore.rotation.x=elbow
   }
   hand.position.set(d*.232-vertical*sin(spread),.393+vertical*cos(spread),.005-.223*sin(upper)-.231*sin(end))
   hand.rotation.x=end*.78+.23*stroke
+  hand.rotation.y=-d*.32*take
+  hand.rotation.z=d*.18*take
   if(d>0){
    toolJoint.position.copy(hand.position)
    toolJoint.rotation.set(.46*bend+.25*stroke,-.31*reach,.56*stroke)
@@ -477,5 +528,12 @@ function animate({phase,stride,pace,clock,load,bend,reach,stroke,raise,stepOff,d
  }
  toolJoint.visible=load<.13&&!working
 }
-return {hero,torso,head,parts,look:initial,applyLook,animate,animateFace}
+const cleanGloves=leather.color.clone(),oil=new T.Color(0x281e18)
+const cleanCoat=new T.Color()
+function soil(amount){
+ cleanCoat.set(palette[currentDye])
+ coat.color.copy(cleanCoat).lerp(oil,.38*amount)
+ leather.color.copy(cleanGloves).lerp(oil,.8*amount)
+}
+return {hero,torso,head,soil,hideHair(){locks.visible=fringe.visible=false},hands:arms.map(arm=>arm.hand),parts,look:initial,applyLook,animate,animateFace}
 }

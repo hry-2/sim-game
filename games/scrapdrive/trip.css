@@ -413,3 +413,207 @@ dialog h2:before{content:"";display:inline-block;width:15px;height:.85em;margin-
  #hud header .right button{gap:2px}
 }
 @media(max-width:430px){.saveRow{gap:4px}.saveRow button{padding-inline:6px;font-size:12px;white-space:nowrap}.saveRow span{min-width:0;overflow-wrap:anywhere}}
+.warehouse #offers{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+.warehouse #offers button{background:linear-gradient(#413954,#192e35);justify-content:space-between;border-radius:8px}
+.warehouse #offers strong{color:var(--gold);font-size:12px}
+.warehouse #offers span{font-size:13px;line-height:1.5}
+.warehouse #offers small{padding:5px;background:var(--gold);border-radius:4px;color:var(--ink);width:90%}
+@media(max-width:480px){.warehouse #offers button{padding:7px 3px;gap:6px}.warehouse #offers b{font-size:14px}.warehouse #offers span{font-size:12px}}
+#factoryBtn{color:var(--gold)}
+@media(pointer:coarse),(max-width:780px){
+ #factoryBtn{width:100%;min-height:42px;padding:4px 2px;font-size:12px}
+}
+#lineProgress{position:absolute;left:max(12px,env(safe-area-inset-left));top:calc(max(12px,env(safe-area-inset-top)) + 128px);width:min(168px,40vw);height:10px;accent-color:var(--gold)}
+#lineProgress::-webkit-progress-bar{background:#142b2d;border-radius:3px}
+#lineProgress::-webkit-progress-value{background:#ffbe4f;border-radius:3px}
+#cabinUI #crewOrder{position:absolute;right:max(12px,env(safe-area-inset-right));bottom:calc(max(12px,env(safe-area-inset-bottom)) + 102px);background:#235652;color:#fff1ca;border:2px solid #82d3b6;min-height:44px;font-size:14px;padding:8px 14px}
+#cabinUI #crewOrder:disabled{opacity:.66}
+@media(pointer:coarse),(max-height:540px){#cabinUI #crewOrder{bottom:calc(max(12px,env(safe-area-inset-bottom)) + 58px)}}
+#cabinUI #alanChat{position:absolute;right:max(12px,env(safe-area-inset-right));top:calc(max(10px,env(safe-area-inset-top)) + 48px);padding:8px 10px;background:#205049;border:1px solid #83d5b4;color:#ffebba;font-size:13px;min-height:38px}
+#alanTalk{width:min(344px,92vw);padding:18px;line-height:1.55}
+#alanTalk strong,#mealKit{color:#9fdfcb;font-size:14px}
+#alanTalk h2{margin:12px 0 4px;font-size:20px}
+#alanTalk p{margin:6px 0 16px}
+#mealAction{width:100%;margin-top:15px}
+@media(max-width:760px) and (orientation:portrait){
+ #cabinUI aside .homeRow:last-child{position:sticky;bottom:0;background:#142a2b;padding:4px 0}
+ #cabinUI aside:has(#rotation:not([hidden])) #wish{display:none}
+ #cabinUI aside button{font-size:12px;min-height:32px;padding:5px}
+ #roomItems img{height:31px}
+ #homeTip,#wish{font-size:12px;min-height:18px}
+ #rotation{margin:4px 0}
+}
+#dayDial{position:fixed;left:max(12px,env(safe-area-inset-left));top:calc(max(12px,env(safe-area-inset-top)) + 140px);z-index:12;min-height:36px;padding:6px 11px;font-size:12px;background:#122933ed;color:#ffe2a5;border:1px solid #c89b59;font-variant-numeric:tabular-nums}
+#dayDial.indoors{top:auto;left:50%;transform:translateX(-50%);bottom:max(14px,env(safe-area-inset-bottom))}
+body:has(dialog[open]) #dayDial,body:has(#cabinUI:not([hidden]):not(.roaming)) #dayDial{display:none}
+#nightCamp{width:min(355px,94vw);padding:18px}
+#nightCamp h2{margin:10px 0}
+#nightCamp p{line-height:1.6;font-size:14px}
+#nightCamp section{margin-top:16px;color:#a9dec9}
+#nightCamp section div{display:flex;gap:6px;margin-top:6px}
+#nightCamp section button{flex:1;font-size:14px;padding:8px 4px}
+#overnight{width:100%}
+@media(max-width:480px) and (orientation:portrait){
+ #dayDial.indoors{left:max(12px,env(safe-area-inset-left));transform:none;bottom:calc(145px + max(12px,env(safe-area-inset-bottom)))}
+}
+#hud #parkCart{pointer-events:auto;position:absolute;top:calc(96px + env(safe-area-inset-top));left:max(12px,env(safe-area-inset-left));font-size:13px;min-height:40px}
+#hud #packButton{pointer-events:auto;position:absolute;top:calc(99px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);min-height:38px;padding:5px 10px;color:#a8efd9;font-size:13px}
+#supplyPack{width:min(410px,94vw);padding:16px;background:linear-gradient(165deg,#213d3c,#122527);border:2px solid #92855c}
+#supplyPack header,#supplyPack footer{position:static;display:flex;align-items:center;justify-content:space-between;gap:7px}
+#supplyPack header{color:#ffe4a3;font-size:19px}
+#supplyPack header button{min-width:38px;min-height:36px}
+#supplyPack section{display:grid;gap:12px;margin-top:6px}
+#supplyPack .lootRow{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+#supplyPack .lootRow b{grid-column:1/-1;font-size:12px;color:#a5dacc;letter-spacing:.06em}
+#supplyPack .lootRow button{flex-direction:column;min-height:92px;gap:2px;padding:3px;font-size:13px;background:#122323;border:1px solid #58716a;color:#fff1d1}
+#supplyPack .lootRow button:disabled{border-style:dashed;color:#9ebbb3}
+#supplyPack .lootRow img{height:48px}
+#supplyPack .lootRow small{color:#b9c9b9;font-size:10px}
+#supplyPack [data-rank="精良"] small{color:#6eeadc}
+#supplyPack [data-rank="稀有"] small{color:#ffc35f}
+#supplyPack .lootRow button.chosen{background:#59432c;outline:2px solid var(--gold)}
+#lootInfo{padding:12px 0;color:#e1d9bc;font-size:13px}
+#supplyPack footer button{flex:1;min-height:42px;padding:6px;font-size:13px}
+.uncover{animation:findSupply .37s ease-out backwards}
+@keyframes findSupply{from{opacity:0;transform:translateY(8px) rotateY(84deg)}to{opacity:1;transform:none}}
+@media(max-height:520px) and (orientation:landscape){
+ #supplyPack{width:min(740px,96vw);padding:10px 15px}
+ #supplyPack section{grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px}
+ #supplyPack .lootRow button{font-size:11px;min-height:76px}
+ #supplyPack .lootRow img{height:38px}
+ #hud #packButton{top:auto;bottom:12px}
+}
+#deviceEntry{position:fixed;z-index:13;right:max(12px,env(safe-area-inset-right));top:calc(195px + env(safe-area-inset-top));padding:8px 12px;min-height:40px;color:#ffd483;font-size:13px}
+#deviceEntry.inFactory{top:calc(65px + env(safe-area-inset-top));background:#205049;border:1px solid #84d5bb;color:#fff0c8}
+body:has(dialog[open]) #deviceEntry{display:none}
+#devicePanel{width:min(364px,94vw);padding:16px}
+#devicePanel section{border-top:1px solid #f7da942e;margin-top:12px}
+#devicePanel h2{font-size:20px;margin:12px 0 6px}
+#devicePanel small{color:#ffc567;font-size:14px}
+#devicePanel p,#devicePanel aside{white-space:pre-line;line-height:1.55;margin:5px 0;font-size:14px}
+#devicePanel aside{color:#8fe3c9}
+.deviceChoices{display:grid;gap:8px;margin-top:12px}
+.deviceChoices button{font-size:14px;min-height:41px}
+@media(min-width:761px) and (pointer:fine){
+ #dayDial.indoors{left:max(22px,env(safe-area-inset-left));transform:none;bottom:36px}
+}
+#hud #forkRetry{pointer-events:auto;position:absolute;left:max(12px,env(safe-area-inset-left));top:calc(200px + env(safe-area-inset-top));font-size:12px;min-height:36px;padding:6px 10px}
+@media(max-height:520px){#hud #forkRetry{top:auto;bottom:12px;left:50%;transform:translateX(-50%)}}
+
+#missionTabs{display:flex;gap:3px;margin:5px 0 8px}
+#missionTabs button{min-width:0;flex:1;padding:0;height:35px;min-height:35px;font-size:13px;background:#e9d6ac;color:#35433b;border-radius:5px}
+#missionTabs [aria-pressed=true]{background:#315650;color:#fff4d5}
+#missionList{max-height:calc(90dvh - 132px)}
+#missionList section>button:before{display:none}
+#missionList section>button{font-size:14px}
+#missionList section>button span{white-space:nowrap;font-size:12px}
+
+/* Show the live rig next to the parts drawer. */
+#shop::backdrop{backdrop-filter:none;background:#0b242541}
+#shop #installed{padding-right:74px;line-height:1.4;max-height:54px;overflow:auto;min-height:35px}
+#comparePart{position:absolute;right:17px;top:78px;padding:4px 8px;min-height:32px;color:#ffdf8d;font-size:12px}
+#shop .mountPin{position:fixed;transform:translate(-50%,-50%);background:#122825db;color:#fff4d8;border:2px solid #fff4d8;border-radius:50%;padding:0;width:25px;height:25px;min-height:0;font:bold 14px monospace;box-shadow:0 1px 5px #13232a99}
+#shop .mountPin:before{content:'';position:absolute;inset:-8px}
+#shop .mountPin.available{border-color:#99f3cb;color:#99f3cb}
+#shop .mountPin.chosen{color:#2d352d;background:#ffca58;border-color:#ffefaf}
+#parts .upgradeable:after{content:attr(data-merge);width:auto;padding:0 4px;font-size:10px;border-radius:4px}
+#shop #spec{line-height:1.4;font-size:13px}
+#shop #spec b{font-size:15px}
+#shop #parts{display:flex;overflow-x:auto;touch-action:pan-x;gap:6px}
+#shop #parts button{flex:0 0 23%;touch-action:pan-x}
+#shop #parts button *{touch-action:pan-x}
+@media(max-width:780px),(pointer:coarse){
+ #shop[open]{display:block;width:100vw;margin:auto auto 0;max-height:60dvh;padding:10px 13px;border-radius:14px 14px 0 0}
+ #shop #installed,#shop #parts,#shop #info{margin:5px 0}
+ #shop #info{padding:8px}
+ #shop #parts img{height:36px}
+ #shop #comparePart{top:57px}
+ #shop #parts button{flex-basis:24%;font-size:11px}
+}
+@media(orientation:landscape) and (max-height:540px){
+ #shop[open]{display:block;margin:auto 0 auto auto;width:49vw;max-height:100dvh;padding:9px 12px}
+ #shop #comparePart{top:56px}
+ #shop #parts{max-height:none}
+}
+#shop .mountPin.chosen{width:auto;border-radius:6px;padding:0 6px;font:800 12px system-ui;white-space:nowrap}
+#shop .mountPin:after{content:'';position:absolute;bottom:100%;left:50%;width:2px;height:14px;background:currentColor;pointer-events:none}
+#shop .mountPin.above:after{top:100%;bottom:auto}
+#shop .mountPin.chosen:after{background:var(--gold)}
+@media(orientation:landscape) and (max-height:540px){
+ #shop>.row:first-child{position:sticky;top:-9px;background:#214240;z-index:2}
+ #shop .feedback,#shop #info,#shop #parts{margin:4px 0}
+ #shop #parts button{padding:2px}
+ #shop #parts img{height:31px}
+ #shop #actions{margin-top:5px}
+}
+#shop #parts button{min-width:86px}
+#shop #parts button span{white-space:nowrap;font-size:11px}
+#appraisal{padding:18px;width:min(370px,92vw);line-height:1.55}
+#appraisal h2{font-size:18px;margin:0}
+#appraisal p{font-size:14px;color:#efe4cc}
+#appraisal button{min-height:44px}
+#shop #parts .fault{color:#ffa982;border:1px dashed #e48657}
+#cargoMeter{display:flex;gap:2px;height:9px;margin:5px 0;background:#0a2424;border-radius:3px;overflow:hidden}
+#cargoMeter .occupied{background:#71bda2}
+#cargoMeter .equipment{background:#89b4d7}
+#cargoMeter .selected{background:#ffce68}
+#summary.overload{color:#ffab87}
+#shop #parts button{position:relative}
+#shop #parts button small{position:absolute;left:2px;top:2px;background:#132525ef;padding:1px 4px;color:#ffe2a3;font-size:10px;border-radius:3px}
+#shop #parts .upgradeable:after{top:21px;right:2px}
+#shop #leaveCargo{font-size:12px;color:#ffdc99;min-height:38px;background:#193234}
+#shop .build{gap:5px;flex-wrap:wrap}
+#gearLoad{color:#aecfef;font-size:12px}
+#shop #back{position:sticky;bottom:0;z-index:2}
+#shop #parts button small{pointer-events:none}
+@media(max-width:375px){#shop .build button{padding:5px;font-size:11px}#shop .build{font-size:11px}}
+#cargoChoice{width:min(365px,92vw);padding:16px}
+#cargoChoice h2{font-size:16px;letter-spacing:0}
+#cargoChoice p{font-size:14px;line-height:1.6;color:#f3e1c9}
+
+#lineCard{display:none}
+#cabinUI.factory #lineCard{display:block;position:absolute;top:62px;left:16px;width:min(322px,calc(100vw - 32px));box-sizing:border-box;padding:10px 13px 72px;background:#132f30f5;border:1px solid #799780;border-radius:9px;box-shadow:0 3px #091c1dd9;pointer-events:none;color:#ffe8b4;font-size:14px;z-index:-1}
+#lineStages{display:flex;gap:3px;margin-top:8px}
+#lineStages span{flex:1;color:#bccbc0;background:#304848;border-radius:3px;font-size:12px;text-align:center;line-height:23px}
+#lineStages .current{background:#ffce68;color:#193035;font-weight:900}
+#lineStages .done{color:#153836;background:#8ddbb5}
+#cabinUI.factory #vitals,#cabinUI.factory #lifeNote,#cabinUI.factory #lineProgress{position:absolute;left:29px;top:129px;width:min(296px,calc(100vw - 58px));padding:0;background:transparent;font-size:13px;max-width:none}
+#cabinUI.factory #lifeNote{top:151px;font-size:12px}
+#cabinUI.factory #lineProgress{top:175px;height:6px}
+#cabinUI.factory #roomControls output{display:none}
+#cabinUI.factory #roomUse,#cabinUI.factory #crewOrder{right:max(16px,env(safe-area-inset-right));bottom:max(23px,env(safe-area-inset-bottom));min-width:139px;min-height:46px;font-size:14px}
+#cabinUI.factory #crewOrder{bottom:calc(max(23px,env(safe-area-inset-bottom)) + 55px)}
+#cabinUI.factory #roomUse[hidden]~#crewOrder{bottom:max(23px,env(safe-area-inset-bottom))}
+@media(orientation:landscape) and (max-height:540px){
+ #cabinUI.factory #lineCard{transform:scale(.77);transform-origin:top left;top:57px;left:10px;width:286px}
+ #cabinUI.factory #vitals,#cabinUI.factory #lifeNote,#cabinUI.factory #lineProgress{left:20px;top:109px;font-size:10px;width:204px}
+ #cabinUI.factory #lifeNote{top:126px}
+ #cabinUI.factory #lineProgress{top:147px}
+}
+#cabinUI.factory #showTire{position:absolute;right:16px;bottom:135px;padding:6px 13px;min-height:39px;color:#fed687;background:#132f30;border:1px solid #e6b95b;font-size:13px}
+#cabinUI.factory #roomUse[hidden]~#showTire{bottom:81px}
+
+/* Factory instrument panel */
+#cabinUI.factory #lineCard{
+ background:linear-gradient(160deg,#214542,#112b2a 70%);border:2px solid #bc904f;
+ box-shadow:inset 0 0 0 2px #112226,0 4px 0 #081518aa;color:#ffdc95
+}
+#cabinUI.factory #lineStages span{box-shadow:inset 0 1px 2px #07100f88;border-radius:5px}
+#cabinUI.factory #lineStages .current{background:linear-gradient(#ffda79,#ed9c32);box-shadow:0 0 9px #ffaf4666}
+#cabinUI.factory #crewOrder{background:linear-gradient(#32645e,#143935);border:2px solid #e1b56a;box-shadow:inset 0 1px #94dec3,0 3px #081616}
+@media(orientation:portrait){
+ #cabinUI.factory #homeTitle{display:none}
+ #cabinUI.factory .homeHead{justify-content:flex-end;z-index:2;top:calc(14px + env(safe-area-inset-top));right:24px}
+ #cabinUI.factory #leaveRoom{min-height:35px;padding:4px 10px;font-size:12px}
+ #cabinUI.factory #lineCard{top:calc(6px + env(safe-area-inset-top));left:10px;width:calc(100vw - 20px);padding:13px 13px 55px}
+ #cabinUI.factory #lineTotal{margin-right:90px}
+ #cabinUI.factory #lineStages{margin-top:13px}
+ #cabinUI.factory #vitals,#cabinUI.factory #lifeNote,#cabinUI.factory #lineProgress{left:25px;width:calc(100vw - 50px);top:calc(78px + env(safe-area-inset-top));font-size:12px}
+ #cabinUI.factory #lifeNote{top:calc(96px + env(safe-area-inset-top));font-size:11px}
+ #cabinUI.factory #lineProgress{top:calc(116px + env(safe-area-inset-top));height:5px}
+ body:has(#cabinUI.factory) #dayDial.indoors{top:auto;bottom:max(18px,env(safe-area-inset-bottom));left:41%;transform:none;padding:5px}
+ #deviceEntry.inFactory{top:auto;bottom:calc(max(18px,env(safe-area-inset-bottom)) + 48px);right:42%;padding:4px;font-size:11px}
+}
+@media(orientation:landscape){
+ body:has(#cabinUI.factory) #dayDial.indoors{left:auto;right:16px;bottom:145px;transform:none}
+}

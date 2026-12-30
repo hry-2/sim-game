@@ -4,10 +4,13 @@ const livingRoom=(()=>{
  const room=group(wagon,0,1.85,0),shell=group(room),inside=group(room)
  const showcase=new T.Scene()
  showcase.background=new T.Color(0x24363b);showcase.environment=scene.environment
- showcase.add(new T.HemisphereLight(0xfff1de,0xc3a18b,1.41))
+ const fill=add(showcase,new T.HemisphereLight(0xfff1de,0xc3a18b,1.41))
+ const windowLight=lit.clone()
  const lamp=new T.DirectionalLight(0xffdcaa,3.47)
  lamp.position.set(-3,6,2);lamp.castShadow=true;lamp.shadow.mapSize.set(1024,1024);lamp.shadow.normalBias=.007
  showcase.add(lamp)
+ const floorShop=workshopRoom(showcase)
+ let factoryMode=false,walkOrder=null,workshopEnv
  const platform=model(5);platform.position.y=-1.42;showcase.add(platform)
  const placed=new Map(),owned=new Set(),layout=new Map()
  let opened=false,demo=false,previous,active=0,selected=null,elapsed=0,harvest=0,furthest=0
@@ -64,7 +67,7 @@ const livingRoom=(()=>{
   box(shell,d*1.04,.249,0,.017,.053,3.02,ivory)
   for(const z of [-.84,0,.84]){
    box(shell,d*1.042,.651,z,.033,.449,.675,ivory)
-   box(shell,d*1.065,.651,z,.021,.365,.583,lit)
+   box(shell,d*1.065,.651,z,.021,.365,.583,windowLight)
    box(shell,d*1.08,.651,z,.025,.365,.032,iron)
   }
   for(let j=-1;j<=1;j++)box(room,d*.998,.272,j*1.431,.087,.528,.073,brass)
@@ -74,7 +77,7 @@ const livingRoom=(()=>{
  for(let j=-1;j<=1;j++)box(room,j*.409,.58,-1.402,.376,.517,.034,glass)
  box(shell,0,.507,1.48,2.012,1.029,.078,petrol)
  box(shell,0,.508,1.528,.645,.977,.052,oak)
- box(shell,0,.682,1.568,.418,.38,.032,lit)
+ box(shell,0,.682,1.568,.418,.38,.032,windowLight)
  box(shell,0,1.04,0,2.21,.128,3.201,ivory)
  for(let j=-3;j<=3;j++)box(shell,j*.262,1.118,0,.064,.037,2.92,cream)
  for(let i=0;i<2;i++)box(shell,0,1.185,-.723+i*.922,1.487,.113,.779,petrol)
@@ -150,6 +153,17 @@ const livingRoom=(()=>{
  const movement=new Set(),stick=new T.Vector2()
  const life=cabinLife(room,placed,slots,cat,()=>demo)
  let walker,walking=false,phase=0,stride=0,nearby=null,petTime=0
+ $('roomControls').insertAdjacentHTML('beforeend','<button hidden id="alanChat"></button><button hidden id="crewOrder"></button><progress hidden max="1" id="lineProgress" aria-label="生产进度"></progress>')
+ $('roomControls').insertAdjacentHTML('beforeend','<section id="lineCard"><div class="row"><b>沙地宽胎 · 2 级</b><small id="lineTotal"></small></div><div id="lineStages"><span>备料</span><span>粉碎</span><span>熔炼</span><span>压胎</span><span>入库</span></div></section>')
+ const product=document.createElement('button')
+ product.id='showTire';product.hidden=true
+ $('roomControls').append(product)
+ const finishedIndex=()=>bag.findLastIndex(o=>o.forged&&o.k===1&&o.l===2)
+ product.onclick=()=>{
+  const i=finishedIndex()
+  if(!factoryMode||i<0)return
+  toggle();openShop('新胎已入库 · 可预览、安装或合成',i)
+ }
  const pad=$('indoorPad'),use=$('roomUse')
  const stop=()=>{movement.clear();stick.set(0,0);pad.firstChild.style.transform=''}
  function cancelDrag(){if(grip)endDrag({pointerId:grip.id,type:'pointercancel'})}
@@ -166,12 +180,17 @@ const livingRoom=(()=>{
    const look=readLook()||walker.look
    walker.applyLook(look)
    walker.hero.scale.set(walker.hero.scale.x*.25,.25,.25)
+   if(factoryMode){
+    walker.hero.scale.multiplyScalar(1.62)
+    walker.head.scale.multiplyScalar(1.28)
+    walker.parts[5].forEach(pack=>pack.scale.set(1.17,1,1.08))
+   }else walker.parts[5].forEach(pack=>pack.scale.setScalar(1))
    walker.hero.position.set(0,.038,1.246)
    walker.hero.rotation.y=PI
    stride=petTime=0
    selected=null
-   yaw=0;pitch=.97
-   view.target=()=>[walker.hero.position.x*.42,.18,walker.hero.position.z*.68]
+   yaw=0;pitch=factoryMode?.854:.97
+   view.target=()=>crew.joined&&!demo?[0,.21,0]:[walker.hero.position.x*.42,.18,walker.hero.position.z*.68]
   }else{
    yaw=-.145;pitch=1.058
    view.target=()=>[0,.22,0]
@@ -183,18 +202,115 @@ const livingRoom=(()=>{
   ui.querySelector('aside').hidden=on
   $('roomControls').hidden=!on
   render();frame()
+  if(factoryMode){
+   if(!workshopEnv)workshopEnv=workshopReflections()
+   showcase.environment=workshopEnv
+   platform.visible=false
+   ui.classList.add('factory')
+   walker.hero.position.set(-.051,.038,1.19)
+   walker.hero.rotation.y=2.53
+   floorShop.room.add(walker.hero);room.visible=false;floorShop.room.visible=true
+   $('roam').hidden=true;$('homeTitle').textContent='工厂车厢'
+   $('lifeNote').hidden=$('nextUse').hidden=true
+   ui.querySelector('#roomControls output').textContent='WASD 移动 · F 操作设备'
+  }
+ }
+ let berth
+ const clock=journeyClock({room,showcase,fill,lamp,windowLight,life,stop})
+ let catSleep=0
+ const repairs=journey?(journey.market.repairs=deviceWorkshop(floorShop.room)):null
+ const crew=floorShop.crew
+ const routine=cabinRoutine(room,layout,life,floorShop)
+ const talk=document.createElement('dialog')
+ talk.id='alanTalk'
+ talk.innerHTML='<div class="homeRow"><strong>阿岚　·　机械师</strong><button aria-label="关闭">×</button></div><h2></h2><p></p><div id="mealKit"></div><button class="gold" id="mealAction"></button>'
+ document.body.append(talk)
+ talk.querySelector('button').onclick=()=>talk.close()
+ const chat=$('alanChat')
+ chat.onclick=()=>{
+  if(!walking||factoryMode||demo||!crew.joined||talk.open)return
+  stop()
+  const s=life.suppliesState,kit=[18,19],missing=kit.find(k=>!owned.has(k))
+  const place=kit.some(k=>!layout.has(k))
+  const where=missing&&journey.find(missing)
+  const reward=Math.min(40,Math.ceil(100-s.energy))
+  const action=$('mealAction')
+  function show(title,line,label,fn){
+   talk.querySelector('h2').textContent=title
+   talk.querySelector('p').textContent=line
+   action.textContent=label
+   action.onclick=()=>{talk.close();if(fn)fn();tripSave.write()}
+  }
+  $('mealKit').textContent=crew.soup>=2?'':kit.map(k=>types[k]+(layout.has(k)?' ✓':owned.has(k)?' · 待摆放':' · '+journey.find(k).s+' 米')).join('　')
+  if(crew.soup===2){
+   show('给你留了一碗','趁热喝！我顺手把炉架剩下的边角料收好了，拿去改车吧。','喝汤 · 体力 +'+reward+'，材料 +2',()=>{
+    crew.soup=3;s.energy=Math.min(100,s.energy+40);metal+=2;s.meal=5
+   })
+  }else if(crew.order)show('我在工厂呢','这批轮胎交给我。收工了咱们再聊！','好，辛苦了')
+  else if(crew.soup===3)show('这顿吃得真暖和','以前在修车铺，师傅总说机油味最亲切。现在我觉得，还是咱们车里的汤香。','好啊')
+  else if(missing)show('想喝碗热汤','罐头吃腻啦。'+where.name+'可能有'+types[missing]+'，搬回来我给咱俩做顿饭。','标记'+where.name+' · '+where.s+' 米',()=>{
+   journey.pinFurniture(missing);toggle()
+  })
+  else if(place)show('给我腾个灶台吧','把煤气灶和汤锅摆好，锅旁留条能走过去的路。','去布置厨房',()=>{
+   active=4;mode(false);$('album').children[4].scrollIntoView({block:'nearest',inline:'center'})
+  })
+  else if(crew.soup===1&&routine.blocked)show('我够不着锅','麻烦挪一挪家具，给我留条路吧。','调整厨房',()=>{active=4;mode(false)})
+  else if(crew.soup===1)show('汤快好啦','我来掌勺，你歇一会儿。','等你开饭')
+  else if(!s.food||!s.fuel)show('还缺点补给','需要食材和燃料各一份。往前探索新的路段，每 60 米都有补给。','返回公路',toggle.bind(null,false,false))
+  else show('一起喝碗热汤？','我来做两人份。给我一份食材和一份燃料就够了。','开火 · 食材 −1，燃料 −1',()=>{
+   s.food--;s.fuel--;crew.soup=1;crew.elapsed=0;crew.routine=0;routine.replan()
+  })
+  talk.showModal()
+ }
+ $('crewOrder').onclick=()=>{
+  if(!factoryMode)return
+  if(!layout.has(9)&&!crew.order){
+   if(!berth)return
+   if(!owned.has(9))collect(9)
+   layout.set(9,berth);rebuild()
+  }else if(!crew.joined)crew.joined=true
+  else{
+   walkOrder=null
+   floorShop.assign()
+  }
+  tripSave.write()
  }
  function interact(){
+  if(factoryMode){
+   if(crew.order||floorShop.busy()||walkOrder)return
+   if(floorShop.batch.step>=9||use.hidden)return
+   walkOrder={...floorShop.waypoint(),time:0}
+   return
+  }
   if(nearby===6&&cat.visible&&!life.active){petTime=1.45;return}
   petTime=0
+  if(!demo&&!life.active&&nearby!=null&&(nearby===routine.occupied||crew.soup===1&&[18,19].includes(nearby)))return
   life.use(walker)
  }
  function indoorWalk(dt){
   const h=walker.hero,p=h.position,old=p.clone()
   const dir=new T.Vector2(+movement.has('d')-movement.has('a'),+movement.has('s')-movement.has('w')).add(stick).clampLength(0,1)
-  if(life.animate(walker,dt,elapsed,dir.lengthSq()>.01))return
+  let operatePose=0,progress=0
+  if(factoryMode&&walkOrder){
+   if(dir.lengthSq())walkOrder=null
+   else{
+    dir.set(walkOrder.x-p.x,Math.abs(p.x)>.227?0:walkOrder.z-p.z)
+    if(dir.length()<.035||walkOrder.time){
+     dir.set(0,0)
+     walkOrder.time+=dt
+     const a=Math.sign(walkOrder.x)*PI/2-h.rotation.y
+     h.rotation.y+=Math.atan2(sin(a),cos(a))*(1-Math.exp(-16*dt))
+     progress=Math.min(1,walkOrder.time/.82)
+     operatePose=sin(PI*progress)
+     if(progress===1){progress=0;walkOrder=null;floorShop.act(life.suppliesState,h)}
+    }
+    else dir.normalize()
+   }
+  }
+  if(!factoryMode&&life.animate(walker,dt,elapsed,dir.lengthSq()>.01))return
   const collision=(x,z)=>{
    if(Math.abs(x)>.858||Math.abs(z)>1.297)return true
+   if(factoryMode)return floorShop.blocked(x,z,p)
    for(const [k,p] of slots()){
     if(k===11)continue
     const u=x-p.x,v=z-p.z
@@ -226,12 +342,28 @@ const livingRoom=(()=>{
   }
   phase+=moved*PI/.151
   stride+=((moved>.0001?1:0)-stride)*(1-Math.exp(-21*dt))
-  life.updateTargets(p,h.rotation.y)
-  nearby=life.target
+  let loaded=false
+  if(factoryMode){
+   if(walkOrder&&!walkOrder.time&&moved<.00001&&dt>0)walkOrder=null
+   product.hidden=!!floorShop.batch.step||finishedIndex()<0
+   if(!product.hidden)setHudText('showTire','查看成品 ↗')
+   floorShop.prompt(h,life.suppliesState)
+   floorShop.crewPrompt(layout.has(9),berth,life.suppliesState)
+   if(walkOrder){use.hidden=true;setHudText('vitals',walkOrder.time?floorShop.label()+'…':'正在前往设备 · 推摇杆取消')}
+   loaded=floorShop.animate(elapsed)
+  }else{
+   life.updateTargets(p,h.rotation.y)
+   nearby=life.target
+   if(!demo&&!life.active&&nearby!=null&&(nearby===routine.occupied||crew.soup===1&&[18,19].includes(nearby)))setHudText('roomUse','阿岚正在使用')
+  }
   petTime=Math.max(0,petTime-dt)
   const pet=Math.min(1,petTime*4,(1.45-petTime)*4)
   if(pet>0)h.rotation.y=Math.atan2(cat.position.x-p.x,cat.position.z-p.z)
-  walker.animate({phase,stride,pace:stride*3.2,clock:elapsed,load:0,bend:pet,reach:pet,stroke:pet*sin(elapsed*14),raise:0,stepOff:0,working:true})
+  walker.animate({phase,stride,pace:stride*3.2,clock:elapsed,load:loaded?1:0,bend:pet+operatePose*.42,reach:pet+operatePose,stroke:(pet+operatePose)*sin(elapsed*14),raise:0,stepOff:0,working:true,focus:operatePose,haul:+loaded,...(progress?floorShop.jobPose(progress,loaded):{})})
+  if(factoryMode){
+   walker.head.rotation.x-=.18*(1-operatePose)
+   floorShop.gripCargo(walker,progress,dt)
+  }
  }
  $('roam').onclick=()=>mode(!walking)
  use.onclick=interact
@@ -246,6 +378,7 @@ const livingRoom=(()=>{
  addEventListener('blur',stop)
  addEventListener('keyup',e=>movement.delete(key(e)))
  function render(){
+  if(!walking&&!factoryMode)routine.replan()
   rebuild()
   $('homeTitle').textContent=demo?'样板间 · 不消耗物资':wagon.visible?'生活车厢 · 已挂接':'预先布置 · 64 米挂车后生效'
   $('roomTotal').textContent=demo?'试摆全部 30 件':'已找到 '+owned.size+' / 30'
@@ -295,6 +428,7 @@ const livingRoom=(()=>{
   if(p){
    const q={...p,a},reason=conflict(selected,q)
    if(reason){$('homeTip').textContent=reason+'，请先挪开再旋转';$('turn').value=Math.round(p.a*180/PI);return}
+   if(!demo&&p.a!==a)journey?.missions.mark('arrange')
    slots().set(selected,q)
    rebuild()
   }
@@ -314,6 +448,7 @@ const livingRoom=(()=>{
    if(!q){$('homeTip').textContent='空间不足，请先移动或收回几件家具';return}
    list.set(k,q)
   }
+  if(!demo&&list.size>slots().size)journey?.missions.mark('arrange')
   list.forEach((p,k)=>slots().set(k,p))
   selected=null;render()
  }
@@ -321,7 +456,13 @@ const livingRoom=(()=>{
  function frame(){
   if(!opened)return
   const w=innerWidth,h=innerHeight
-  if(walking){cam.clearViewOffset();view.frame=()=>Math.max(3.54,2.68/cam.aspect);return}
+  if(factoryMode){
+   cam.clearViewOffset()
+   view.frame=()=>Math.max(6.34,4.34/cam.aspect,h>w?4.95*h/Math.max(250,h-253):0)
+   view.target=()=>[0,.26,0]
+   dirty=true;return
+  }
+  if(walking){cam.clearViewOffset();view.frame=()=>Math.max(crew.joined&&!demo?5.96:3.54,2.68/cam.aspect);return}
   const panel=ui.querySelector('aside').getBoundingClientRect()
   const bottomSheet=panel.width>=w-1
   const visibleW=bottomSheet?w:panel.left,visibleH=bottomSheet?panel.top:h
@@ -329,16 +470,24 @@ const livingRoom=(()=>{
   view.frame=()=>Math.max(4.1*h/visibleW,(touchUI.matches?6.38:5.82)*h/Math.max(100,visibleH-58))
   dirty=true
  }
- function toggle(trial=false){
+ function toggle(trial=false,factory=false){
   if(opened){
-   cancelDrag()
+   chat.hidden=true;cancelDrag()
+   if(factoryMode){
+    showcase.environment=scene.environment
+    walker.soil(0)
+    platform.visible=true
+    ui.classList.remove('factory');product.hidden=true;factoryMode=false;walkOrder=null;$('crewOrder').hidden=true;$('lineProgress').hidden=true;floorShop.room.visible=false;room.visible=true;room.add(walker.hero)
+    $('roam').hidden=false;$('lifeNote').hidden=true
+    ui.querySelector('#roomControls output').textContent='WASD / 方向键移动　·　B 布置'
+   }
    if(walking)mode(false)
    opened=demo=false;ui.hidden=true;$('hud').hidden=false
    ;[yaw,pitch,zoom,view.frame,view.target]=previous
    cam.clearViewOffset();view.stage=null;wagon.add(room);room.position.set(0,1.85,0)
    shell.visible=true;selected=null;rebuild();dirty=true;return
   }
-  if(job||(expedition.active&&!expedition.canArrange)||modal())return
+  if(job||(expedition.active&&!(factory?expedition.atFactory:expedition.canArrange))||modal())return
   v=side=0;run=false;keys.clear();clearPressed()
   previous=[yaw,pitch,zoom,view.frame,view.target]
   demo=trial;opened=true;ui.hidden=false;$('hud').hidden=true
@@ -346,19 +495,26 @@ const livingRoom=(()=>{
   view.stage=showcase;view.target=()=>[0,.22,0]
   yaw=-.145;pitch=1.058;zoom=1
   render();frame()
+  if(!factory&&!trial&&crew.joined)mode(true)
+  if(factory){berth=layout.has(9)?null:findSpace(9,layout);factoryMode=true;mode(true)}
  }
+ $('factoryBtn').onclick=()=>{if(workshop.attached&&!opened)toggle(false,true)}
  addEventListener('resize',frame)
  $('houseBtn').onclick=()=>toggle()
  $('leaveRoom').onclick=()=>toggle()
  addEventListener('keydown',e=>{
   if(location.hash==='#preview')return
+  if(talk.open||clock.open||$('devicePanel')?.open){e.stopImmediatePropagation();return}
   const k=key(e)
+  if(k==='g'&&workshop.attached&&!e.repeat&&(!expedition.active||expedition.atFactory)&&(!opened||factoryMode)){
+   toggle(false,true);e.stopImmediatePropagation();return
+  }
   if(opened){
    if(grip){e.stopImmediatePropagation();return}
    if(!e.repeat&&k==='r')quarter()
-   if(!e.repeat&&k==='b')mode(!walking)
+   if(!factoryMode&&!e.repeat&&k==='b')mode(!walking)
    if(walking&&['w','a','s','d'].includes(k)){e.preventDefault();movement.add(k)}
-   if(walking&&k==='t'&&!e.repeat)life.cycle()
+   if(!factoryMode&&walking&&k==='t'&&!e.repeat)life.cycle()
    if(walking&&k==='f'&&!e.repeat)interact()
   }
   if(opened||k==='h'){
@@ -374,6 +530,10 @@ const livingRoom=(()=>{
  function begin(e,fromTray=null){
   if(!opened)return
   e.stopImmediatePropagation()
+  if(walking&&!chat.hidden&&!crew.order){
+   point(e)
+   if(ray.intersectObject(floorShop.resident().hero,true).length)chat.click()
+  }
   if(walking||grip||e.button!==0)return
   const p=point(e)
   if(!p)return
@@ -422,7 +582,10 @@ const livingRoom=(()=>{
   if(g.tray&&!g.move)return
   if(e.type==='pointerup'){
    selected=g.k;active=Math.floor((g.k-6)/3)
-   if(g.move&&!g.error)slots().set(g.k,g.pose)
+   if(g.move&&!g.error){
+    slots().set(g.k,g.pose)
+    if(!demo)journey?.missions.mark('arrange')
+   }
   }
   render()
   if(g.error)$('homeTip').textContent=g.error+'，未移动'
@@ -434,6 +597,21 @@ const livingRoom=(()=>{
  cv.addEventListener('wheel',e=>{if(opened)e.stopImmediatePropagation()},true)
  let attached=false
  function tick(dt){
+  if(talk.open||clock.open||$('devicePanel')?.open)return
+  repairs?.tick(dt,factoryMode,opened)
+  clock.tick(dt,opened,factoryMode,demo)
+  const hour=clock.hour(),asleep=hour>=22||hour<6
+  room.rotation.z=opened?0:sin(elapsed*4.3)*Math.min(.012,Math.abs(v)*.0012)
+  chat.hidden=!(opened&&walking&&!factoryMode&&!demo&&crew.joined)
+  if(!chat.hidden)setHudText('alanChat',crew.soup===2?'开饭了！':crew.order?'联系阿岚':crew.soup===1?'看看汤锅':crew.soup===3?'聊聊天':'阿岚的心愿')
+  if(workshop.attached){
+   floorShop.advance(dt)
+   floorShop.crewTick(dt,layout.has(9),life.suppliesState)
+   routine.tick(dt,demo,hour)
+   if(opened&&walking&&!factoryMode&&!demo&&crew.joined)setHudText('homeTitle','阿岚 · '+(crew.order?'工厂值班':routine.activity))
+   const step=floorShop.batch.step
+   setHudText('factoryBtn',floorShop.recent?'宽胎已入库':floorShop.busy()?'工厂 '+floorShop.seconds()+'s':step>=9?'工厂 · 入库':crew.order?'阿岚 · 作业':step?'工厂 · 待办':crew.joined?'工厂':'工厂 · 招募')
+  }
   if(attached!==wagon.visible){
    attached=wagon.visible;rebuild()
    if(attached&&complete(0))say('拖车挂接成功 · 橘猫入住了！按 H 看看',4)
@@ -443,7 +621,10 @@ const livingRoom=(()=>{
    life.road()
    if(travel>furthest){
     life.gainDistance(travel-furthest)
-    if(Math.floor(travel/60)>Math.floor(furthest/60))life.supplies(journey&&levels[3]>=2?2:1)
+    if(Math.floor(travel/60)>Math.floor(furthest/60))life.supplies((journey&&levels[3]>=2?2:1)+fridgeBonus()+(fork?.benefit()==='farm'?1:0))
+    if(journey?.perk(3)&&Math.floor(travel/60)>Math.floor(furthest/60)){
+     metal+=2;say('回收工坊 · 材料 +2')
+    }
     if(has(2))harvest+=travel-furthest
     furthest=travel
     if(harvest>=60){metal++;harvest-=60;say('菜园收获 · 材料 +1')}
@@ -461,11 +642,20 @@ const livingRoom=(()=>{
   }
   elapsed+=dt
   const t=elapsed
-  life.update(dt,walking)
+  if(factoryMode){indoorWalk(dt);dirty=true;return}
+  const cooking=!demo&&crew.soup===1&&routine.occupied===19
+  life.update(dt,walking,cooking)
   if(walking)indoorWalk(dt)
   if(cat.visible){cat.scale.y=scale*(1+.045*sin(t*3)+(petTime>0?.16:0));cat.rotation.y=.16*sin(t*.7)+(petTime>0?.27*sin(t*8):0)}
   life.catAt(t)
-  const state=life.state(),hot=state.fire>0
+  if(cat.visible&&!demo&&!life.active){
+   const pillow=slots().get(9),nest=slots().get(6)
+   catSleep=clamp(catSleep+(asleep&&pillow?1:-1)*dt*.75,0,1)
+   const u=pillow?smooth(catSleep):0
+   cat.position.set(nest.x+(pillow?pillow.x+.43*sin(pillow.a)-nest.x:0)*u,.059+.06*sin(u*PI),nest.z+(pillow?pillow.z+.43*cos(pillow.a)-nest.z:0)*u)
+   cat.scale.setScalar(scale-.19*u)
+  }
+  const state=life.state(),hot=state.fire>0||cooking
   if(placed.has(10))light.intensity=state.lamp?.68+.03*sin(t*3):0
   stove.intensity=hot?.45+.05*sin(9*t):0
   if(hot)stove.position.copy(placed.get(18).position).y=.316
@@ -505,17 +695,21 @@ const livingRoom=(()=>{
  if(location.search==='?cabin'||location.search==='?walk')toggle(true)
  if(location.search==='?walk')mode(true)
  function snapshot(){
-  return {owned:[...owned],layout:[...layout].map(([k,{x,z,a}])=>[k,x,z,a]),harvest,furthest,life:life.suppliesState}
+  return {minutes:clock.minutes,crew:{...crew},production:{...floorShop.batch},owned:[...owned],layout:[...layout].map(([k,{x,z,a}])=>[k,x,z,a]),harvest,furthest,life:life.suppliesState}
  }
  function restore(s){
   for(const k of s.owned)owned.add(k)
   for(const [k,x,z,a] of s.layout)if(owned.has(k))layout.set(k,footprint(k,x,z,a))
   harvest=s.harvest;furthest=s.furthest;attached=wagon.visible
   Object.assign(life.suppliesState,s.life)
+  clock.restore(s.minutes)
+  if(s.crew)Object.assign(crew,s.crew)
+  routine.replan()
+  if(s.production)Object.assign(floorShop.batch,s.production)
   if(owned.size)$('houseBtn').innerHTML='<span>生活</span>车厢 '+owned.size+' <kbd>H</kbd>'
   rebuild()
  }
- return {snapshot,restore,tick,collect,owns:k=>owned.has(k),placed:k=>layout.has(k),has,get open(){return opened}}
+ return {crew,get hour(){return clock.hour()},supplies:life.suppliesState,batch:floorShop.batch,eat(n){const s=life.suppliesState,gain=Math.min(100-s.energy,n);s.energy+=gain;return gain},addFood(n){life.suppliesState.food+=n},previewClock:clock.preview,snapshot,restore,tick,collect,owns:k=>owned.has(k),placed:k=>layout.has(k),has,get open(){return opened}}
 })()
 
 if(journey){journey.init();tripSave.init()}

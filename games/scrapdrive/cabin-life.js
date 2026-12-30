@@ -1,4 +1,5 @@
 'use strict'
+function recordCabinEvent(id){journey?.missions.mark(id)}
 // Shared action state for the walkable cabin. The furnished tour has its own supplies.
 function cabinLife(room,placed,slots,cat,isDemo){
  const fresh=()=>({energy:38,food:3,fuel:2,recipe:false,spiced:false,lamp:true,fire:0,meal:0,signal:null,scanned:-1})
@@ -41,7 +42,7 @@ function cabinLife(room,placed,slots,cat,isDemo){
  }
  function stats(){
   const s=state()
-  setHudText('vitals','体力 '+Math.round(s.energy)+(s.energy>=70?' · 车速 +15%':' / 100')+'　食材 '+s.food+'　燃料 '+s.fuel+(s.spiced?'　已调味':'')+(s.fire>0?'　炉火 '+Math.ceil(s.fire)+' 秒':''))
+  setHudText('vitals','我的体力 '+Math.round(s.energy)+(s.energy>=70?' · 车速 +15%':' / 100')+'　食材 '+s.food+'　燃料 '+s.fuel+(s.spiced?'　已调味':'')+(s.fire>0?'　炉火 '+Math.ceil(s.fire)+' 秒':''))
  }
  function scan(){
   const s=state(),leg=Math.floor(travel/100)
@@ -60,6 +61,7 @@ function cabinLife(room,placed,slots,cat,isDemo){
   crate.position.set(2.8-pos,0,travel-s.signal)
   beacon.rotation.y+=.04
   if(!expedition.active&&crate.position.length()<2.34){
+   if(!isDemo())recordCabinEvent('radio')
    s.food+=3;s.fuel+=2;metal+=2;s.signal=null;crate.visible=false;say('收到电台补给 · 食材 +3，燃料 +2，材料 +2',4)
   }else if(!expedition.active&&!job&&!docking)setHudText('goal','右侧补给箱 · '+Math.ceil(crate.position.length())+' 米')
  }
@@ -129,6 +131,7 @@ function cabinLife(room,placed,slots,cat,isDemo){
   const h=walker.hero,rest=[9,11,24].includes(k)
   act={k,q,scale:h.scale.clone(),outfit:readLook()||walker.look,start:h.position.clone(),yaw:h.rotation.y,t:0,rest,blend:0,leaving:false,duration:k===19?2.5:k===26?2:k===25?1.6:.84}
   if(rest){
+   if(!isDemo())recordCabinEvent("rest")
    walker.applyLook({...act.outfit,code:act.outfit.code[0]+'3'+act.outfit.code.slice(2)})
    h.scale.copy(act.scale)
    for(const piece of walker.parts[5])piece.visible=false
@@ -142,6 +145,7 @@ function cabinLife(room,placed,slots,cat,isDemo){
    case 10:s.lamp=!s.lamp;note(s.lamp?'床头灯已点亮':'已关灯');break
    case 18:if(s.fire){s.fire=0;note('炉火已关闭')}else{s.fuel--;s.fire=45;note('炉火可用 45 秒 · 用汤锅煮热汤')}break
    case 19:{
+    if(s.fire&&!isDemo())recordCabinEvent('meal')
     const n=(s.fire?(s.recipe?55:40):20)+(s.spiced?15:0)
     s.meal=6;s.food--;s.spiced=false
     const gain=Math.min(100-s.energy,n)
@@ -187,11 +191,11 @@ function cabinLife(room,placed,slots,cat,isDemo){
   if(!a.rest&&a.t>=a.duration){resolve(k);finish(walker)}
   return true
  }
- function update(dt,walking){
+ function update(dt,walking,cooking){
   const s=state()
   if(!placed.has(18))s.fire=0
   s.fire=Math.max(0,s.fire-dt);s.meal=Math.max(0,s.meal-dt)
-  burners.visible=s.fire>0
+  burners.visible=s.fire>0||cooking
   if(burners.visible){
    const p=slots().get(18)
    burners.position.set(p.x,.244,p.z);burners.rotation.y=p.a
@@ -217,5 +221,158 @@ function cabinLife(room,placed,slots,cat,isDemo){
  return {suppliesState:journey,use,cycle,animate,finish,update,updateTargets,catAt,refill,road,hints,state,
   gainDistance(d){journey.energy=Math.max(0,journey.energy-d*.24)},
   supplies(food=1){journey.food+=food;journey.fuel++},
-  get target(){return targets[index]},get rested(){return journey.energy>=70},get active(){return !!act}}
+  get using(){return act?.k},get target(){return targets[index]},get rested(){return journey.energy>=70},get active(){return !!act}}
+}
+
+// Walk the current floor plan. Only the activity and its timer persist across loads.
+function cabinRoutine(room,layout,life,shop){
+ const crew=shop.crew
+ const manual=group(room)
+ for(const side of [-1,1]){
+  const page=group(manual,side*.046,0,0)
+  page.rotation.z=side*.31
+  box(page,0,0,0,.091,.014,.131,linen)
+  for(let i=-2;i<=2;i++)box(page,0,.009,i*.02,.058,.002,.005,iron)
+ }
+ manual.visible=false
+ const snack=group(room)
+ cyl(snack,0,0,0,.047,.065,berry)
+ cyl(snack,0,.035,0,.05,.01,linen)
+ cyl(snack,0,.043,0,.042,.005,oak)
+ snack.visible=false
+ const actions=[
+  [19,'吃点东西',6],[24,'窝在沙发里',9],[9,'睡觉',12],[26,'翻修车手册',7]
+ ]
+ const ladle=group(room)
+ cyl(ladle,0,0,0,.008,.24,oak)
+ mesh(ladle,houseOrb,0,-.124,0,.031,.023,.031,iron)
+ ladle.visible=false
+ let blocked=false
+ let planChanged=false,priorUse=false
+ let path=[],target,anchor,phase=0,clock=0,activity='',occupied=null,home=false
+ const gap=(x,z,q)=>{
+  const dx=x-q.x,dz=z-q.z
+  return Math.hypot(Math.max(0,Math.abs(dx*cos(q.a)-dz*sin(q.a))-q.w),
+   Math.max(0,Math.abs(dx*sin(q.a)+dz*cos(q.a))-q.d))
+ }
+ function clear(x,z){
+  for(const [k,q] of layout)if(k!==11&&gap(x,z,q)<.103)return false
+  return true
+ }
+ function route(p,q){
+  const queue=[{x:p.x,z:p.z}],seen=new Set()
+  let best,score=Infinity
+  for(let i=0;i<queue.length;i++){
+   const n=queue[i],d=gap(n.x,n.z,q)
+   if(d<.213){
+    const offset=(n.x-q.x)*sin(q.a)+(n.z-q.z)*cos(q.a)
+    const cost=Math.hypot(n.x-q.x,n.z-q.z)-offset*.29
+    if(cost<score){score=cost;best=n}
+   }
+   for(const [dx,dz] of [[0,-1],[1,0],[-1,0],[0,1]]){
+    const a=Math.round(n.x*12)+dx,b=Math.round(n.z*12)+dz,id=a*40+b
+    if(Math.abs(a)>10||Math.abs(b)>15||seen.has(id))continue
+    seen.add(id)
+    if(clear(a/12,b/12))queue.push({x:a/12,z:b/12,prev:n})
+   }
+  }
+  if(!best)return null
+  const points=[]
+  while(best.prev){points.unshift(best);best=best.prev}
+  return points
+ }
+ function reset(){
+  target=anchor=null;path=[];occupied=null;manual.visible=snack.visible=false
+ }
+ function tick(dt,demo,hour){
+  clock+=dt
+  ladle.visible=false;blocked=false
+  if(!crew.joined||crew.order){
+   if(home){reset();home=false}
+   return
+  }
+  const npc=shop.resident(),h=npc.hero,p=h.position
+  if(!home){
+   room.add(h);p.set(-.146,.038,1.07);h.rotation.set(0,PI,0,'YXZ')
+   home=true
+  }
+  h.visible=!demo
+  manual.visible=false
+  if(demo){snack.visible=false;return}
+  const cooking=crew.soup===1
+  const sleeping=!cooking&&(hour>=22||hour<6)&&layout.has(9)&&life.using!==9
+  const reading=!cooking&&hour>=18&&hour<22&&layout.has(24)&&layout.has(26)&&life.using!==24
+  const [k,label,duration]=cooking?[19,'在煮热汤',7]:sleeping?[9,'睡觉',3600]:reading?[24,'看修车手册',3600]:actions[crew.routine===2?3:crew.routine]
+  const q=layout.get(k)
+  const inUse=life.using===k
+  if(target!==q||priorUse!==inUse||planChanged){
+   priorUse=inUse;planChanged=false
+   if(anchor)p.copy(anchor)
+   reset();target=q
+   if(!clear(p.x,p.z))p.set(0,.038,1.246)
+   if(q&&life.using!==k)path=route(p,q)
+  }
+  snack.visible=false
+  const available=!!q&&path!==null&&life.using!==k
+  blocked=cooking&&(!available||!layout.has(18)||life.using===18)
+  const moving=!blocked&&available&&path.length>0
+  let tilt=0,sit=0,sleep=0,reach=0
+  if(blocked){
+   activity='等厨房腾空'
+   occupied=null
+  }else if(moving){
+   const n=path[0],dx=n.x-p.x,dz=n.z-p.z,d=Math.hypot(dx,dz)
+   const f=Math.min(1,dt*.59/(d||1))
+   p.x+=dx*f;p.z+=dz*f;phase+=d*f*21
+   const a=Math.atan2(dx,dz)-h.rotation.y
+   h.rotation.y+=Math.atan2(sin(a),cos(a))*(1-Math.exp(-17*dt))
+   if(d<.014)path.shift()
+   activity='去'+types[k]+'旁'
+  }else{
+   if(!anchor)anchor=p.clone()
+   const limit=available?duration:k===19?5:2.6
+   crew.elapsed=Math.min(available&&(reading||sleeping)?2:limit,crew.elapsed+dt)
+   const u=smooth(Math.min(crew.elapsed,limit-crew.elapsed)/.62)
+   activity=available?label:k===19?'吃随身干粮':k===9?'站着打盹':'伸个懒腰'
+   if(available){
+    occupied=k
+    const a=(k===9||k===24?q.a:Math.atan2(q.x-p.x,q.z-p.z))-h.rotation.y
+    h.rotation.y+=Math.atan2(sin(a),cos(a))*(1-Math.exp(-11*dt))
+    if(k===9||k===24){
+     const off=k===9?.238:.04
+     p.lerpVectors(anchor,new T.Vector3(q.x+sin(q.a)*off,k===9?.334:.088,q.z+cos(q.a)*off),u)
+     p.y+=.076*sin(PI*u)
+     if(k===9)sleep=u
+     else sit=u
+    }
+   }else tilt=.15*u
+   if(cooking){
+    life.suppliesState.meal=1
+    ladle.visible=true
+    ladle.position.set(q.x+.05*sin(clock*6),q.h+.08,q.z+.05*cos(clock*6))
+    ladle.rotation.set(-.8,h.rotation.y,0,'YXZ')
+    tilt=.51;reach=.94
+   }else if(k===19){
+    const bite=.5+.5*sin(clock*4)
+    snack.visible=true;snack.position.copy(p);snack.position.y+=.284+.063*bite
+    snack.rotation.y=h.rotation.y;snack.translateZ(.123)
+    reach=.84;tilt=.17*bite
+   }else if((k===26||reading)&&available){
+    reach=u*.71
+    manual.visible=true;manual.position.copy(p);manual.position.y+=reading?.19:.29
+    manual.rotation.set(-.48,h.rotation.y,0,'YXZ')
+    manual.translateZ(.132);manual.scale.setScalar(u)
+   }
+   if(crew.elapsed>=limit){
+    if(cooking){crew.soup=2;say('阿岚 · 汤好啦，来生活车厢吃饭！',4)}
+    crew.elapsed=0;crew.routine=crew.routine===1?3:(crew.routine+1)%actions.length
+    reset()
+    if(cooking)tripSave.write()
+   }
+  }
+  h.rotation.x=-PI/2*sleep
+  npc.badge.visible=sleep<.22
+  npc.animate({phase,stride:+moving,pace:moving?3:0,clock,load:0,bend:tilt,reach,stroke:reach*sin(clock*4),raise:0,stepOff:0,working:true,sit,sleep})
+ }
+ return {tick,get blocked(){return blocked},replan(){planChanged=true},get activity(){return activity},get occupied(){return occupied}}
 }
