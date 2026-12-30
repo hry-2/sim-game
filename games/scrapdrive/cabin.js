@@ -491,7 +491,7 @@ const livingRoom=(()=>{
  function collect(k){
   if(!owned.has(k))life.refill(k)
   owned.add(k);active=Math.floor((k-6)/3);selected=k
-  $('houseBtn').innerHTML='生活车厢 · '+owned.size+' <kbd>H</kbd>'
+  $('houseBtn').innerHTML='<span>生活</span>车厢 '+owned.size+' <kbd>H</kbd>'
   say(types[k]+' 已收纳 · 按 H 布置',3.5)
  }
  if(location.search==='?life'){
@@ -512,7 +512,7 @@ const livingRoom=(()=>{
   for(const [k,x,z,a] of s.layout)if(owned.has(k))layout.set(k,footprint(k,x,z,a))
   harvest=s.harvest;furthest=s.furthest;attached=wagon.visible
   Object.assign(life.suppliesState,s.life)
-  if(owned.size)$('houseBtn').innerHTML='生活车厢 · '+owned.size+' <kbd>H</kbd>'
+  if(owned.size)$('houseBtn').innerHTML='<span>生活</span>车厢 '+owned.size+' <kbd>H</kbd>'
   rebuild()
  }
  return {snapshot,restore,tick,collect,owns:k=>owned.has(k),placed:k=>layout.has(k),has,get open(){return opened}}
