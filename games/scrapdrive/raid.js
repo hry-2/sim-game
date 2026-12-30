@@ -1,5 +1,5 @@
 // Standalone encounter. Coordinates are relative to the market entrance.
-window.marketRaid=(()=>{
+if(journey&&tripSave.outing&&tripSave.convoy)window.marketRaid=(()=>{
  travel=352;pos=1.4;autoCollect=false
  offset.value=travel
  verge.position.z=(travel+20)%60-20
@@ -21,7 +21,7 @@ window.marketRaid=(()=>{
  const trade=createRaidTrade()
  let started=false,hp=100,hull=trade.state.hull,kills=0,loaded=false,alarm=false,ended=false,clock=0
  let swing=0,weapon,immune=0,hit=false,target,entering=false,note='',notice=0
- document.title='盐风公路 · 荒野商路'
+ document.title='废土车队 · 外出搜刮'
  const css=document.createElement('style')
  css.textContent=`
  #hud :is(#destination,#missionBtn,#mapBtn,#garage,#turbo,#auto,#houseBtn,#factoryBtn,#resetCam,#salvageMark,#homeGuide,#dayDial,#focus,#tripStats,#hint,#goal,#load,#metal,#dist,#gear,#speed,#progress),body :is(#dayDial,#deviceEntry,#packBtn){display:none!important}
@@ -155,6 +155,82 @@ window.marketRaid=(()=>{
  }
  const cargo=fridge.obj.clone()
  scene.add(cargo);cargo.scale.setScalar(.54);cargo.visible=false
+ const drops=new Set()
+ const glint=new T.OctahedronGeometry(.115)
+ function scatter(enemy,speed){
+  const roll=Math.random()
+  const key=roll<.38?'wire':roll<.68?'can':roll<.85?'meds':roll<.96?'lens':'board'
+  const obj=group(root,enemy.x,1,enemy.z),parcel=group(obj)
+  const color={wire:0xb86435,can:0xbe5339,meds:0xd34329,lens:0x338da3,board:0x39815d}[key]
+  box(parcel,0,0,0,.57,.38,.42,color)
+  box(parcel,0,.17,0,.606,.085,.456,graphite)
+  if(key==='meds'){
+   box(parcel,0,.224,0,.31,.025,.088,ivory)
+   box(parcel,0,.224,0,.088,.026,.31,ivory)
+  }else{
+   for(const sign of [-1,1])box(parcel,sign*.19,.008,0,.057,.44,.468,brass)
+   box(parcel,0,.015,.226,.14,.13,.04,steel)
+  }
+  const gem=mesh(obj,glint,0,.68,0,1,1.55,1,amberLamp)
+  const sign=enemy.x+root.position.x>0?1:-1
+  const x=enemy.x+(speed?sign*1.64:.38*sign),z=enemy.z+(speed?-Math.sign(v)*1.68:.2)
+  const valid=!road.active().blocked(x+root.position.x,z+root.position.z)&&clear(enemy.x,enemy.z,x,z)
+  const item={key,obj,parcel,gem,t:0,x:valid?x:enemy.x,z:valid?z:enemy.z,from:obj.position.clone(),sign}
+  drops.add(item)
+  if(speed)collect(item,true)
+ }
+ function collect(item,driving){
+  if(!drops.has(item)||item.flight)return
+  const [name,size,price]=loot.catalog[item.key]
+  if(!loot.receive(item.key,driving)){
+   if(!item.warned||!driving)tell(driving?'车斗已满 · 下车捡':'背包已满')
+   item.warned=true
+   return
+  }
+  item.flight={t:0,from:item.obj.position.clone(),driving}
+  item.gem.visible=false
+  tell((driving?'车斗':'背包')+' + '+name+' · ¥'+price)
+ }
+ function updateDrops(dt,onFoot){
+  for(const item of drops){
+   const {obj,parcel,gem,x,z,flight}=item
+   item.t+=dt
+   if(flight){
+    const t=Math.min(1,(flight.t+=dt)/(flight.driving ? .68 : .3))
+    const dx=flight.driving?1.6*sin(rig.rotation.y):actor.x
+    const dz=flight.driving?1.6*cos(rig.rotation.y):actor.z
+    const arc=4*t*(1-t)
+    obj.position.set(
+     (1-t)*flight.from.x+t*(dx-root.position.x)+item.sign*arc*1.85,
+     (1-t)*flight.from.y+t*1.13+arc*(flight.driving?2.45:.68),
+     (1-t)*flight.from.z+t*(dz-root.position.z))
+    parcel.rotation.x=t*PI*2
+    parcel.scale.setScalar(1.22*(1-t*t*t))
+    if(t>=1){obj.removeFromParent();drops.delete(item)}
+    continue
+   }
+   const t=Math.min(1,item.t/.55)
+   obj.position.set((1-t)*item.from.x+t*x,1-.73*t+4*t*(1-t), (1-t)*item.from.z+t*z)
+   parcel.rotation.z=PI*2*t
+   gem.position.y=.7+.1*sin(clock*4)
+   gem.rotation.y=clock*3
+   if(t===1&&!onFoot&&Math.hypot(x+root.position.x,z+root.position.z)<3.3)collect(item,true)
+  }
+ }
+ function groundItem(a){
+  let best=null,range=1.6
+  const local=road.active().root.position
+  for(const item of drops){
+   if(item.flight||item.t<.55)continue
+   const x=item.x+root.position.x,z=item.z+root.position.z
+   const d=Math.hypot(x-a.x,z-a.z)
+   if(d<range&&clear(a.x-root.position.x,a.z-root.position.z,item.x,item.z)){
+    best={market:true,raid:true,kind:'search',id:'ground',item,x:x-local.x,z:z-local.z,label:'捡'+loot.catalog[item.key][0]}
+    range=d
+   }
+  }
+  return best
+ }
  function choose(a){
   const x=a.x-root.position.x,z=a.z-root.position.z
   if(loaded)return Math.hypot(a.x-1.8,a.z-1.6)<1.72?{raid:true,market:true,id:'load',kind:'search',label:'装入车斗',x:-root.position.x,z:1.6-root.position.z}:null
@@ -165,11 +241,12 @@ window.marketRaid=(()=>{
     if(a.x>local.root.position.x+.1&&Math.hypot(a.x-local.root.position.x-n.x,a.z-local.root.position.z-n.z)<1.85)return n
    }
    const near=loot.choose(a,false,clear)
-   return near?.id==='leave'?near:null
+   return near?.id==='leave'?near:groundItem(a)
   }
-  return loot.choose(a,alarm,clear)
+  return loot.choose(a,alarm,clear)||groundItem(a)
  }
  function complete(n){
+  if(n.id==='ground'){collect(n.item,false);return}
   if(n.id==='leave'){loot.stash();return}
   if(n.id==='load'){data.load=[];data.taken.push('fridge');marketDevice('fridge').aboard=true;cargo.visible=loaded=alarm=false;aboard=true;loot.resetGuide();tell('冰箱已装车 · 上车继续开');return}
   if(n.id!=='fridge'){loot.search(n);return}
@@ -243,6 +320,7 @@ window.marketRaid=(()=>{
   }
   if(!e.hp){
    kills++
+   scatter(e,speed)
    const lateral=(e.x+root.position.x)*cos(rig.rotation.y)-(e.z+root.position.z)*sin(rig.rotation.y)
    const angle=speed?rig.rotation.y+(v>0?PI:0)-Math.sign(v)*clamp(lateral*.53,-.68,.68):attackAngle
    e.g.rotation.y=angle+PI
@@ -426,6 +504,7 @@ window.marketRaid=(()=>{
   if(!onFoot){loot.resetGuide();slash.visible=false;entering=false;$('pick').hidden=true}
   const x=(onFoot?actor.x:0)-root.position.x,z=(onFoot?actor.z:0)-root.position.z
   const goal=loaded?null:loot.priority()
+  updateDrops(dt,onFoot)
   loot.tick(onFoot)
   fridge.obj.visible=!aboard&&!loaded&&!alarm
   cargo.visible=alarm
@@ -453,7 +532,7 @@ window.marketRaid=(()=>{
     const speed=Math.abs(v),damage=trade.damage(Math.round(4+speed*.72))
     strike(e,2,speed);hull=Math.max(0,hull-damage)
     shock=.48;v*=speed<4?.57:.79;springV=-.24-speed*.069
-    tell('撞倒丧尸 · 车况 −'+damage)
+    tell(note+' · 车况 −'+damage)
     continue
    }
    const awake=onFoot?d<(alarm?19:5.35):started&&e.x<0&&d<3.7+Math.abs(v)*.86
@@ -542,6 +621,7 @@ window.marketRaid=(()=>{
   $('raidPanel').querySelector('b').textContent=site.name+' · '+(near?'已到达':Math.ceil(Math.abs(gap))+' m')
   setHudText('raidCount',atPost?'安全区':remaining+' 敌 · 车斗余 '+loot.space()+' 格')
   $('cashOut').hidden=onFoot||!near||!atPost
+  $('abandon').hidden=onFoot||!$('cashOut').hidden
   let tip
   if(!onFoot)tip=near?(atPost?'点进站卖货 · 也可倒车回去搜':'右侧下车 · 或继续开往'+road.stops[road.stops.indexOf(site)+1].name):
    (!started?'上推开车 · ':gap<0?'倒车 · ':'前进 · ')+road.stops.map(s=>s.name.replace('废弃','').replace('公路','')).join(' → ')
@@ -608,6 +688,12 @@ window.marketRaid=(()=>{
   alarm(){spawn(-1.6,.63,0xb34b30);spawn(1.63,-.71,0x477373)},
  },trade.state)
  $('raidKit').insertAdjacentHTML('beforeend','<button id="cashOut" hidden>进站卖货</button>')
+ $('raidBag').insertAdjacentHTML('afterend','<button id="abandon">返回</button>')
+ $('abandon').onclick=()=>{
+  if(ended||!confirm('放弃本次搜刮？新拿的物品会丢失。'))return
+  trade.settle(loot,false,false,hull)
+  trade.home()
+ }
  $('cashOut').onclick=()=>{if(!expedition.active&&Math.abs(travel-road.post.s)<=7)finish(true)}
  if(trade.state.station){ended=true;trade.show(loot)}
  const simulate=view.simulate,frame=view.frame

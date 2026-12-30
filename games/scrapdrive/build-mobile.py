@@ -118,11 +118,7 @@ journey.update(0);updateWorld(0);expedition.tick(0)
 $('factoryBtn').click()
 </script>'''
 if '--raid' in sys.argv[2:]:
-    game = game.replace("new URLSearchParams(location.search || '?journey')", "new URLSearchParams('?journey')")
-    game = game.replace('tripSave.read()||', '929917||').replace('journey.init();tripSave.init()', 'journey.init()')
     game = game.replace('salt-road.journey.v1','salt-road.raid.v1')
-    for source in ('raid-road.js', 'raid-trade.js', 'raid-loot.js', 'raid.js'):
-        game += '<script>' + (root / source).read_text() + '</script>'
 if '--cargo' in sys.argv[2:]:
     game = game.replace('salt-road.journey.v1', 'salt-road.cargo.v1')
     game = game.replace('tripSave.read()||', '929917||').replace('journey.init();tripSave.init()', 'journey.init()')

@@ -43,6 +43,12 @@ function createRaidLoot(shop,controls,loadout){
  const pack=[...loadout.food],visited=new Set(),stored=[]
  let capacity=loadout.bag
  const space=()=>loadout.bed-[...loadout.goods,...stored].reduce((n,k)=>n+catalog[k][1],0)
+ function receive(key,driving){
+  if(catalog[key][1]>(driving?space():capacity-used()))return false
+  const target=driving?stored:pack
+  target.push(key)
+  return true
+ }
  const stash=()=>{
   const before=stored.length
   for(const k of [...pack]){
@@ -125,7 +131,7 @@ function createRaidLoot(shop,controls,loadout){
  }
  function choose(a,alarm,clear){
   const x=a.x-root.position.x,z=a.z-root.position.z
-  if(pack.some(k=>!['meds','can'].includes(k))&&nearTruck(a))return {raid:true,market:true,id:'leave',kind:'search',label:'装货 · 剩'+space()+'格',x:-root.position.x,z:1.6-root.position.z}
+  if(pack.some(k=>!['meds','can'].includes(k)&&catalog[k][1]<=space())&&nearTruck(a))return {raid:true,market:true,id:'leave',kind:'search',label:'装货 · 剩'+space()+'格',x:-root.position.x,z:1.6-root.position.z}
   let best=Infinity,choice
   for(const n of options()){
    const dropped=n.id==='fridge'&&alarm
@@ -237,5 +243,5 @@ function createRaidLoot(shop,controls,loadout){
   return win?'<div class="price">总估价 ¥'+estimate(fridge)+'</div><small>'+names.join(' · ')+'</small>':'<small>战利品已丢失</small>'
  }
  refresh()
- return {stash,space,stored,visited,expand(){capacity+=2},catalog,weapons,art,pack,get returning(){return guiding},resetGuide(){guiding=false},choose,search,priority,tick,results,canLeave,get weapon(){return weapons[equipped]},get equipped(){return equipped},get open(){return dialog.open}}
+ return {receive,stash,space,stored,visited,expand(){capacity+=2},catalog,weapons,art,pack,get returning(){return guiding},resetGuide(){guiding=false},choose,search,priority,tick,results,canLeave,get weapon(){return weapons[equipped]},get equipped(){return equipped},get open(){return dialog.open}}
 }

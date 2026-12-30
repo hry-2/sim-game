@@ -1,16 +1,16 @@
-// Only loaded by the standalone supermarket build.
 function createRaidTrade(){
- const key='saltroad.raid.trade.v1'
+ const convoy=tripSave.convoy
  let persistent=true
  const state={stop:0,cash:0,hull:100,armor:false,weapon:'bar',bag:4,bed:6,food:[],goods:[],station:false}
- try{
-  let raw;try{raw=sessionStorage.getItem(key);sessionStorage.removeItem(key)}catch{}
-  const saved=JSON.parse(raw||localStorage.getItem(key))
-  if(saved)Object.assign(state,saved)
- }catch{persistent=false}
+ if(convoy.outing)Object.assign(state,convoy.outing)
  function save(){
-  try{localStorage.setItem(key,JSON.stringify(state))}
-  catch{persistent=false}
+  persistent=tripSave.settle(state)
+  return persistent
+ }
+ function home(){
+  state.returned=true
+  if(save())tripSave.home()
+  else{delete state.returned;alert('保存失败，请检查存储或刷新页面')}
  }
  function settle(loot,win,fridge,hull){
   state.station=true
@@ -43,7 +43,7 @@ function createRaidTrade(){
  #depot button{background:#32504b;color:#ffeccc;border:0;padding:7px 12px;border-radius:9px;font-size:14px;font-weight:800;touch-action:manipulation;box-shadow:none}
  #depot button:disabled{opacity:.55}
  #depot button.active,#depot label button{background:#ffc061;color:#172d29}
- #depot nav button{flex:1}
+ #depot nav button{flex:1;padding-inline:4px;white-space:nowrap}
  #depot article{padding:9px 0;border-top:1px solid #ffffff22}
  #depot article button:first-of-type,#depot label button{margin-left:auto}
  #depot svg{width:34px;height:34px}
@@ -60,10 +60,11 @@ function createRaidTrade(){
   }
   function render(){
    const s=state,used=s.goods.reduce((n,k)=>n+catalog[k][1],0),over=used-s.bed
-   d.querySelector('strong').innerHTML='公路交易站 · '+s.stop+'<em>¥'+s.cash+'</em>'
+   d.querySelector('strong').innerHTML='交易站 · '+s.stop+'<em>¥'+s.cash+'</em>'
+   button(d.querySelector('strong'),'回车队',home)
    d.querySelector('small').textContent='车况 '+s.hull+'　车斗 '+used+'/'+s.bed+'　背包 '+s.food.length+'/'+s.bag+'　'+weapons[s.weapon].name
    nav.replaceChildren();list.replaceChildren()
-   for(const t of ['卖货','买装备','修车扩容']){
+   for(const t of ['卖货','装备','修车','车队']){
     const b=button(nav,t,()=>{tab=t;render();list.scrollTop=0})
     if(t===tab)b.className='active'
    }
@@ -76,7 +77,23 @@ function createRaidTrade(){
     },!!blocked||cost>s.cash)
     return a
    }
-   if(tab==='卖货'){
+   if(tab==='车队'){
+    const info=document.createElement('small')
+    info.textContent='车队剩 '+convoy.freeSlots+' 格 · 材料 '+convoy.metal
+    list.append(info)
+    row('','改装材料 ×5','直接送回车队','买',50,()=>convoy.metal+=5)
+    for(const [k,part] of [['tire',1],['engine',2],['fridge',3]]){
+     if(!s.goods.includes(k))continue
+     const size=partSlots(part)
+     const line=row(k,catalog[k][0],'占 '+size+' 格 · 回车队安装','',0,()=>{
+      convoy.bag.push({k:part,l:1})
+      convoy.freeSlots-=size
+      s.goods.splice(s.goods.indexOf(k),1)
+     },convoy.freeSlots<size?'空间不足':'')
+     if(convoy.freeSlots>=size)line.lastChild.textContent='带回'
+    }
+    if(list.children.length===2)info.textContent+=' · 可带回轮胎、发动机、冰箱'
+   }else if(tab==='卖货'){
     for(const arr of [s.goods,s.food]){
      for(const k of new Set(arr)){
       const [name,size,price]=catalog[k]
@@ -92,7 +109,7 @@ function createRaidTrade(){
     }
     if(s.weapon!=='bar')row(s.weapon,weapons[s.weapon].name,'卖掉后用撬棍','卖',-40,()=>s.weapon='bar')
     if(!list.childElementCount)list.textContent='没有可卖的物品'
-   }else if(tab==='买装备'){
+   }else if(tab==='装备'){
     s.stock.forEach((k,i)=>{
      const w=weapons[k]
      row(k,w?w.name:catalog[k][0],w?w.tip:catalog[k][3]+' · 下局带上','买',w?75:k==='meds'?45:20,()=>{
@@ -113,10 +130,10 @@ function createRaidTrade(){
     s.cash-=cost
     s.station=false;save()
     if(persistent)location.reload()
-    else{try{sessionStorage.setItem(key,JSON.stringify(s));location.reload()}catch{s.cash+=cost;s.station=true;foot.textContent='请允许本地存储'}}
+    else{s.cash+=cost;s.station=true;foot.textContent='存档失败，请刷新'}
    },over>0)
   }
   render();d.showModal()
  }
- return {state,settle,show,damage:n=>state.armor?Math.ceil(n/2):n}
+ return {state,settle,show,home,damage:n=>Math.max(1,Math.ceil(n*(state.armor ? .5 : 1))-levels[4])}
 }

@@ -105,6 +105,12 @@ const journey=(()=>{
   pause()
   setHudText('runCode','路线 '+number+'　·　'+Math.floor(travel)+' / '+routeEnd+' m')
   const list=$('stops');list.replaceChildren()
+  const raid=document.createElement('button')
+  raid.className='stopRow tracked'
+  const stash=tripSave.supplies
+  raid.innerHTML='<small>随机</small><b>'+(stash?.station?'回交易站':'外出搜刮')+'</b><em>¥'+(stash?.cash||0)+'</em><span>搜零件 · 交易站点「车队」带回</span>'
+  raid.onclick=()=>tripSave.depart()
+  list.append(raid)
   for(const stop of stops){
    const btn=document.createElement('button')
    btn.className='stopRow'+(stop===target?' tracked':'')
@@ -175,7 +181,7 @@ const journey=(()=>{
    box(cache,d*.329,.386,.409,.129,.156,.036,steel)
   }
   mesh(cache,new T.OctahedronGeometry(.235),0,1.157,0,1,1,1,new T.MeshBasicMaterial({color:0xc397ff}))
-  $('mapBtn').hidden=false;$('mapBtn').onclick=itinerary
+  $('mapBtn').firstChild.textContent='路线 ';$('mapBtn').hidden=false;$('mapBtn').onclick=itinerary
   $('mapClose').onclick=()=>routeDialog.close()
   $('choiceClose').onclick=()=>choice.close()
   $('more').textContent='再跑同一条路线'
