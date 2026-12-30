@@ -205,9 +205,210 @@ function guideTrailer(o){
  guides.visible=!job&&travel-o.s>1
 }
 wagon.add(model(5));contact(wagon,4.3)
-for(let j=0;j<3;j++){
- const p=model(2);p.position.set(0,1.87+j*.49,-1.84);motor.add(p)
+// Build once. Only installed equipment contributes, including after undo and restore.
+const truckForms=['旧皮卡','拾荒皮卡','六轮重卡','公路巨兽']
+const formThresholds=[0,2,5,9]
+function truckForm(){
+ const score=levels.reduce((sum,n)=>sum+n,shelves)
+ // Retain the original reinforced chassis unlocks for existing journeys.
+ const reinforced=levels[2]+levels[4]>=2||levels[5]
+ const tier=Math.max(reinforced?2:0,formThresholds.filter(n=>score>=n).length-1)
+ return {tier,score}
 }
+const roofKit=group(chassis),outriggers=group(chassis),expeditionKit=group(chassis)
+const ochre=patina(0xd58920),oxideRed=patina(0xb7371d)
+const induction=group(motor),turbos=group(motor),stacks=group(motor)
+const coilGuard=group(magnet),coilBoost=group(magnet)
+const blade=group(heavy,0,-.145,0),teeth=group(heavy,0,-.145,0)
+box(induction,0,1.76,-1.84,.86,.24,.91,graphite)
+box(induction,0,1.91,-1.84,.78,.12,.82,scarlet)
+for(let d of [-1,1]){
+ const x=d*.62
+ cyl(turbos,x,1.86,-1.82,.19,.69,alloy,'z')
+ cyl(turbos,x,1.86,-2.17,.16,.03,graphite,'z')
+ for(const z of [-2,-1.63])cyl(turbos,x,1.86,z,.204,.06,copper,'z')
+ hose(stacks,steel,.108,[x,1.88,-1.54],[d*.97,1.82,-1.47],[d*1.06,2.18,-1.45],[d*1.06,2.94,-1.45])
+ for(const y of [2.28,2.69,2.92])cyl(stacks,d*1.06,y,-1.45,.135,.07,brass)
+ cyl(stacks,d*1.06,2.96,-1.45,.094,.015,rubber)
+ // Strapped roof boxes and a spare above the cab.
+ box(roofKit,d*.47,2.56,-.38,.84,.15,1.21,steel)
+ rolledPanel(roofKit,d*.47,2.61,-.38,.803,.171,1.093,.081,d>0?paint:green)
+ for(const z of [-.71,-.05])box(roofKit,d*.47,2.72,z,.81,.19,.079,graphite)
+ box(outriggers,d*1.19,1.31,2.57,.57,.21,.11,steel)
+ box(outriggers,d*1.19,1.32,2.64,.43,.1,.04,scarlet)
+ hose(expeditionKit,graphite,.064,[d*.86,2.421,-.891],[d*.98,2.711,-.897],[d*1.03,2.779,.102],[d*.87,2.431,.21])
+ cyl(expeditionKit,d*1.03,2.824,.12,.126,.105,brass)
+ cyl(expeditionKit,d*1.03,3.11,.12,.115,.04,graphite)
+ hose(expeditionKit,steel,.051,[d*.932,1.75,-1.227],[d*.943,2.276,-1.073],[d*.908,2.425,-.875],[d*.88,2.491,-.614])
+ const z=1.36+d*.393
+ box(coilGuard,2.03,2.13,z,.83,.09,.39,paint)
+ for(let j=0;j<3;j++)box(coilGuard,1.82+j*.2,2.18,z,.08,.02,.36,graphite).rotation.y=.28
+ cyl(coilBoost,2.04,2.27,z,.117,.64,copper,'x')
+ box(blade,d*1.46,.81,-2.84,.43,1.03,.18,ochre).rotation.y=-d*.56
+}
+// Replaceable hard-facing tips. Taper both the toe and the shoulder.
+const toothGeo=new T.BoxGeometry()
+const vertices=toothGeo.attributes.position
+for(let i=0;i<vertices.count;i++){
+ const t=vertices.getY(i)+.5
+ vertices.setX(i,vertices.getX(i)*(.5+.5*t))
+ vertices.setZ(i,vertices.getZ(i)*(.32+.68*t)-.92*(1-t))
+}
+toothGeo.computeVertexNormals()
+// Keep the bead locks on the rotating wheels and the shocks on the sprung body.
+const beadRing=new T.TorusGeometry(.316,.021,6,32)
+const wheelTrim=wheels.slice(0,6).map(w=>{
+ const side=Math.sign(w.position.x),trim=group(w)
+ mesh(trim,beadRing,.246*side,0,0,1,1,1,paint).rotation.y=PI/2
+ for(let j=0;j<12;j++){
+  const a=j*PI/6
+  cyl(trim,.257*side,.315*sin(a),.315*cos(a),.018,.025,steel,'x')
+ }
+ cyl(trim,.29*side,0,0,.073,.032,steel,'x')
+ batchParts(trim)
+ return trim
+})
+const tireShade=new T.PlaneGeometry(1.53,1.48)
+for(const d of [-1,1]){
+ for(const z of [-1.74,.7,2.06]){
+  const shade=add(outriggers,new T.Mesh(tireShade,contactMat),1.36*d,.029,z)
+  shade.rotation.x=-PI/2
+ }
+}
+// The four-wheel pickup has a single rear arch. The tandem shares a scalloped skirt.
+const narrowBody=group(chassis)
+function makeArch(parent,d,z,wide,tandem=false){
+ const half=wide ? .852 : .736,span=tandem ? .68 : 0
+ const outer=wide?1.742:1.438,base=wide ? .923 : .764
+ const sections=[[.83,-.085],[.87,0],[1,.055],[outer-.19,.073],[outer-.084,.058],[outer-.028,.022],[outer,-.04],[outer,-.14],[outer-.058,-.154],[outer-.078,-.074],[.83,-.085]]
+ function edge(t){
+  const offset=(2*t-1)*(half+span)
+  const k=(Math.abs(offset)-span)/half
+  return [base+half*.94*Math.sqrt(Math.max(0,1-k*k)),z+offset]
+ }
+ for(const [start,end,finish] of [[0,6,wide?ochre:petrol],[6,8,ivory],[8,10,graphite]]){
+  panelSurface(parent,finish,end-start,tandem?56:32,(u,v)=>{
+   const [x,h]=sections[start+Math.round((end-start)*u)]
+   const [y,s]=edge(d===1?1-v:v)
+   return [d*x,y+h,s]
+  })
+ }
+ for(const t of [.09,.28,.72,.91]){
+  const [y,s]=edge(t)
+  cyl(parent,d*(outer+.006),y-.085,s,.022,.022,brass,'x')
+ }
+ if(wide&&!tandem){
+  for(let j=-1;j<=1;j++){
+   const s=j*.143
+   box(parent,1.31*d,base+half*.94+.076-s*s*.56,z+s,.32,.03,.081,graphite).rotation.x=s*1.12
+  }
+ }
+}
+for(const d of [-1,1]){
+ for(const z of [-1.74,2.06]){
+  const shadow=add(narrowBody,new T.Mesh(tireShade,contactMat),d*1.18,.029,z)
+  shadow.rotation.x=-PI/2
+ }
+ makeArch(narrowBody,d,-1.74,false)
+ makeArch(narrowBody,d,2.06,false)
+ makeArch(outriggers,d,-1.74,true)
+ makeArch(outriggers,d,1.38,true,true)
+ for(const z of [-2.427,-1.053,.013,2.747]){
+  const x=1.407*d
+  cyl(outriggers,x,.926,z,.065,.72,alloy)
+  for(let i=0;i<7;i++)cyl(outriggers,x,.778+i*.066,z,.103,.042,scarlet)
+  for(const y of [.603,1.226])cyl(outriggers,x,y,z,.115,.103,graphite)
+  beam(outriggers,[x,.604,z],[d*.78,.604,z],.116,steel)
+ }
+ hose(outriggers,steel,.066,[d*.86,.79,-2.68],[d*.653,1.274,-2.805],[d*.468,1.468,-2.824],[0,1.493,-2.83])
+}
+for(const x of [-.324,0,.324]){
+ cyl(outriggers,x,1.243,-2.801,.154,.135,graphite,'z')
+ cyl(outriggers,x,1.243,-2.88,.126,.036,lens,'z')
+ for(let j=-1;j<=1;j++)box(outriggers,x,1.243+j*.062,-2.906,.234,.011,.015,iron)
+}
+batchParts(narrowBody)
+// Local ambient shadows stay attached to the parts even when the chassis tilts.
+const occlusionPlane=new T.PlaneGeometry(1,1)
+function contactPatch(parent,x,y,z,w,l,opacity){
+ const material=contactMat.clone()
+ material.opacity=opacity
+ const patch=add(parent,new T.Mesh(occlusionPlane,material),x,y,z)
+ patch.rotation.x=-PI/2
+ patch.scale.set(w,l,1)
+}
+contactPatch(induction,0,1.761,-1.84,1.81,1.48,.86)
+contactPatch(expeditionKit,0,2.498,-.4,1.97,1.47,.91)
+contactPatch(rig,0,.043,0,4.31,6.47,.52)
+for(const d of [-1,1]){
+ contactPatch(outriggers,1.45*d,.046,1.39,1.86,3.79,.88)
+ contactPatch(outriggers,1.45*d,.046,-1.74,1.82,1.89,.88)
+}
+const roofSpare=spare.clone()
+roofSpare.visible=true;roofSpare.position.set(0,2.794,-.4);roofSpare.scale.set(.93,1.27,1.27)
+expeditionKit.add(roofSpare)
+for(const d of [-1,1]){
+ box(expeditionKit,d*.442,2.519,-.41,.106,.125,1.19,steel)
+ hose(expeditionKit,alloy,.042,[0,2.681,-1.125],[d*.733,2.681,-1.125],[d*.853,2.681,-.866],[d*.853,2.681,.006],[d*.716,2.681,.235],[0,2.681,.235])
+}
+for(const d of [-1,1]){
+ // Tension straps and ratchets wrapped around the tire.
+ const sx=d*.42
+ box(expeditionKit,sx,3.012,-.4,.095,.034,1.09,0xb47432)
+ for(const f of [-1,1]){
+  beam(expeditionKit,[sx,3.014,-.4+f*.52],[sx,2.504,-.4+f*.645],.084,0xb47432)
+  box(expeditionKit,sx,3.039,-.4+f*.4,.137,.04,.122,steel)
+  box(expeditionKit,sx,3.064,-.4+f*.4,.102,.022,.05,brass)
+ }
+ // Roof rail, amber beacon and its wire cage.
+ const bx=d*1.03
+ cyl(expeditionKit,bx,2.89,.12,.144,.084,graphite)
+ cyl(expeditionKit,bx,3.006,.12,.099,.168,amberLamp)
+ for(let i=0;i<4;i++)cyl(expeditionKit,bx+.103*sin(i*PI/2),3,.12+.103*cos(i*PI/2),.013,.213,iron)
+ hose(expeditionKit,steel,.041,[bx,2.67,-1.14],[d*1.19,2.82,-1.04],[d*1.19,2.83,.19],[bx,2.67,.33])
+ for(let j=0;j<4;j++)box(expeditionKit,d*1.181,2.67,-.86+j*.28,.036,.09,.152,brass)
+ // Turbo impellers and return lines.
+ const x=d*.62
+ cyl(turbos,x,1.86,-2.19,.183,.059,steel,'z')
+ cyl(turbos,x,1.86,-2.226,.143,.028,graphite,'z')
+ cyl(turbos,x,1.86,-2.252,.059,.065,brass,'z')
+ for(let i=0;i<9;i++){
+  const a=i*PI*2/9
+  box(turbos,x+.092*sin(a),1.86+.092*cos(a),-2.248,.031,.087,.026,alloy).rotation.z=.35-a
+ }
+ hose(turbos,copper,.041,[x,2,-1.67],[x,2.14,-1.72],[d*.37,2.14,-1.91],[d*.31,1.94,-1.95])
+ for(let j=0;j<6;j++)cyl(stacks,d*1.06,2.35+j*.055,-1.45,.126,.026,steel)
+ cyl(stacks,d*1.06,2.99,-1.45,.126,.092,alloy)
+ cyl(stacks,d*1.06,3.04,-1.45,.1,.012,iron)
+ // Upper winding, ceramic terminals and feed cable.
+ const z=1.36+d*.393
+ for(let j=0;j<13;j++)cyl(coilBoost,1.831+j*.035,2.27,z,.123,.029,copper,'x')
+ for(let f of [-1,1]){
+  cyl(coilBoost,2.04+f*.266,2.27,z,.148,.076,graphite,'x')
+  cyl(coilBoost,2.04+f*.216,2.27,z,.127,.026,flux,'x')
+ }
+ cyl(coilBoost,2.367,2.27,z,.102,.05,steel,'x')
+ cyl(coilBoost,2.402,2.27,z,.055,.044,brass,'x')
+ hose(coilBoost,rubber,.042,[1.73,2.27,z],[1.53,2.39,z],[1.38,2.28,z],[1.25,1.97,z])
+ beam(coilGuard,[1.05,1.21,z],[2.19,1.565,z],.084,steel)
+ // Plough wing hinges, pistons and tapered shoes.
+ cyl(blade,d*1.297,.799,-3.088,.071,.813,steel)
+ for(let j=0;j<3;j++)cyl(blade,d*1.297,.493+j*.296,-3.088,.087,.065,brass)
+ beam(blade,[d*.91,.89,-2.49],[d*1.23,1.15,-2.84],.118,alloy)
+ beam(blade,[d*.91,.89,-2.49],[d*1.11,1.05,-2.71],.172,scarlet)
+ for(let j=0;j<3;j++){
+  const tx=d*(.197+j*.422)
+  box(teeth,tx,.59,-3.156,.31,.339,.173,steel).rotation.x=.22
+  mesh(teeth,toothGeo,tx,.422,-3.249,.279,.42,.286,alloy)
+  cyl(teeth,tx,.682,-3.237,.049,.062,brass,'z')
+ }
+}
+rolledPanel(induction,0,1.935,-1.84,.69,.183,.633,.087,oxideRed)
+box(induction,0,2.039,-2.17,.547,.107,.044,graphite)
+for(let j=-3;j<=3;j++)box(induction,j*.068,2.038,-2.196,.021,.088,.021,alloy)
+for(let j=-2;j<=2;j++)box(induction,0,2.139,-1.84+j*.088,.43,.024,.044,steel)
+badge(induction,'V8',.235,.099,0,1.837,-2.3,PI)
+for(const g of [roofKit,outriggers,expeditionKit,induction,turbos,stacks,coilGuard,coilBoost,blade,teeth])batchParts(g)
 for(let d of [-1,1]){
  const p=model(3);p.rotation.x=PI/2;p.position.set(-1.27,1.86,1.22+d*.29);p.scale.setScalar(1.28);fridge.add(p)
 }
@@ -215,13 +416,32 @@ for(let j=0;j<3;j++){
  const p=group(stash)
  for(const d of [-1,1])box(p,.95*d,1.85+j*.21,1.34,.075,.18,2.12,steel)
 }
+const chiller=group(fridge)
+box(chiller,-1.28,2.26,1.22,.59,.17,1.2,green)
+for(let i=0;i<6;i++)box(chiller,-1.28,2.36,.8+i*.17,.48,.04,.075,alloy)
+batchParts(chiller)
+// Keep both coolers forward of the rotating crane base.
+fridge.scale.z=.83;fridge.position.z=-.22
 const enamelPieces=chassis.children.filter(m=>m.material===enamel)
+let displayedTier=0
 function refresh(){
- const reinforced=levels[2]+levels[4]>=2||levels[5]
- heavy.visible=!!levels[4];bumper.visible=!heavy.visible;scars.visible=!reinforced
+ const {tier}=truckForm(),reinforced=tier>=2
+ displayedTier=tier
+ roofKit.visible=tier>=1&&tier<3;outriggers.visible=reinforced;expeditionKit.visible=tier>=3
+ coilGuard.visible=levels[0]>=2;coilBoost.visible=levels[0]>=3
+ blade.visible=levels[4]>=2;teeth.visible=levels[4]>=3
+ heavy.visible=!!levels[4];bumper.visible=!heavy.visible;scars.visible=tier===0
  enamelPieces.forEach(m=>m.material=reinforced?enamel:petrol)
- wheels.slice(0,6).forEach(w=>{w.visible=!!reinforced||w.position.z!==.94;w.scale.setScalar(1+levels[1]*.035)})
- rack.visible=!!levels[2];crane.visible=true;cargo.visible=spare.visible=false
+ wheelTrim.forEach(g=>g.visible=levels[1]>=2)
+ narrowBody.visible=!reinforced
+ const radius=(reinforced ? .625 : .547)+levels[1]*.013
+ wheels.slice(0,6).forEach(w=>{
+  w.visible=!!reinforced||w.position.z!==.7
+  w.position.y=radius
+  w.position.x=Math.sign(w.position.x)*(reinforced?1.485:1.178)
+  w.scale.set((reinforced?1.64:1.16)+levels[1]*.105,radius/.525,radius/.525)
+ })
+ rack.visible=tier>=1||!!levels[2];crane.visible=true;cargo.visible=spare.visible=false
  magnet.visible=!!levels[0];magnet.scale.setScalar(1+.055*Math.max(0,levels[0]-1))
  motor.children.forEach((m,i)=>m.visible=i<levels[2])
  fridge.children.forEach((m,i)=>m.visible=i<levels[3])
@@ -525,7 +745,9 @@ function actions(){
  const o=bag[selected],match=o&&bag.find(a=>a!==o&&a.k===o.k&&a.l===o.l)
  $('undo').hidden=!historyStack.length
  $('summary').textContent=bag.length+' / '+cap()+' 格　·　材料 '+metal
- $('installed').textContent='已安装　'+(levels.map((n,i)=>n?partName(i,n)+(i===5?'':' Lv.'+n):'').filter(Boolean).join('　')||'原厂四轮底盘')
+ const {tier,score}=truckForm()
+ const next=formThresholds[tier+1]
+ $('installed').textContent=truckForms[tier]+(next?' · 改装 '+score+'/'+next+' → '+truckForms[tier+1]:' · 满阶')+'　｜　'+(levels.map((n,i)=>n?partName(i,n)+(i===5?'':' Lv.'+n):'').filter(Boolean).join('　')||'原厂四轮底盘')
  $('parts').replaceChildren()
  bag.forEach((a,i)=>{
   const b=document.createElement('button')
@@ -608,8 +830,11 @@ function consume(o){
  o.p.removeFromParent();bag.splice(bag.indexOf(o),1)
 }
 function updated(note){
+ const previous=displayedTier
  selected=clamp(selected,0,Math.max(0,bag.length-1));refresh()
  bag.forEach(a=>{if(!a.b)stow(a)})
+ const tier=displayedTier
+ if(tier>previous)note='进化为'+truckForms[tier]+'！'+note
  $('note').textContent=note;actions();frameShop();dirty=true
 }
 $('fit').onclick=()=>{

@@ -45,7 +45,8 @@ const journey=(()=>{
  const options=shuffle([0,1,2,3,4]);options.push(options[0])
  const stations=[98,398,698].map((s,i)=>({s,name:['沿线修配站','荒原拆车场','山口补给站'][i],
   level:i===2?3:2,choices:options.slice(i*2,i*2+2),claimed:null}))
- const stops=[...houses,...stations,{s:64,name:'生活拖车',tow:true},{s:routeEnd,name:'盐湖营地',end:true}].sort((a,b)=>a.s-b.s)
+ const fuelStop={s:30,name:"盐风加油站",stage:0,fuel:false}
+ const stops=[fuelStop,...houses,...stations,{s:64,name:'生活拖车',tow:true},{s:routeEnd,name:'盐湖营地',end:true}].sort((a,b)=>a.s-b.s)
  const nearest=list=>list.reduce((a,b)=>Math.abs(travel-a.s)<=Math.abs(travel-b.s)?a:b)
  const find=k=>houses.find(h=>h.goods.includes(k))
  const routeDialog=$('atlas'),choice=$('partChoice')
@@ -57,12 +58,14 @@ const journey=(()=>{
   v=side=0;run=false;keys.clear();clearPressed()
  }
  function status(stop){
+  if(stop===fuelStop)return ['未搜刮','已找到撬棍','仓库已开','待吊装','已装车'][stop.stage]
   if(stop.goods)return stop.taken+' / 5'
   if(stop.choices)return stop.claimed==null?'二选一':rareName(stop.claimed,stop.level)
   if(stop.tow)return wagon.visible?'已挂接':'对准车钩'
   return '终点'
  }
  function detail(stop){
+  if(stop===fuelStop)return '右侧便利店 · 找撬棍开仓库 · 油泵可抽油'
   if(stop.goods)return stop.goods.map(k=>livingRoom.owns(k)?'✓'+types[k]:wanted(k)?'★'+types[k]:types[k]).join(' · ')
   if(stop.choices)return stop.choices.map(k=>mods[k][0]).join(' / ')
   if(stop.tow)return '从旁边开过，倒车对准，按 F 挂接'
@@ -150,6 +153,7 @@ const journey=(()=>{
   cache.visible=s.claimed==null&&Math.abs(cache.position.z)<31
   cache.children.at(-1).rotation.y=seconds*2
   cache.children.at(-1).position.y=1.138+.082*sin(seconds*3)
+  if(target===fuelStop&&fuelStop.stage===4)target=null
   if(target&&(target.tow&&wagon.visible||target.goods&&target.taken===5))target=null
  }
  function stationTarget(){
@@ -171,6 +175,10 @@ const journey=(()=>{
   $('turbo').disabled=cooldown>0
   setHudText('turbo',cooldown>0?'冷却 '+Math.ceil(cooldown)+'s':'涡轮冲刺 ⇧')
   missions.hud(!!target)
+  if(!expedition.active&&!job&&!docking&&!expedition.ready&&fuelStop.stage<4&&Math.abs(travel-fuelStop.s)<10){
+   setHudText('goal',fuelStop.stage===3?'靠右停在 33 米处吊装':'右侧加油站 · 下车搜刮')
+   return
+  }
   if(expedition.active||job||docking||expedition.ready||!target&&!near?.station&&burst<=0)return
   const stop=target||nearest(stations)
   const delta=stop.s-travel
@@ -183,7 +191,7 @@ const journey=(()=>{
   setHudText('goal',hint)
  }
  function snapshot(){
-  return {rng:seedNum,claimed:stations.map(s=>s.claimed),houses:houses.map(h=>[h.visited,h.taken]),
+  return {fuelStop:[fuelStop.stage,fuelStop.fuel],rng:seedNum,claimed:stations.map(s=>s.claimed),houses:houses.map(h=>[h.visited,h.taken]),
    target:stops.indexOf(target),cooldown,missions:missions.snapshot()}
  }
  function restore(s){
@@ -193,8 +201,10 @@ const journey=(()=>{
    ;[h.visited,h.taken]=s.houses[i]
    h.cottage?.restore()
   })
-  target=stops[s.target]||null
+  if(s.fuelStop)[fuelStop.stage,fuelStop.fuel]=s.fuelStop
+  // Older saves index the itinerary without the 30 m stop.
+  target=(s.fuelStop?stops:stops.filter(stop=>stop!==fuelStop))[s.target]||null
   missions.restore(s.missions)
  }
- return {snapshot,restore,wanted,houses,stations,nearest,find,roll,number,routeEnd,init,active,update,stationTarget,openStation,rareName,mods,hud,report,get missions(){return missions},get boost(){return burst>0}}
+ return {fuelStop,snapshot,restore,wanted,houses,stations,nearest,find,roll,number,routeEnd,init,active,update,stationTarget,openStation,rareName,mods,hud,report,get missions(){return missions},get boost(){return burst>0}}
 })()

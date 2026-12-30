@@ -19,7 +19,11 @@ rimLight.position.set(4,3,7);scene.add(rimLight)
 const skyData=new Float32Array(512*256*4)
 for(let j=0;j<256;j++)for(let i=0;i<512;i++){
  const h=j/256,glint=7*Math.exp(-((h-.66)**2+(i/512-.35)**2)*260)
- const c=h<.49?[.32,.21,.13]:h<.56?[1.4,1.16,.86]:[.39,.59,.88]
+ // Warm desert bounce, dark horizon, and long sky highlights on curved enamel.
+ const horizon=Math.exp(-(((h-.563)/.032)**2))
+ const streak=horizon*(.64+.36*cos(6*PI*i/512))
+ const c=h<.48?[.23,.139,.086]:h<.521?[.054,.066,.077]:
+  [.265+streak*2.35,.459+streak*2.27,.796+streak*2.08]
  skyData.set([...c.map(v=>v+glint),1],4*(j*512+i))
 }
 const env=new T.DataTexture(skyData,512,256,T.RGBAFormat,T.FloatType)
@@ -97,6 +101,11 @@ function cyl(p,x,y,z,r,h,col,axis){
  let o=mesh(p,tube,x,y,z,r,h,r,col)
  if(axis==='x')o.rotation.z=PI/2;if(axis==='z')o.rotation.x=PI/2;return o
 }
+// Separate the tread compound from the painted steel and polished hardware.
+for(const [color,roughness,metalness,intensity] of [
+ [rubber,.89,.015,.43],[0x34302e,.81,.025,.54],[chrome,.21,.86,1.38],
+ [brass,.32,.76,1.17],[0x465052,.44,.64,.88],[iron,.54,.46,.72]
+])Object.assign(mat(color),{roughness,metalness,envMapIntensity:intensity})
 const shadowCanvas=document.createElement('canvas')
 shadowCanvas.width=shadowCanvas.height=128
 const ctx=shadowCanvas.getContext('2d'),fade=ctx.createRadialGradient(64,64,0,64,64,64)
@@ -138,17 +147,18 @@ function smokedGlass(){
  g.transform(1,0,-.52,1,0,0);g.fillStyle='#fff8e329'
  for(let x of [84,212]){g.fillRect(x,0,26,256);g.fillRect(x+32,0,6,256)}
  const map=new T.CanvasTexture(a);map.colorSpace=T.SRGBColorSpace
- return new T.MeshStandardMaterial({map,roughness:.23,metalness:.13})
+ return new T.MeshStandardMaterial({map,roughness:.099,metalness:.39,envMapIntensity:1.12})
 }
 const glass=smokedGlass()
 const lens=new T.MeshBasicMaterial({color:new T.Color(3.7,2.19,.94)})
 function truckWheel(side,z){
  const w=group(rig,side*1.035,.53,z)
  cyl(w,0,0,0,.485,.415,rubber,'x')
- for(let i=0;i<22;i++){
+ const treadCount=document.body.id==='trip'?16:22
+ for(let i=0;i<treadCount;i++){
   for(let d of [-1,1]){
-   const a=(i+d*.16)*PI/11
-   const pad=box(w,d*.107,.486*cos(a),.486*sin(a),.235,.077,.093,0x34302e)
+   const a=(i+d*.16)*PI*2/treadCount
+   const pad=box(w,d*.107,.486*cos(a),.486*sin(a),.235,.077,treadCount===16 ? .143 : .093,0x34302e)
    pad.rotation.set(a,.32*d,0)
   }
  }
@@ -171,7 +181,7 @@ float grit(vec2 p){
 float layers(vec2 p){return grit(p)*.52+grit(p*3.7)*.29+grit(p*13.)*.19;}
 `
 function patina(color){
- const m=new T.MeshStandardMaterial({color,map:chip,bumpMap:chip,bumpScale:.006,metalness:.29,roughness:.4})
+ const m=new T.MeshPhysicalMaterial({color,map:chip,bumpMap:chip,bumpScale:.004,metalness:.22,roughness:.36,clearcoat:.48,clearcoatRoughness:.21})
  m.onBeforeCompile=s=>{
   s.vertexShader='varying vec3 localP;\n'+s.vertexShader.replace('#include <project_vertex>',`
    vec4 lp=vec4(transformed,1.);
@@ -182,18 +192,18 @@ function patina(color){
    #include <project_vertex>`)
   s.fragmentShader='varying vec3 localP;\n'+noiseGL+s.fragmentShader.replace('#include <map_fragment>',`
    vec2 p=localP.xz+localP.y*vec2(.7,1.1);
-   float coarse=layers(p*5.),fine=grit(p*160.);
+   float coarse=layers(p*5.),fine=mix(grit(p*160.),.5,.59*smoothstep(.65,2.1,length(fwidth(p))*160.));
    vec2 edge=min(vMapUv,1.-vMapUv);
    float rim=1.-smoothstep(.0,.09,min(edge.x,edge.y));
    float streak=grit(p*vec2(15.,92.));
    float wear=coarse*.59+fine*.16+rim*.32+streak*.063;
-   float oxide=smoothstep(.686,.765,wear);
+   float oxide=smoothstep(.705,.787,wear);
    float dust=clamp((1.55-max(localP.y,.84))*.19+layers(p*18.)*.23-.127,0.,.76);
-   diffuseColor.rgb*=.62+.59*coarse+.23*fine;
+   diffuseColor.rgb*=.53+.69*coarse+.23*fine;
    diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.23,.054,.013)*(.25+fine),oxide);
    diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.31,.333,.32),smoothstep(.81,.91,wear));
    diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.45,.27,.14),dust);`)
-  .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=clamp(.196+.54*oxide+.47*dust+.16*fine,.2,1.);')
+  .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=clamp(.145+.60*oxide+.55*dust+.19*fine,.16,1.);')
  }
  return m
 }
@@ -210,8 +220,8 @@ if(openCab){
  plate(0,1.42,.197,1.87,.48,.08,enamel)
  plate(0,1.42,-1.13,1.87,.48,.10,enamel)
 }else plate(0,1.02,0,1.84,.53,4.83,steel)
-plate(0,1.41,-1.78,1.64,.36,1.31,enamel)
-plate(0,1.668,-1.78,.37,.016,1.29,cream)
+if(!openCab)plate(0,1.41,-1.78,1.64,.36,1.31,enamel)
+if(!openCab)plate(0,1.668,-1.78,.37,.016,1.29,cream)
 if(!openCab)plate(0,1.4,-.49,1.88,.46,1.46,enamel)
 // Tapered windscreen and steel window pillars.
 const pane=cube.clone(),points=pane.attributes.position
@@ -221,12 +231,13 @@ for(let i=0;i<points.count;i++){
  if(points.getZ(i)<0)points.setZ(i,points.getZ(i)+t*.145)
 }
 pane.computeVertexNormals()
-if(openCab)plate(0,1.935,-1.126,1.82,.72,.05,glass).rotation.x=.31
-else mesh(body,pane,0,1.935,-.49,1.86,.68,1.49,glass)
+if(!openCab)mesh(body,pane,0,1.935,-.49,1.86,.68,1.49,glass)
+if(!openCab){
 plate(0,2.29,-.4,1.9,.145,1.47,enamel)
 plate(0,2.441,-.4,.37,.012,1.47,blue)
 plate(0,2.37,-1.153,1.62,.06,.16,iron)
 plate(0,1.94,-1.14,.052,.714,.055,iron).rotation.x=.31
+}
 plate(0,1.94,.26,1.88,.71,.07,enamel)
 plate(0,1.93,.303,1.4,.47,.035,iron)
 plate(0,1.93,.33,1.29,.39,.03,glass)
@@ -234,12 +245,13 @@ for(let x of [-.45,0,.45])plate(x,1.93,.36,.035,.43,.04,steel)
 plate(0,1.29,1.34,1.85,.06,2.12,iron)
 for(let i=0;i<9;i++)plate((i-4)*.198,1.33,1.34,.19,.057,2.04,[0x76513a,0x946447,0x845932][i%3])
 for(let d of [-1,1]){
- for(let z of [-1.68,.94,1.99]){
+ for(const z of (openCab?[-1.74,.7,2.06]:[-1.68,.94,1.99])){
   wheels.push(truckWheel(d,z))
+  if(openCab)continue
   plate(d*1.02,1.14,z,.55,.125,1.05,enamel)
   plate(d*1.29,1.115,z,.035,.08,.97,steel)
  }
- for(let z of [-2.29,-1.07])plate(d*1.02,1.01,z,.54,.14,.36,enamel).rotation.x=z<-2?.72:-.72
+ if(!openCab)for(let z of [-2.29,-1.07])plate(d*1.02,1.01,z,.54,.14,.36,enamel).rotation.x=z<-2?.72:-.72
  const pillar=plate(d*.89,1.925,-1.13,.093,.73,.097,enamel)
  pillar.rotation.set(.31,0,d*.13)
  for(let z of (openCab?[.2]:[-.26,.2]))plate(d*.89,1.94,z,.08,.71,.09,enamel).rotation.z=d*.13
@@ -276,7 +288,7 @@ body=chassis
  plate(d*.89,.83,2.53,.21,.13,.14,brass)
 }
 plate(0,1.22,-2.46,1.086,.69,.09,rubber)
-for(let i=-5;i<=5;i++)plate(i*.093,1.22,-2.52,.044,.59,.067,chrome)
+if(!openCab)for(let i=-5;i<=5;i++)plate(i*.093,1.22,-2.52,.044,.59,.067,chrome)
 plate(0,.77,2.48,2.13,.21,.18,iron)
 plate(0,1.45,2.36,1.8,.35,.12,enamel)
 plate(0,1.45,2.44,.49,.16,.04,cream)
@@ -295,6 +307,7 @@ for(let i=-6;i<=6;i++){
  cyl(body,i*.196,.44,-3.15,.032,.045,brass,'z')
  if(i%2===0)plate(i*.196,.75,-2.9,.055,.78,.16,rust).rotation.x=.21
 }
+if(openCab)for(const part of heavy.children)if(part.position.z < -2.4)part.position.y-=.145
 body=chassis
 // Riveted running boards, rear step, mirrors and lamps.
 for(let d of [-1,1]){
@@ -324,14 +337,16 @@ function pipe(points,r,c){
 }
 for(const d of [-1,1]){
  const x=d*1.303
+if(!openCab){
  pipe([[x,.74,-2.32],[x,1.16,-2.06],[x,1.21,-1.68],[x,1.16,-1.3],[x,.74,-1.04]],.041,steel)
  pipe([[x,.67,.32],[x,1.17,.6],[x,1.21,1.42],[x,1.17,2.29],[x,.67,2.56]],.042,steel)
+}
  pipe([[d*.92,.82,-1.04],[d*1.26,.74,-.94],[d*1.26,.74,.04],[d*.93,.83,.21]],.053,chrome)
 body=heavy
  for(let j=0;j<9;j++)cyl(body,d*.82,1.68+j*.06,.53,.119,.023,brass)
 body=chassis
  for(let j=0;j<5;j++)plate(d*.93,1.26+j*.05,-1.91,.03,.022,.42,iron)
- for(let z of [-1.68,.94,1.99]){
+ if(!openCab)for(let z of [-1.68,.94,1.99]){
   const pad=add(rig,new T.Mesh(new T.PlaneGeometry(.97,1.13),contactMat),d*1.02,.024,z)
   pad.rotation.x=-PI/2
  }
@@ -370,13 +385,13 @@ function rolledPanel(parent,x,y,z,w,h,l,r,finish){
  shell.translate(x,y,z-l/2)
  mesh(parent,shell,0,0,0,1,1,1,finish)
 }
-rolledPanel(chassis,0,1.26,-1.786,1.71,.38,1.31,.21,enamel)
-rolledPanel(chassis,0,2.256,-.412,1.98,.163,1.52,.105,ivory)
+if(!openCab)rolledPanel(chassis,0,1.26,-1.786,1.71,.38,1.31,.21,enamel)
+if(!openCab)rolledPanel(chassis,0,2.256,-.412,1.98,.163,1.52,.105,ivory)
 for(const d of [-1,1]){
  for(let i=0;i<3;i++)plate(d*(.34+i*.19),2.438,-.36,.076,.026,1.087,ivory)
  for(const z of [-.92,.223])plate(d*.877,2.423,z,.117,.034,.075,steel)
 }
-plate(0,2.247,-1.207,1.99,.055,.267,petrol).rotation.x=-.15
+if(!openCab)plate(0,2.247,-1.207,1.99,.055,.267,petrol).rotation.x=-.15
 for(let i=-2;i<=2;i++){
  const x=i*.34
  plate(x,2.438,-1.098,.164,.082,.21,iron)
@@ -388,11 +403,13 @@ for(const d of [-1,1]){
  plate(d*.532,1.679,-1.244,.31,.024,.035,iron).rotation.z=-d*.32
  plate(d*.84,1.412,-2.21,.067,.21,.087,steel)
  plate(d*.884,1.437,-2.21,.026,.083,.105,chrome)
+if(!openCab){
  for(let z of [-1.68,1.45]){
   const length=z<0?1.09:2.17
   plate(d*1.026,1.215,z,.58,.058,length,petrol)
   plate(d*1.312,1.19,z,.038,.09,length,ivory)
  }
+}
  for(let j=0;j<3;j++)plate(d*1.029,1.406,1.91+j*.127,.026,.283,.062,ivory).rotation.x=.37
  cyl(body,d*.74,1.29,-2.597,.163,.061,iron,'z')
  cyl(body,d*.74,1.29,-2.639,.132,.036,lens,'z')
@@ -405,12 +422,57 @@ for(const d of [-1,1]){
  const loop=mesh(body,new T.TorusGeometry(.089,.024,8,24),d*.72,.658,-2.741,1,1,1,0xf97324)
  loop.rotation.x=.45
 }
-plate(0,1.027,-2.724,.99,.054,.061,steel)
+if(!openCab)plate(0,1.027,-2.724,.99,.054,.061,steel)
 plate(0,1.266,-2.574,.267,.125,.035,petrol)
 plate(0,1.266,-2.598,.069,.069,.018,cream).rotation.z=.785
 const label=document.createElement('canvas');label.width=384;label.height=112
 const pen=label.getContext('2d');pen.fillStyle='#2a241e';pen.fillRect(0,0,384,112)
 pen.fillStyle='#f4cf88';pen.font='900 84px monospace';pen.fillText('AZ • 07',14,86)
+// Sweep a rolled panel over a grid. Consistent UVs keep wear along the seams.
+function panelSurface(parent,material,cols,rows,point){
+ const xyz=[],uv=[],indices=[]
+ for(let j=0;j<=rows;j++)for(let i=0;i<=cols;i++){
+  const u=i/cols,v=j/rows
+  xyz.push(...point(u,v));uv.push(u,v)
+  const a=j*(cols+1)+i,b=a+cols+1
+  if(i<cols&&j<rows)indices.push(a,a+1,b,b,a+1,b+1)
+ }
+ const geo=new T.BufferGeometry()
+ geo.setAttribute('position',new T.Float32BufferAttribute(xyz,3))
+ geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
+ geo.setIndex(indices);geo.computeVertexNormals()
+ return mesh(parent,geo,0,0,0,1,1,1,material)
+}
+if(openCab){
+ // A recessed grille and a rolled chrome rim under the bonnet.
+ plate(0,1.281,-2.561,1.093,.545,.053,iron)
+ for(let i=-4;i<=4;i++)plate(i*.107,1.286,-2.61+.048*(i/4)**2,.049,.484-.005*i*i,.06,brass)
+ for(const d of [-1,1]){
+  pipe([[0,1.57,-2.609],[d*.415,1.532,-2.57],[d*.548,1.417,-2.561],[d*.496,1.063,-2.571],[d*.362,1.018,-2.586],[0,1.008,-2.603]],.044,ivory)
+ }
+ // Domed cab, raked wraparound windshield and crowned bonnet.
+ panelSurface(chassis,ivory,28,18,(u,v)=>{
+  const a=u*PI,b=v*PI
+  return [1.041*Math.cos(a),2.211+.258*Math.pow(sin(a)*sin(b),.51),-.411-.847*cos(b)]
+ })
+ panelSurface(chassis,glass,26,8,(u,v)=>{
+  const t=1-2*u
+  return [t*(.928-.067*v),1.608+.66*v,-1.365+.246*v+.137*t*t]
+ })
+ for(const y of [0,1]){
+  const path=[]
+  for(let i=-8;i<=8;i++){
+   const t=i/8
+   path.push([t*(.928-.067*y),1.608+.66*y,-1.365+.246*y+.137*t*t])
+  }
+  pipe(path,y ? .062 : .036,ivory)
+ }
+ for(const d of [-1,1])pipe([[d*.939,1.591,-1.23],[d*.918,1.96,-1.103],[d*.858,2.227,-.987],[d*.79,2.29,-.968]],.069,ivory)
+ panelSurface(chassis,petrol,24,18,(u,v)=>{
+  const t=1-2*u
+  return [.89*t,1.33+.414*Math.pow(sin(PI*u),.45)*Math.pow(sin(PI*v*.61),.36),-2.61+1.41*v+.11*t*t]
+ })
+}
 const idTex=new T.CanvasTexture(label);idTex.colorSpace=T.SRGBColorSpace
 add(body,new T.Mesh(new T.PlaneGeometry(.53,.168),new T.MeshStandardMaterial({map:idTex})),0,1.45,2.464)
 ;[heavy,rack,cargo,chassis].forEach(batchParts)
@@ -438,7 +500,7 @@ asphalt.onBeforeCompile=s=>{
  s.uniforms.travel=offset
  s.fragmentShader='uniform float travel;\n'+noiseGL+s.fragmentShader.replace('#include <map_fragment>',`
  vec2 p=(vMapUv-.5)*vec2(120.,120.);p.y+=travel;
- float x=abs(p.x),grain=grit(p*83.),mottle=layers(p*.85),dirt=layers(p*9.);
+ float x=abs(p.x),grain=mix(grit(p*83.),.5,.76*smoothstep(.35,1.65,length(fwidth(p))*83.)),mottle=layers(p*.85),dirt=layers(p*9.);
  float dust=smoothstep(4.32,5.12,x+1.1*(dirt-.5)+.9*(mottle-.5));
  float paintMask=smoothstep(.31,.55,dirt*.55+grain*.45);
  float stripe=(1.-smoothstep(.066,.079,x))*step(2.3,mod(p.y,4.));
@@ -473,7 +535,7 @@ function scatter(geo,count,fn){
  const o=new T.Object3D()
  for(let i=0;i<count;i++){
   const col=fn(o,i)
-  if(openCab&&o.position.x>5.18&&o.position.x<14.72&&o.position.z>-3&&o.position.z<5.92)o.position.y=-1
+  if(openCab&&o.position.x>5.18&&o.position.x<14.72&&(o.position.z>-3&&o.position.z<5.92||Math.abs(o.position.z+30)<7.3))o.position.y=-1
   o.updateMatrix();m.setMatrixAt(i,o.matrix);m.setColorAt(i,new T.Color(col).multiplyScalar(.54+rand()*.71))
  }
  m.castShadow=m.receiveShadow=true
@@ -492,6 +554,7 @@ scatter(new T.ConeGeometry(.019,1,4),12000,(o,i)=>{
 })
 for(let i=-4;i<2;i++)for(let d of [-1,1]){
  const z=i*10+d*2.5,x=d*4.96
+ if(openCab&&d>0&&Math.abs(z+30)<7.6)continue
  box(verge,x,.46,z,.115,1,.12,0xd7c8a9)
  box(verge,x,.83,z,.126,.18,.13,iron)
  box(verge,x,.83,z,.085,.104,.145,0xff7226)
@@ -507,6 +570,7 @@ for(let i=-4;i<2;i++)for(let d of [-1,1]){
 }
 // Interrupted galvanized crash barriers, with paired reflectors on the posts.
 for(const d of [-1,1])for(const center of (openCab?[-29,-11,9]:[-31,-10,7])){
+ if(openCab&&d>0&&center===-29)continue
  const x=d*6.46
  for(let i=-3;i<=3;i++){
   const z=center+1.85*i
@@ -534,6 +598,17 @@ const dustCloud=Array.from({length:42},(_,i)=>{
  sprite.visible=false
  return sprite
 })
+const qualityButton=$('roadQuality')
+const qualityNames=['均衡','精细','流畅']
+let quality=0
+if(qualityButton){
+ try{quality=qualityNames.indexOf(localStorage.getItem('saltroad.quality'));if(quality<0)quality=0}catch{}
+ qualityButton.onclick=()=>{
+  quality=(quality+1)%qualityNames.length
+  try{localStorage.setItem('saltroad.quality',qualityNames[quality])}catch{}
+  resize()
+ }
+}
 const rt=new T.WebGLRenderTarget(1,1,{type:T.HalfFloatType,depthTexture:new T.DepthTexture(1,1),samples:2})
 const post=new T.Scene(),flat=new T.OrthographicCamera(-1,1,1,-1,0,1)
 const uniforms={projectionScale:{value:new T.Vector2()},roadUp:{value:new T.Vector3()},colorTex:{value:rt.texture},depthTex:{value:rt.depthTexture},px:{value:new T.Vector2()},focus:{value:10}}
@@ -541,7 +616,7 @@ const uniforms={projectionScale:{value:new T.Vector2()},roadUp:{value:new T.Vect
  // focus blur or puddle reflections, even on drivers that round sampled depth.
 const phonePost=matchMedia('(any-pointer:coarse), (max-width:780px), (max-height:540px)')
 post.add(new T.Mesh(new T.PlaneGeometry(2,2),new T.ShaderMaterial({uniforms,
- defines:{PHONE_POST:Number(phonePost.matches)},
+ defines:{PHONE_POST:Number(phonePost.matches),ECONOMY:0},
  vertexShader:'varying vec2 uv0;void main(){uv0=uv;gl_Position=vec4(position.xy,0.,1.);}',
  fragmentShader:`
  varying vec2 uv0;
@@ -574,19 +649,37 @@ post.add(new T.Mesh(new T.PlaneGeometry(2,2),new T.ShaderMaterial({uniforms,
   }
   return base;
  }
+ // Directional edge filtering in linear light. Reject averages outside local contrast.
+ float luma(vec3 c){return sqrt(dot(c,vec3(.299,.587,.114)));}
+ vec3 filterEdge(vec3 center){
+  vec2 t=px*.75;
+  vec4 l=vec4(luma(texture2D(colorTex,uv0-t).rgb),
+              luma(texture2D(colorTex,uv0+vec2(t.x,-t.y)).rgb),
+              luma(texture2D(colorTex,uv0+vec2(-t.x,t.y)).rgb),
+              luma(texture2D(colorTex,uv0+t).rgb));
+  float lo=min(min(l.x,l.y),min(l.z,l.w)),hi=max(max(l.x,l.y),max(l.z,l.w));
+  vec2 dir=vec2(l.z+l.w-l.x-l.y,l.x+l.z-l.y-l.w);
+  dir=clamp(dir/(min(abs(dir.x),abs(dir.y))+.055),-3.,3.)*px;
+  vec3 a=.5*(texture2D(colorTex,uv0-dir*.167).rgb+texture2D(colorTex,uv0+dir*.167).rgb);
+  vec3 b=.5*a+.25*(texture2D(colorTex,uv0-dir*.5).rgb+texture2D(colorTex,uv0+dir*.5).rgb);
+  float lum=luma(b);
+  return mix(center,lum<lo||lum>hi?a:b,smoothstep(.046,.19,hi-lo)*.84);
+ }
  void main(){
-  #if PHONE_POST
-  // Fixed subpixel taps soften road grain without using scene depth.
-  vec2 d=px*.4;
-  vec3 col=.25*(texture2D(colorTex,uv0+d).rgb+texture2D(colorTex,uv0-d).rgb+
-                 texture2D(colorTex,uv0+vec2(d.x,-d.y)).rgb+texture2D(colorTex,uv0+vec2(-d.x,d.y)).rgb);
+  #if ECONOMY
+  vec3 col=texture2D(colorTex,uv0).rgb;
+  #elif PHONE_POST
+  vec2 d=px*.245;
+  vec3 base=.25*(texture2D(colorTex,uv0+d).rgb+texture2D(colorTex,uv0-d).rgb+
+                  texture2D(colorTex,uv0+vec2(d.x,-d.y)).rgb+texture2D(colorTex,uv0+vec2(-d.x,d.y)).rgb);
+  vec3 col=filterEdge(base);
   vec3 glow=vec3(0.);
   for(int i=0;i<8;i++){
    float a=float(i)*2.4;
    vec2 v=vec2(cos(a),sin(a))*sqrt((float(i)+.5)/8.)*px;
-   glow+=clamp(texture2D(colorTex,uv0+v*13.).rgb-1.04,0.,1.9);
+   glow+=clamp(texture2D(colorTex,uv0+v*9.).rgb-1.22,0.,2.4);
   }
-  col+=glow*.044;
+  col+=glow*.046;
   #else
   float z=dist(uv0),blur=clamp((abs(z-focus)-max(2.1,focus*.16))*1.13,0.,7.);
   vec3 col=texture2D(colorTex,uv0).rgb;
@@ -604,11 +697,13 @@ post.add(new T.Mesh(new T.PlaneGeometry(2,2),new T.ShaderMaterial({uniforms,
    occ+=smoothstep(.09,.29,dz)*(1.-smoothstep(.32,1.3,dz));
    col+=texture2D(colorTex,uv0+v*(blur+.54)).rgb;
   }
-  col=col/17.*(1.-occ*.059);
+  col=col/17.*(1.-min(.53,occ*.077));
   col=puddle(col,1.-texture2D(colorTex,uv0).a,z);
   col+=glow*.022;
   #endif
-  col=mix(col*vec3(1.025,1.,.963),vec3(.021,.049,.079),.029);
+  float shade=1.-smoothstep(.016,.34,dot(col,vec3(.21,.72,.07)));
+  col*=mix(vec3(1.053,1.,.936),vec3(.817,.873,.937),shade);
+  col+=vec3(.0006,.0017,.0028);
   col*=.83-.61*dot(uv0-.5,uv0-.5);
   col=col*(2.51*col+.03)/(col*(2.43*col+.59)+.14);
   gl_FragColor=vec4(col,1.);
@@ -618,12 +713,15 @@ post.add(new T.Mesh(new T.PlaneGeometry(2,2),new T.ShaderMaterial({uniforms,
 let yaw=2.35,pitch=.46,zoom=1,drag=null,run=false,night=false,travel=0,last=performance.now(),dirty=true
 function resize(){
  const material=post.children[0].material
- if(material.defines.PHONE_POST!==Number(phonePost.matches)){
-  material.defines.PHONE_POST=Number(phonePost.matches)
+ if(qualityButton)qualityButton.textContent='画质 · '+qualityNames[quality]
+ const simple=Number(quality===2),mobile=Number(phonePost.matches)
+ if(material.defines.PHONE_POST!==mobile||material.defines.ECONOMY!==simple){
+  Object.assign(material.defines,{PHONE_POST:mobile,ECONOMY:simple})
   material.needsUpdate=true
  }
  const w=innerWidth,h=innerHeight
- renderer.setPixelRatio(Math.min(devicePixelRatio,1.75,Math.sqrt(2900000/(w*h))))
+ const [density,budget]=quality===2?[1.1,1050000]:quality===1?[2.25,3800000]:[1.75,2900000]
+ renderer.setPixelRatio(Math.min(quality===1?Math.max(devicePixelRatio,1.5):devicePixelRatio,density,Math.sqrt(budget/(w*h))))
  renderer.setSize(w,h);cam.aspect=w/h;cam.updateProjectionMatrix()
  rt.setSize(cv.width,cv.height);uniforms.px.value.set(1/cv.width,1/cv.height);dirty=true
 }
@@ -657,7 +755,7 @@ function draw(t){
   travel+=dt*(view.speed??10);offset.value=travel
   verge.position.z=(travel+20)%60-20
   nextStrip.position.z=verge.position.z+(verge.position.z>10?-60:60)
-  wheels.forEach(w=>w.rotation.x-=dt*(view.wheelSpeed??view.speed??10)*1.91)
+  wheels.forEach(w=>w.rotation.x-=dt*(view.wheelSpeed??view.speed??10)*1.91/w.scale.y)
   if(!view.suspension)body.position.y=.013*sin(t*.026)
  }
  dustCloud.forEach((sprite,i)=>{
