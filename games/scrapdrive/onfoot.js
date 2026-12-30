@@ -240,6 +240,7 @@ const expedition=(()=>{
   if(n.kind==='engine'&&range()>7.8)return say('吊机够不到，先把卡车开近些')
   const [x,z]=n.kind==='deposit'?[0,1.44]:spot(n)
   const dest=['deposit','unload','furniture','unlock'].includes(n.kind)?actor.clone():approach(n)
+  if(journey)tripSave.write()
   const fast=avatar.look.code[6]===(n.kind==='door'?'2':'1')
   task={node:n,t:0,from:actor.clone(),dest,approach:actor.distanceTo(dest)/2.25,heading:Math.atan2((n.kind==='unload'?0:x)-dest.x,z-dest.z),
    duration:({furniture:1.17,unlock:1.09,unload:1.08,hood:1.08,trunk:1.34,deposit:1.18,fuel:1.52})[n.kind]||(fast?1.76:2.12)}
@@ -286,6 +287,7 @@ const expedition=(()=>{
  function hoistEngine(){
   if(!donor.ready||outside||job||range()>7.8||modal())return false
   if(bag.length>=cap()){openShop('请腾出一个货位');return true}
+  if(journey)tripSave.write()
   const engine=donor.engine
   donor.ready=false;scene.attach(engine)
   const load={k:2,donor,p:engine,x:donor.car.position.x+pos,s:travel-engine.position.z}
@@ -584,6 +586,29 @@ const expedition=(()=>{
   if(!modal()&&!livingRoom.open&&!$('pick').hidden)interact()
  },{passive:false})
  $('pick').onclick=interact
- return {startWreck:{s:1.75,donor:startCar},stopInput,createDonor,tick,display,enterExit,interact,actor,get canArrange(){return availableRoom()},get houseBlend(){return smooth((actor.x+pos-1.8)/5)*(1-smooth((Math.abs(cottage.offset)-11)/9))},get active(){return outside},get blend(){return blend},get boost(){return boost},get ready(){return donor.ready&&range()<=7.8}}
+ function donors(){return [startCar,...obstacles.map(w=>w.donor)]}
+ function snapshot(){
+  return {boost,cars:donors().map(d=>({ready:d.ready,found:d.found,hood:d.nodes[0].kind==='engine',
+   parts:d.nodes.map(n=>n.done)}))}
+ }
+ function restore(s){
+  boost=s.boost
+  donors().forEach((d,i)=>{
+   const c=s.cars[i]
+   d.ready=c.ready;d.found=c.found
+   if(c.hood){
+    d.hood.rotation.x=-1.18
+    d.nodes[0].kind='engine';d.nodes[0].label='松开引擎螺栓'
+   }
+   d.nodes.forEach((n,j)=>{
+    if(!c.parts[j])return
+    n.done=true
+    if(n.kind==='engine'){if(!d.ready)d.engine.removeFromParent()}
+    else if(n.kind==='trunk'){d.trunk.rotation.x=1.2;d.loot.visible=false}
+    else n.obj.removeFromParent()
+   })
+  })
+ }
+ return {snapshot,restore,get stable(){return !held&&!task},startWreck:{s:1.75,donor:startCar},stopInput,createDonor,tick,display,enterExit,interact,actor,get canArrange(){return availableRoom()},get houseBlend(){return smooth((actor.x+pos-1.8)/5)*(1-smooth((Math.abs(cottage.offset)-11)/9))},get active(){return outside},get blend(){return blend},get boost(){return boost},get ready(){return donor.ready&&range()<=7.8}}
 })()
 addEventListener('hashchange',e=>{if([e.oldURL,e.newURL].some(url=>new URL(url).hash==='#preview'))location.reload()})

@@ -1,0 +1,113 @@
+'use strict'
+// One checkpoint per browser, independent of the asset version in the URL.
+const tripSave=(()=>{
+ const key='salt-road.journey.v1'
+ let raw=null,data=null,enabled=false,blocked='',last='',interval
+ const resume=$('resumeTrip')
+ function warn(text){
+  blocked=text;enabled=false
+  $('saveState').textContent=text
+  $('saveWarning').hidden=false;$('saveWarning').textContent=text
+ }
+ function read(){
+  try{
+   raw=localStorage.getItem(key)
+   if(!raw)return
+   data=JSON.parse(raw)
+   if(data?.version!==1||!data.seed||!Number.isFinite(data.travel)||!Array.isArray(data.wrecks))throw Error()
+   return data.seed
+  }catch{
+   data=null
+   warn(raw?'无法读取旧存档，已保留原文件':'浏览器不允许本地存档')
+  }
+ }
+ function snapshot(){
+  return {version:1,seed:journey.number,travel,pos,heading:rig.rotation.y,tow:towPivot.rotation.y,
+   metal,shelves,levels,count,selected,autoCollect,next,barrier,
+   bag:bag.map(({k,l,door})=>({k,l,door})),
+   drops:roadside.map(({k,x,s,passed})=>({k,x,s,passed})),
+   wrecks:obstacles.map(({x,s,hit})=>({x,s,hit})),
+   foot:expedition.snapshot(),room:livingRoom.snapshot(),route:journey.snapshot()}
+ }
+ function write(){
+  if(!enabled||blocked||job||!expedition.stable)return false
+  try{
+   const state=snapshot()
+   const untouched=!travel&&!count&&!metal&&autoCollect&&!state.route.missions.manual&&state.route.target<0
+   if(!raw&&untouched&&!state.route.houses.some(([visited])=>visited)&&!state.foot.cars.some(c=>c.found))return false
+   const json=JSON.stringify(state)
+   if(localStorage.getItem(key)!==raw){
+    warn('另一页面已更新存档，请刷新后继续');return false
+   }
+   if(json!==last){
+    const record=JSON.stringify({...state,time:Date.now()})
+    localStorage.setItem(key,record)
+    raw=record;last=json
+   }
+   $('saveState').textContent='已保存到本机 · '+Math.floor(travel)+' m'
+   return true
+  }catch{warn('存档失败，请检查浏览器存储空间');return false}
+ }
+ function restore(s){
+  travel=s.travel;pos=s.pos;offset.value=travel
+  verge.position.z=(travel+20)%60-20
+  nextStrip.position.z=verge.position.z+(verge.position.z>10?-60:60)
+  rig.rotation.y=s.heading;towPivot.rotation.y=s.tow
+  metal=s.metal;shelves=s.shelves;count=s.count;autoCollect=s.autoCollect
+  next=s.next;barrier=s.barrier;levels.splice(0,levels.length,...s.levels);refresh()
+  for(const item of s.bag){
+   const o={...item,p:model(item.k),b:null}
+   bag.push(o);stow(o)
+  }
+  selected=s.selected
+  for(const d of s.drops){
+   spawn(d.k,d.x,d.s)
+   roadside.at(-1).passed=d.passed
+  }
+  for(const w of s.wrecks){wreck(w.x,w.s);obstacles.at(-1).hit=w.hit}
+  livingRoom.restore(s.room)
+  expedition.restore(s.foot)
+  journey.restore(s.route)
+  // Populate and position the restored world before the first paused frame.
+  journey.update(0);updateWorld(0);expedition.tick(0)
+  for(const obj of [ground,verge,nextStrip])obj.position.x=-pos
+  hud();expedition.display(0);journey.hud()
+ }
+ function start(){
+  if(blocked)return
+  enabled=true
+  interval=setInterval(write,1500)
+  addEventListener('pagehide',write)
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)write()})
+ }
+ function restart(seed){
+  if(!blocked){
+   try{
+    if(localStorage.getItem(key)!==raw){warn('另一页面已更新存档，请刷新后继续');return}
+    enabled=false;clearInterval(interval);localStorage.removeItem(key)
+   }catch{warn('无法清除本机存档');return}
+  }
+  const url=new URL(location.href)
+  url.searchParams.set('journey',seed)
+  location.replace(url)
+ }
+ function init(){
+  const fresh=()=>{
+   if(confirm('重新出发会替换这局的本机存档，确定吗？'))restart(Math.floor(Math.random()*999999)+1)
+  }
+  $('freshTrip').onclick=$('resetTrip').onclick=fresh
+  if(!data){start();return}
+  try{
+   restore(data)
+   $('resumeInfo').textContent='路线 '+data.seed+' · '+Math.floor(travel)+' / '+finish+' m'
+   const done=data.route.missions.jobs.filter(([completed])=>completed).length
+   $('resumeStats').textContent='任务 '+done+' / '+data.route.missions.jobs.length+'　·　车斗 '+bag.length+' / '+cap()+' 格　·　材料 '+metal
+   $('resumeHome').textContent=(wagon.visible?'拖车已挂接':'拖车未挂接')+'　·　家具 '+data.room.owned.length+' 件，已摆放 '+data.room.layout.length+' 件'
+   $('resumeTime').textContent='上次保存 '+new Date(data.time).toLocaleString('zh-CN')
+   $('continueTrip').onclick=()=>{resume.close();start();say('已恢复旅程 · 车辆已停稳')}
+   resume.oncancel=e=>{e.preventDefault();$('continueTrip').click()}
+   resume.showModal()
+  }catch(error){console.error(error);warn('存档恢复失败，已停用写入以保护旧进度')}
+ }
+ return {read,init,write,restart,get open(){return resume.open}}
+})()

@@ -425,6 +425,7 @@ function pickup(automatic=false){
  if(job||modal()||!near)return
  if(near.station)return journey.openStation(near.station)
  if(near.k===5&&!alignment(near).ready)return
+ if(journey&&!near.level&&!near.donor)tripSave.write()
  if(!automatic)releaseDrive()
  v=side=0
  if(near.k===5){
@@ -841,7 +842,7 @@ function updateWorld(dt){
  }
  if(near?.k===5 ? !docking?.ready : best>power())near=null
  if(!expedition.ready&&near&&!near.station&&autoCollect&&levels[0]&&near.k!==5&&(near.k>=6||bag.length<cap())&&!job&&run&&best<power()-.15)pickup(true)
- if(travel>=finish&&!job){
+ if(dt>0&&travel>=finish&&!job){
   keys.clear();v=side=0;run=false
   $('result').textContent='走了 '+finish+' 米，捡到 '+count+' 件废品，装上 '+levels.filter(Boolean).length+' 种配件。'
   if(journey)$('result').textContent=journey.report()

@@ -328,3 +328,12 @@ body#trip>canvas{position:fixed;inset:0;width:100%!important;height:100%!importa
 #parts .upgradeable::after{content:'↑';position:absolute;top:3px;right:3px;background:var(--mint);color:var(--ink);border-radius:50%;width:17px;line-height:17px;font-weight:900}
 #actions:has(#upgradeMounted:not([hidden])):has(#merge:not([hidden])){display:grid;grid-template-columns:1fr 1fr}
 #actions:has(#upgradeMounted:not([hidden])):has(#merge:not([hidden])) #breakup{grid-column:1/-1}
+#resumeTrip{padding:22px;line-height:1.6}
+#resumeTrip h2{margin:8px 0;color:var(--gold)}
+#resumeTrip strong,.saveRow{color:var(--mint)}
+#resumeTrip p{font-size:14px;line-height:1.7}
+#resumeTrip button{min-height:46px}
+#freshTrip{margin-left:8px}
+.saveRow{margin-top:9px;font-size:12px}
+#saveWarning{position:fixed;bottom:25%;left:50%;transform:translateX(-50%);color:var(--gold);pointer-events:none}
+#atlas #stops{max-height:min(60dvh,calc(100dvh - 215px))}

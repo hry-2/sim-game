@@ -4,7 +4,7 @@
 const journey=(()=>{
  const params=new URLSearchParams(location.search)
  if(!params.has('journey'))return null
- let seedNum=Number(params.get('journey'))>>>0
+ let seedNum=tripSave.read()||(Number(params.get('journey'))>>>0)
  if(!seedNum)seedNum=Math.floor(Math.random()*999999)+1
  const number=seedNum
  const roll=()=>((seedNum=(Math.imul(seedNum,1664525)+1013904223)>>>0)/4294967296)
@@ -50,7 +50,7 @@ const journey=(()=>{
  const find=k=>houses.find(h=>h.goods.includes(k))
  const routeDialog=$('atlas'),choice=$('partChoice')
  let missions
- const active=()=>routeDialog.open||choice.open||missions?.open
+ const active=()=>tripSave.open||routeDialog.open||choice.open||missions?.open
  const rareName=(k,l)=>l>=2&&mods[k]?mods[k][0]:types[k]
  let picked=null,target=null,burst=0,cooldown=0,seconds=0
  function pause(){
@@ -81,12 +81,12 @@ const journey=(()=>{
    btn.onclick=()=>{target=stop===target?null:stop;routeDialog.close()}
    list.append(btn)
   }
-  routeDialog.showModal()
+  tripSave.write();routeDialog.showModal()
  }
  function openStation(s){
   if(job||modal()||s.claimed!=null)return
   if(bag.length>=cap())return openShop('给稀有零件腾出一个货位，再按 F 挑选')
-  pause();picked=s
+  pause();tripSave.write();picked=s
   setHudText('choiceTitle',s.name+' · '+s.level+' 级零件')
   const list=$('offers');list.replaceChildren()
   for(const k of s.choices){
@@ -122,11 +122,7 @@ const journey=(()=>{
   $('mapClose').onclick=()=>routeDialog.close()
   $('choiceClose').onclick=()=>choice.close()
   $('more').textContent='再跑同一条路线'
-  function restart(seed){
-   const url=new URL(location.href)
-   url.searchParams.set('journey',seed)
-   location.assign(url)
-  }
+  const restart=tripSave.restart
   $('returnRoad').hidden=false
   $('returnRoad').onclick=()=>{
    target=null;travel=routeEnd-4;offset.value=travel;$('end').close()
@@ -186,5 +182,19 @@ const journey=(()=>{
   if(burst>0)hint='涡轮冲刺 · '+burst.toFixed(1)+' s'
   setHudText('goal',hint)
  }
- return {wanted,houses,stations,nearest,find,roll,number,routeEnd,init,active,update,stationTarget,openStation,rareName,mods,hud,report,get missions(){return missions},get boost(){return burst>0}}
+ function snapshot(){
+  return {rng:seedNum,claimed:stations.map(s=>s.claimed),houses:houses.map(h=>[h.visited,h.taken]),
+   target:stops.indexOf(target),cooldown,missions:missions.snapshot()}
+ }
+ function restore(s){
+  seedNum=s.rng;cooldown=s.cooldown
+  stations.forEach((station,i)=>station.claimed=s.claimed[i])
+  houses.forEach((h,i)=>{
+   ;[h.visited,h.taken]=s.houses[i]
+   h.cottage?.restore()
+  })
+  target=stops[s.target]||null
+  missions.restore(s.missions)
+ }
+ return {snapshot,restore,wanted,houses,stations,nearest,find,roll,number,routeEnd,init,active,update,stationTarget,openStation,rareName,mods,hud,report,get missions(){return missions},get boost(){return burst>0}}
 })()

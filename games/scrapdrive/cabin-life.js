@@ -214,7 +214,7 @@ function cabinLife(room,placed,slots,cat,isDemo){
   cat.position.set(T.MathUtils.lerp(bed.x,a.q.x+x*cos(a.q.a)+z*sin(a.q.a),u),.059+sin(PI*u)*.52+u*(a.k===9?.196:a.k===24?.178:-.043),T.MathUtils.lerp(bed.z,a.q.z-x*sin(a.q.a)+z*cos(a.q.a),u))
   cat.rotation.y=a.q.a+.06*sin(t)
  }
- return {use,cycle,animate,finish,update,updateTargets,catAt,refill,road,hints,state,
+ return {suppliesState:journey,use,cycle,animate,finish,update,updateTargets,catAt,refill,road,hints,state,
   gainDistance(d){journey.energy=Math.max(0,journey.energy-d*.24)},
   supplies(food=1){journey.food+=food;journey.fuel++},
   get target(){return targets[index]},get rested(){return journey.energy>=70},get active(){return !!act}}

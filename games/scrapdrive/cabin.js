@@ -504,7 +504,18 @@ const livingRoom=(()=>{
  }
  if(location.search==='?cabin'||location.search==='?walk')toggle(true)
  if(location.search==='?walk')mode(true)
- return {tick,collect,owns:k=>owned.has(k),placed:k=>layout.has(k),has,get open(){return opened}}
+ function snapshot(){
+  return {owned:[...owned],layout:[...layout].map(([k,{x,z,a}])=>[k,x,z,a]),harvest,furthest,life:life.suppliesState}
+ }
+ function restore(s){
+  for(const k of s.owned)owned.add(k)
+  for(const [k,x,z,a] of s.layout)if(owned.has(k))layout.set(k,footprint(k,x,z,a))
+  harvest=s.harvest;furthest=s.furthest;attached=wagon.visible
+  Object.assign(life.suppliesState,s.life)
+  if(owned.size)$('houseBtn').innerHTML='生活车厢 · '+owned.size+' <kbd>H</kbd>'
+  rebuild()
+ }
+ return {snapshot,restore,tick,collect,owns:k=>owned.has(k),placed:k=>layout.has(k),has,get open(){return opened}}
 })()
 
-journey?.init()
+if(journey){journey.init();tripSave.init()}

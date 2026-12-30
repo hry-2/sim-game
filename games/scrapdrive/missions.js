@@ -134,5 +134,16 @@ function createMissions(route,pause,clearRoute){
   const title=completed()===jobs.length&&home?'五星移动之家！':home?'橘猫和你在盐湖安家了！':wagon.visible?'带着拖车抵达盐湖。':'独自抵达盐湖。'
   return title+' 任务 '+completed()+' / '+jobs.length+'，拆过 '+salvaged.size+' 辆废车。'
  }
- return {effects,hud,report,toggle,record:car=>salvaged.add(car),get open(){return board.open}}
+ function snapshot(){
+  sync()
+  return {jobs:jobs.map(j=>[!!j.done,j.claim]),tracked:jobs.indexOf(tracked),manual,effects,
+   salvaged:route.wrecks().filter(w=>salvaged.has(w.donor)).map(w=>w.s)}
+ }
+ function restore(s){
+  jobs.forEach((j,i)=>{[j.done,j.claim]=s.jobs[i]})
+  tracked=jobs[s.tracked];manual=s.manual
+  Object.assign(effects,s.effects)
+  for(const w of route.wrecks())if(s.salvaged.includes(w.s))salvaged.add(w.donor)
+ }
+ return {snapshot,restore,effects,hud,report,toggle,record:car=>salvaged.add(car),get open(){return board.open}}
 }

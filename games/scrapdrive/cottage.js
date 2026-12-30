@@ -130,6 +130,15 @@ function buildCottage(site=null){
    n.gem.rotation.y=clock*2
   }
  }
- return {site,get offset(){return travel-(site?.s??0)},root,blocked,choose,spot,tick,front,get open(){return unlocked},get left(){return furniture.filter(n=>!n.done).length},
+ function restore(){
+  if(!site)return
+  unlocked=site.visited
+  door.rotation.y=unlocked?PI/2:0
+  for(const n of furniture)if(livingRoom.owns(n.k)){
+   n.done=true;n.obj.removeFromParent();n.gem.visible=false
+  }
+ }
+ if(site?.visited)restore()
+ return {restore,site,get offset(){return travel-(site?.s??0)},root,blocked,choose,spot,tick,front,get open(){return unlocked},get left(){return furniture.filter(n=>!n.done).length},
   cut(f){door.rotation.y=f*PI/2},unlock(){unlocked=true;if(site)site.visited=true}}
 }
