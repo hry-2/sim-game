@@ -10,78 +10,100 @@ const expedition=(()=>{
  addEventListener('focus',syncLook)
  addEventListener('storage',syncLook)
  person.visible=false
- const car=group(scene,-4,0,-1.75)
- const patinaRed=salvageRust
- wreckShell(car,patinaRed,true)
- const hood=group(car,0,1.012,.79),trunk=group(car,0,.928,-1.19)
- box(hood,0,0,.56,1.66,.1,1.14,patinaRed)
- for(let d of [-1,1])box(hood,d*.51,.06,.56,.06,.025,.94,steel)
- box(trunk,0,0,-.37,1.69,.091,.75,patinaRed)
- for(let j=-3;j<=3;j++)box(hood,j*.084,.056,.272,.053,.016,.218,iron)
- box(hood,.387,.06,.776,.43,.023,.377,rust).rotation.y=.145
- box(trunk,0,.064,-.608,.316,.051,.044,chrome)
- box(car,0,.786,1.39,1.47,.037,.99,rubber)
- box(car,0,.68,-1.57,1.44,.136,.74,iron)
- // Fixed engine-bay fittings stay behind when the crane lifts the motor.
- for(const d of [-1,1]){
-  beam(hood,[d*.704,-.06,.145],[0,-.06,.883],.043,steel)
-  box(car,d*.535,.857,1.144,.247,.154,.357,d<0?steel:ivory)
-  cyl(car,d*.535,.951,1.091,.057,.041,d<0?red:paint)
-  hose(car,d<0?copper:graphite,.024,[d*.54,.935,1.188],[d*.456,.925,1.479],[d*.552,.913,1.7],[d*.375,.867,1.76])
-  cyl(car,d*.53,.894,1.538,.084,.084,steel)
- }
- box(car,0,.856,1.818,1.14,.108,.113,steel)
- for(let i=-8;i<=8;i++)box(car,i*.061,.924,1.818,.035,.028,.118,iron)
- batchParts(hood)
- const engine=model(2);car.add(engine);engine.position.set(0,.771,1.39);engine.scale.setScalar(.76)
- const loot=group(car,0,.819,-1.55)
- box(loot,0,0,0,.91,.134,.45,steel)
- box(loot,0,.064,0,.926,.052,.459,scarlet)
- for(const d of [-1,1]){
-  box(loot,d*.29,0,0,.064,.2,.465,iron)
-  box(loot,d*.29,.102,0,.078,.031,.104,brass)
- }
- box(loot,0,.108,0,.229,.034,.061,chrome)
- batchParts(loot)
- const nodes=[]
- function station(x,z,label,kind,obj){
-  nodes.push({x,z,label,kind,obj,done:false})
- }
- station(0,2,'打开引擎盖','hood',hood)
- station(0,-1.94,'搜查后备箱','trunk',trunk)
- const fuelCap=group(car,-.935,.81,-.72)
- cyl(fuelCap,0,0,0,.117,.064,steel,'x')
- cyl(fuelCap,-.04,0,0,.088,.035,paint,'x')
- box(fuelCap,-.071,0,0,.031,.129,.035,iron).rotation.x=.52
- station(-1.15,-.72,'抽取燃油','fuel',fuelCap)
- for(const d of [-1,1]){
-  box(car,d*.869,.846,-.05,.046,.58,1.28,steel)
-  const door=group(car,d*.913,.881,0)
-  box(door,0,0,0,.078,.58,1.24,patinaRed)
-  box(door,d*.062,.122,-.35,.068,.041,.21,chrome)
-  box(door,d*.048,-.109,0,.036,.032,1.21,brass)
-  for(const z of [-.52,.52]){
-   box(door,d*.046,0,z,.023,.49,.041,steel)
-   for(const y of [-.205,.205])cyl(door,d*.064,y,z,.017,.019,chrome,'x')
+ // Clone intact models, never another stop's partially dismantled car.
+ const templates=new Map()
+ function buildDonor(patinaRed){
+  const car=new T.Group()
+  wreckShell(car,patinaRed,true)
+  const hood=group(car,0,1.012,.79),trunk=group(car,0,.928,-1.19)
+  box(hood,0,0,.56,1.66,.1,1.14,patinaRed)
+  for(let d of [-1,1])box(hood,d*.51,.06,.56,.06,.025,.94,steel)
+  box(trunk,0,0,-.37,1.69,.091,.75,patinaRed)
+  for(let j=-3;j<=3;j++)box(hood,j*.084,.056,.272,.053,.016,.218,iron)
+  box(hood,.387,.06,.776,.43,.023,.377,rust).rotation.y=.145
+  box(trunk,0,.064,-.608,.316,.051,.044,chrome)
+  box(car,0,.786,1.39,1.47,.037,.99,rubber)
+  box(car,0,.68,-1.57,1.44,.136,.74,iron)
+  // Fixed engine-bay fittings stay behind when the crane lifts the motor.
+  for(const d of [-1,1]){
+   beam(hood,[d*.704,-.06,.145],[0,-.06,.883],.043,steel)
+   box(car,d*.535,.857,1.144,.247,.154,.357,d<0?steel:ivory)
+   cyl(car,d*.535,.951,1.091,.057,.041,d<0?red:paint)
+   hose(car,d<0?copper:graphite,.024,[d*.54,.935,1.188],[d*.456,.925,1.479],[d*.552,.913,1.7],[d*.375,.867,1.76])
+   cyl(car,d*.53,.894,1.538,.084,.084,steel)
   }
-  station(d*.97,0,'切下车门','door',door)
-  for(let z of [-1.29,1.27]){
-   cyl(car,d*.91,.37,z,.162,.26,steel,'x')
-   const tire=model(1);car.add(tire);tire.position.set(d*.992,.37,z)
-   tire.rotation.z=PI/2;tire.scale.setScalar(1.21)
-   // A jack stand under the sill supports the chassis after removal.
-   box(car,d*.71,.128,z,.12,.254,.15,steel)
-   box(car,d*.71,.026,z,.26,.05,.26,rust)
-   station(d*1.12,z,'拆下轮胎','wheel',tire)
+  box(car,0,.856,1.818,1.14,.108,.113,steel)
+  for(let i=-8;i<=8;i++)box(car,i*.061,.924,1.818,.035,.028,.118,iron)
+  batchParts(hood)
+  const engine=model(2);car.add(engine);engine.position.set(0,.771,1.39);engine.scale.setScalar(.76)
+  const loot=group(car,0,.819,-1.55)
+  box(loot,0,0,0,.91,.134,.45,steel)
+  box(loot,0,.064,0,.926,.052,.459,scarlet)
+  for(const d of [-1,1]){
+   box(loot,d*.29,0,0,.064,.2,.465,iron)
+   box(loot,d*.29,.102,0,.078,.031,.104,brass)
   }
+  box(loot,0,.108,0,.229,.034,.061,chrome)
+  batchParts(loot)
+  const nodes=[]
+  function station(x,z,label,kind,obj){
+   nodes.push({x,z,label,kind,obj,done:false})
+  }
+  station(0,2,'打开引擎盖','hood',hood)
+  station(0,-1.94,'搜查后备箱','trunk',trunk)
+  const fuelCap=group(car,-.935,.81,-.72)
+  cyl(fuelCap,0,0,0,.117,.064,steel,'x')
+  cyl(fuelCap,-.04,0,0,.088,.035,paint,'x')
+  box(fuelCap,-.071,0,0,.031,.129,.035,iron).rotation.x=.52
+  station(-1.15,-.72,'抽取燃油','fuel',fuelCap)
+  for(const d of [-1,1]){
+   box(car,d*.869,.846,-.05,.046,.58,1.28,steel)
+   const door=group(car,d*.913,.881,0)
+   box(door,0,0,0,.078,.58,1.24,patinaRed)
+   box(door,d*.062,.122,-.35,.068,.041,.21,chrome)
+   box(door,d*.048,-.109,0,.036,.032,1.21,brass)
+   for(const z of [-.52,.52]){
+    box(door,d*.046,0,z,.023,.49,.041,steel)
+    for(const y of [-.205,.205])cyl(door,d*.064,y,z,.017,.019,chrome,'x')
+   }
+   station(d*.97,0,'切下车门','door',door)
+   for(let z of [-1.29,1.27]){
+    cyl(car,d*.91,.37,z,.162,.26,steel,'x')
+    const tire=model(1);car.add(tire);tire.position.set(d*.992,.37,z)
+    tire.rotation.z=PI/2;tire.scale.setScalar(1.21)
+    // A jack stand under the sill supports the chassis after removal.
+    box(car,d*.71,.128,z,.12,.254,.15,steel)
+    box(car,d*.71,.026,z,.26,.05,.26,rust)
+    station(d*1.12,z,'拆下轮胎','wheel',tire)
+   }
+  }
+  batchParts(car)
+  const hotspotMaterial=new T.MeshBasicMaterial({color:0x93ffdf})
+  const spotGeo=new T.OctahedronGeometry(.074)
+  for(const n of nodes){
+   n.gem=add(car,new T.Mesh(spotGeo,hotspotMaterial),n.x,1.16,n.z)
+   n.gem.visible=false
+  }
+  return {car,nodes,hood,trunk,engine,loot}
  }
- batchParts(car)
- const hotspotMaterial=new T.MeshBasicMaterial({color:0x93ffdf})
- const spotGeo=new T.OctahedronGeometry(.074)
- for(const n of nodes){
-  n.gem=add(car,new T.Mesh(spotGeo,hotspotMaterial),n.x,1.16,n.z)
-  n.gem.visible=false
+ function createDonor(finish){
+  if(!templates.has(finish))templates.set(finish,buildDonor(finish))
+  const source=templates.get(finish)
+  const car=source.car.clone()
+  const copies=new Map()
+  function pair(a,b){
+   copies.set(a,b)
+   a.children.forEach((child,i)=>pair(child,b.children[i]))
+  }
+  pair(source.car,car)
+  const nodes=source.nodes.map(n=>({...n,obj:copies.get(n.obj),gem:copies.get(n.gem)}))
+  scene.add(car)
+  return {car,nodes,engine:copies.get(source.engine),loot:copies.get(source.loot),
+   hood:copies.get(source.hood),trunk:copies.get(source.trunk),ready:false,found:false}
  }
+ const startCar=createDonor(salvageRust)
+ startCar.car.position.set(-4,0,-1.75)
+ let donor=startCar
  const crest=document.createElement('canvas')
  crest.width=crest.height=256
  const ctx=crest.getContext('2d')
@@ -111,12 +133,13 @@ const expedition=(()=>{
  const marker=add(scene,new T.Mesh(new T.RingGeometry(.25,.29,40),new T.MeshBasicMaterial({color:0xffc454,transparent:true,opacity:.89,side:T.DoubleSide})))
  marker.rotation.x=-PI/2;marker.visible=false
  const actor=person.position,stick=new T.Vector2()
- let outside=false,transition=null,task=null,held=null,ready=false,found=false,blend=0,nearest=null
- let sign=-1,clock=0,hoodAngle=0,bootAngle=0,boost=0
+ let outside=false,transition=null,task=null,held=null,blend=0,nearest=null
+ let sign=-1,clock=0,boost=0
  const distance=(x,z)=>Math.hypot(actor.x-x,actor.z-z)
  const cabDist=()=>distance(Math.sign(actor.x||-1)*1.68,-.39)
+ const canBoard=()=>cabDist()<=1.36
  const bedDist=()=>Math.min(distance(-1.54,1.53),distance(1.54,1.53),distance(0,2.94))
- const range=()=>Math.hypot(car.position.x,car.position.z)
+ const range=()=>Math.hypot(donor.car.position.x,donor.car.position.z)
  const pad=$('walkPad')
  function stopInput(){
   keys.clear();clearPressed();stick.set(0,0);pad.firstChild.style.transform=''
@@ -134,7 +157,7 @@ const expedition=(()=>{
  const homeSpot=()=>[Math.sign(actor.x||1)*1.58,wagon.visible?4.91:1.53]
  const byRoom=()=>distance(...homeSpot())<1.52
  const availableRoom=()=>outside&&!task&&!transition&&!held&&byRoom()
- const spot=n=>n.kind==='furniture'||n.kind==='unlock'?cottage.spot(n):n.kind==='unload'?homeSpot():[car.position.x+n.x,car.position.z+n.z]
+ const spot=n=>n.kind==='furniture'||n.kind==='unlock'?cottage.spot(n):n.kind==='unload'?homeSpot():[donor.car.position.x+n.x,donor.car.position.z+n.z]
  function blocked(x,z){
   const wx=x+pos
   return cottage.blocked(x,z)||camp.visible&&Math.abs(wx+9.98)<1.49&&Math.abs(z-camp.position.z+2.51)<1.49||
@@ -142,18 +165,20 @@ const expedition=(()=>{
    garage.visible&&Math.abs(x-garage.position.x)<2.34&&Math.abs(z-garage.position.z+4.34)<1.61||
    garage.visible&&Math.abs(x-garage.position.x)<4.21&&Math.abs(z-garage.position.z)<3.42||
    Math.abs(x)<1.47&&z>-3.06&&z<2.78||
-   Math.abs(x-car.position.x)<1.31&&Math.abs(z-car.position.z)<2.24||
+   Math.abs(x-donor.car.position.x)<1.31&&Math.abs(z-donor.car.position.z)<2.24||
    wagon.visible&&Math.abs(x)<1.56&&z>2.56&&z<6.86||
-   obstacles.some(o=>Math.abs(o.x-pos-x)<1.41&&Math.abs(travel-o.s-z)<2.32)||
    roadside.some(o=>o.k===5&&Math.abs(o.x-pos-x)<1.5&&Math.abs(travel-o.s-z)<1.9)
  }
- function enterExit(){
+ function enterExit(towardWreck=false){
   if(job||modal()||transition||task)return
   if(outside&&held)return say(homeLoad()?'先把家具送回车上':'先把手里的零件送到车斗')
-  if(outside&&cabDist()>1.36)return say('走到驾驶室任一侧上车')
+  if(outside&&!canBoard())return say('走到驾驶室任一侧上车')
   // Wait aft of the door sweep, then move sideways to the open sill.
   const clear=d=>!blocked(d*1.91,.31)&&!blocked(d*1.8,-.43)&&!blocked(d*1.91,-.12)
-  sign=outside?Math.sign(actor.x)||-1:(houseTrial||journey&&Math.abs(cottage.offset)<12)&&clear(1)?1:clear(-1)?-1:1
+  const wreckSide=Math.sign(donor.car.position.x)||-1
+  const nearHouse=houseTrial||journey&&Math.abs(cottage.offset)<12
+  const preferred=range()<=7.8&&(towardWreck||donor!==startCar)?wreckSide:nearHouse?1:-1
+  sign=outside?Math.sign(actor.x)||-1:clear(preferred)?preferred:-preferred
   if(!clear(sign))return say('车门被挡住了，换另一侧试试')
   const wait=new T.Vector3(sign*1.91,0,.31)
   stopInput();v=side=0;run=false;resetSteering()
@@ -184,7 +209,7 @@ const expedition=(()=>{
   if(a.exit&&u<=.4&&!a.landed){landing=.38;a.landed=true}
   if(t===1){
    outside=a.exit;person.visible=outside;duck=0
-   if(outside)found=true
+   if(outside&&range()<8)donor.found=true
    transition=null;stopInput()
   }
  }
@@ -194,7 +219,7 @@ const expedition=(()=>{
   const piece=cottage.choose(actor)
   if(piece)return piece
   let best=1.37,result=null
-  for(const n of nodes){
+  for(const n of donor.nodes){
    if(n.done)continue
    const dist=distance(...spot(n))
    if(dist<best){best=dist;result=n}
@@ -218,6 +243,7 @@ const expedition=(()=>{
   const fast=avatar.look.code[6]===(n.kind==='door'?'2':'1')
   task={node:n,t:0,from:actor.clone(),dest,approach:actor.distanceTo(dest)/2.25,heading:Math.atan2((n.kind==='unload'?0:x)-dest.x,z-dest.z),
    duration:({furniture:1.17,unlock:1.09,unload:1.08,hood:1.08,trunk:1.34,deposit:1.18,fuel:1.52})[n.kind]||(fast?1.76:2.12)}
+  if(journey&&['wheel','door','trunk','fuel','hood','engine'].includes(n.kind))task.duration*=journey.missions.effects.tools
   velocity.set(0,0)
   if(held){
    task.q=held.p.quaternion.clone();task.scale=held.p.scale.clone()
@@ -238,10 +264,10 @@ const expedition=(()=>{
    case 'unload':
     if(cottage.site)cottage.site.taken++
     held.p.removeFromParent();livingRoom.collect(held.k);held=null;count++;break
-   case 'engine':ready=true;say('螺栓已卸下，回驾驶室操作吊机',4);break
+   case 'engine':donor.ready=true;say('螺栓已卸下，回驾驶室操作吊机',4);break
    case 'trunk':{
     const amount=1+Math.floor(Math.random()*3)
-    loot.visible=false;metal+=amount;say('背包收好回收材料 × '+amount);break
+    donor.loot.visible=false;metal+=amount;say('背包收好回收材料 × '+amount);break
    }
    case 'fuel':boost=60;n.obj.visible=false;say('回收燃油 · 接下来 60 米动力增强');break
    case 'wheel':case 'door':{
@@ -252,15 +278,17 @@ const expedition=(()=>{
    case 'deposit':{
     if(held.k===4)held.door=true
     const o={...held,l:1,b:null};bag.push(o);stow(o);selected=bag.length-1
+    journey?.missions.record(donor)
     count++;held=null;say(types[o.k]+' 已装车');break
    }
   }
  }
  function hoistEngine(){
-  if(!ready||outside||job||range()>7.8||modal())return false
+  if(!donor.ready||outside||job||range()>7.8||modal())return false
   if(bag.length>=cap()){openShop('请腾出一个货位');return true}
-  ready=false;scene.attach(engine)
-  const load={k:2,p:engine,x:car.position.x+pos,s:travel-engine.position.z}
+  const engine=donor.engine
+  donor.ready=false;scene.attach(engine)
+  const load={k:2,donor,p:engine,x:donor.car.position.x+pos,s:travel-engine.position.z}
   near=load;roadside.push(load);pickup()
   return true
  }
@@ -285,8 +313,8 @@ const expedition=(()=>{
   const u=a.approach?ramp(a.t,0,a.approach):1
   actor.lerpVectors(a.from,a.dest,u)
   turnTo(a.heading,dt)
-  if(n.kind==='hood')hoodAngle=ramp(f,.26,.87)+.046*sin(PI*ramp(f,.8,1))
-  if(n.kind==='trunk')bootAngle=ramp(f,.18,.55)
+  if(n.kind==='hood')donor.hood.rotation.x=-1.18*(ramp(f,.26,.87)+.046*sin(PI*ramp(f,.8,1)))
+  if(n.kind==='trunk')donor.trunk.rotation.x=1.2*ramp(f,.18,.55)
   if(n.kind==='unlock')cottage.cut(ramp(f,.42,1))
   if(n.kind==='furniture'){
    if(f>.27&&!a.part){
@@ -341,7 +369,7 @@ const expedition=(()=>{
    const pulse=Math.floor((f-.2)*12)
    if(a.pulse!==pulse){
     a.pulse=pulse
-    const contact=(n.kind==='engine'?engine:n.obj).getWorldPosition(new T.Vector3())
+    const contact=(n.kind==='engine'?donor.engine:n.obj).getWorldPosition(new T.Vector3())
     contact.y+=n.kind==='engine'?.21:.05
     contact.x+=Math.sign(n.x)*.13
     spray(contact,n.kind==='door'?9:3)
@@ -356,7 +384,7 @@ const expedition=(()=>{
   else if(task)advanceWork(dt)
   else{
    const dir=new T.Vector2((+keys.has('d'))-(+keys.has('a'))+stick.x,(+keys.has('s'))-(+keys.has('w'))+stick.y)
-   const speed=held?1.65:keys.has('shift')||stick.length()>.95?4.3:2.58
+   const speed=held?1.65*(journey?.missions.effects.carry??1):keys.has('shift')||stick.length()>.95?4.3:2.58
    dir.clampLength(0,1).multiplyScalar(speed).rotateAround({x:0,y:0},-yaw)
    velocity.lerp(dir,1-Math.exp(-(dir.lengthSq()?14:22)*dt))
    const mx=clamp(actor.x+velocity.x*dt,-11,Math.max(11,15.5-pos)),mz=clamp(actor.z+velocity.y*dt,-12,Math.max(12,Math.min(18,cottage.root.position.z+5)))
@@ -389,11 +417,12 @@ const expedition=(()=>{
   hudEl.classList.toggle('walking',outside)
   pad.hidden=!outside||!!transition
   q.disabled=!!job||!!transition||!!task
+  q.hidden=outside&&(!!held||!canBoard())
   if(q.dataset.mode!==String(outside)){
    q.dataset.mode=String(outside);q.innerHTML=(outside?'上车':'下车')+' <kbd>Q</kbd>'
   }
   $('houseBtn').classList.toggle('atDoor',availableRoom())
-  const nearby=range()<8
+  const nearby=range()<=7.8
   const guide=$('homeGuide')
   const carrying=homeLoad(),inside=actor.x>cottage.root.position.x
   const seeking=outside&&!held&&actor.x+pos>1.45&&!inside&&cottage.left>0
@@ -410,21 +439,23 @@ const expedition=(()=>{
   }
   mark.hidden=outside||job||!nearby
   if(!mark.hidden){
-   const a=new T.Vector3(car.position.x,1.78,car.position.z).project(cam)
+   const a=new T.Vector3(donor.car.position.x,1.78,donor.car.position.z).project(cam)
    mark.style.left=clamp((a.x+1)*innerWidth*.5,75,innerWidth-75)+'px'
    mark.style.top=clamp((1-a.y)*innerHeight*.5,175,innerHeight-130)+'px'
    mark.hidden=a.z>1||Math.abs(a.x)>1||Math.abs(a.y)>1
-   setHudText('salvageMark',ready?'吊装发动机 · F':nodes.every(n=>n.done)?'已拆空':'废车 · 下车拆解')
+   const left=donor.nodes.filter(n=>!n.done).length
+   mark.disabled=!left&&!donor.ready
+   setHudText('salvageMark',donor.ready?'吊装发动机 · F':!left?'已拆空':left===donor.nodes.length?'废车 · 下车拆解':'下车拆解 · 剩 '+left+' 处')
   }
-  for(const n of nodes){
+  for(const n of donor.nodes){
    n.gem.visible=outside&&!n.done&&!held&&n!==nearest&&!transition
    n.gem.position.y=(n.kind==='wheel'?.89:1.23)+.052*sin(clock*3+n.z)
    n.gem.rotation.y=clock*2
   }
   if(!outside){
    marker.visible=false
-   if(nearby&&!found&&!job)setHudText('goal','Q 下车 · 左侧废车，右侧民宅')
-   if(ready&&nearby&&!job){
+   if(nearby&&!donor.found&&!job)setHudText('goal',donor===startCar?'Q 下车 · 左侧废车，右侧民宅':'Q 下车 · 靠近绿色标记拆件')
+   if(donor.ready&&nearby&&!job){
     setHudText('goal','发动机已松开 · 按 F 吊装')
     $('pick').hidden=false;$('pick').dataset.name='engine'
     if(!$('pick').querySelector('[data-hoist]'))$('pick').innerHTML='<kbd>F</kbd><span data-hoist>吊装发动机</span>'
@@ -442,11 +473,12 @@ const expedition=(()=>{
   }
   $('work').hidden=!task
   if(task)$('work').firstElementChild.style.width=100*task.t/(task.duration+task.approach)+'%'
-  setHudText('goal',held?'搬运中 · '+types[held.k]:ready?'回到驾驶室，按 Q 上车':'步行探索 · 靠近零件拆卸')
-  if(homeLoad())setHudText('goal','搬运中 · '+types[held.k])
-  else if(availableRoom())setHudText('goal',journey?'H 布置 · Q 回驾驶室':'按 H 布置 · 或返回民宅')
-  else if(!held&&actor.x+pos>3&&Math.abs(cottage.offset)<16)setHudText('goal',(cottage.site?.name||'废弃民宅')+' · '+(cottage.open?'剩余 '+cottage.left+' 件':'靠近大门'))
-  const hint=transition?'':task?task.node.label+'…':full?'车斗已满 · 腾出 1 格再继续':timer>0?message:action?'':homeLoad()?(actor.x>cottage.root.position.x?'从左侧大门回到公路':wagon.visible?'走到拖车侧面，按 F 收纳':'走到车斗旁，按 F 收纳'):held?'靠近卡车后斗装车':cabDist()<1.36?'靠近绿色标记拆件 · Q 上车':ready?'走回驾驶室旁':touchUI.matches?'拖动左侧摇杆，靠近绿色标记':'WASD 移动 · Shift 奔跑 · F 互动'
+  if(held)setHudText('goal','搬运中 · '+types[held.k])
+  else if(donor.ready)setHudText('goal',canBoard()?'Q 上车吊装发动机':'返回驾驶室吊装发动机')
+  else if(availableRoom())setHudText('goal',canBoard()?'H 布置 · Q 上车':'H 布置 · 走到车门旁上车')
+  else if(actor.x+pos>3&&Math.abs(cottage.offset)<16)setHudText('goal',(cottage.site?.name||'废弃民宅')+' · '+(cottage.open?'剩余 '+cottage.left+' 件':'靠近大门'))
+  else setHudText('goal',canBoard()?'Q 上车 · 或靠近零件拆卸':'步行探索 · 靠近零件拆卸')
+  const hint=transition?'':task?task.node.label+'…':full?'车斗已满 · 腾出 1 格再继续':timer>0?message:action?'':homeLoad()?(actor.x>cottage.root.position.x?'从左侧大门回到公路':wagon.visible?'走到拖车侧面，按 F 收纳':'走到车斗旁，按 F 收纳'):held?'靠近卡车后斗装车':canBoard()?'靠近绿色标记拆件 · Q 上车':donor.ready?'走回驾驶室旁':touchUI.matches?'拖动左侧摇杆，靠近绿色标记':'WASD 移动 · Shift 奔跑 · F 互动'
   setHudText('hint',hint)
   marker.visible=!!action
   if(action){
@@ -455,7 +487,14 @@ const expedition=(()=>{
   }
  }
  function tick(dt){
-  car.position.set(-4-pos,0,travel-1.75)
+  startCar.car.position.set(-4-pos,0,travel-1.75)
+  // Only one wreck is in walking range at a time. Lock it while on foot.
+  if(!outside){
+   donor=startCar
+   for(const w of obstacles){
+    if(w.p.visible&&w.p.position.lengthSq()<donor.car.position.lengthSq())donor=w.donor
+   }
+  }
   if(journey&&!outside){
    const site=journey.nearest(journey.houses)
    if(cottage.site!==site){
@@ -466,10 +505,9 @@ const expedition=(()=>{
   cottage.tick(actor,outside,held,clock)
   if(outside)walk(dt)
   if(run)boost=Math.max(0,boost-Math.abs(v)*dt)
-  hood.rotation.x=-hoodAngle*1.18;trunk.rotation.x=bootAngle*1.2
   blend+=((outside?1:0)-blend)*(1-Math.exp(-6*dt))
   if(!outside&&blend<.001)blend=0
-  car.visible=travel<36
+  startCar.car.visible=travel<36
  }
  function interact(){
   if(outside)work()
@@ -481,7 +519,7 @@ const expedition=(()=>{
   $('hud').innerHTML='<nav class="preview"><button id="wide">全景</button><button id="driver">拾荒者</button><button id="male">男</button><button id="female">女</button><button id="truck">车头</button><button id="route">公路</button><button id="salvage">资源</button><button id="donor">废车</button><button id="station">加油站</button><button id="base">营地</button><button class="gold" id="play">开始驾驶 →</button></nav>'
   onkeydown=onkeyup=null
   cottage.root.visible=false
-  car.visible=camp.visible=false
+  startCar.car.visible=camp.visible=false
   person.visible=true
   actor.set(-2.24,0,-1.61);person.rotation.y=-2.84
   pos=2.48
@@ -499,13 +537,13 @@ const expedition=(()=>{
   const frame=(id,center,r,az,el)=>{
    $(id).onclick=()=>{
     salvage.visible=id==='salvage'
-    car.visible=id==='donor';garage.visible=id==='station';camp.visible=id==='base'
+    startCar.car.visible=id==='donor';garage.visible=id==='station';camp.visible=id==='base'
     ground.position.x=garage.visible?-9.91:camp.visible?0:-pos
     verge.visible=nextStrip.visible=!garage.visible
     verge.position.x=nextStrip.position.x=ground.position.x
-    car.position.set(0,0,0)
+    startCar.car.position.set(0,0,0)
     garage.rotation.y=0;garage.position.set(0,0,-2)
-    rig.visible=person.visible=!salvage.visible&&!car.visible&&!garage.visible&&!camp.visible
+    rig.visible=person.visible=!salvage.visible&&!startCar.car.visible&&!garage.visible&&!camp.visible
     const face=id==='male'||id==='female'
     avatar.applyLook(face?{...avatar.look,gender:+(id==='female'),code:'13'+avatar.look.code.slice(2)}:avatar.look)
     yaw=az;pitch=el;zoom=1
@@ -533,12 +571,12 @@ const expedition=(()=>{
   return {active:true}
  }
  if(houseTrial){
-  levels[5]=1;refresh();outside=found=person.visible=true;blend=1
+  levels[5]=1;refresh();outside=donor.found=person.visible=true;blend=1
   actor.set(5.84,0,1.45);person.rotation.y=PI/2;yaw=0;pitch=1.019
   camp.visible=false
  }
- $('exitTruck').onclick=enterExit
- $('salvageMark').onclick=()=>{if(!hoistEngine())enterExit()}
+ $('exitTruck').onclick=()=>enterExit()
+ $('salvageMark').onclick=()=>{if(!hoistEngine())enterExit(true)}
  // A second thumb tapping while the joystick is held may never generate a click.
  // Cancel the compatibility click so one tap cannot trigger the next action too.
  $('pick').addEventListener('touchstart',e=>{
@@ -546,6 +584,6 @@ const expedition=(()=>{
   if(!modal()&&!livingRoom.open&&!$('pick').hidden)interact()
  },{passive:false})
  $('pick').onclick=interact
- return {tick,display,enterExit,interact,actor,get canArrange(){return availableRoom()},get houseBlend(){return smooth((actor.x+pos-1.8)/5)*(1-smooth((Math.abs(cottage.offset)-11)/9))},get active(){return outside},get blend(){return blend},get boost(){return boost},get ready(){return ready&&range()<8}}
+ return {startWreck:{s:1.75,donor:startCar},stopInput,createDonor,tick,display,enterExit,interact,actor,get canArrange(){return availableRoom()},get houseBlend(){return smooth((actor.x+pos-1.8)/5)*(1-smooth((Math.abs(cottage.offset)-11)/9))},get active(){return outside},get blend(){return blend},get boost(){return boost},get ready(){return donor.ready&&range()<=7.8}}
 })()
 addEventListener('hashchange',e=>{if([e.oldURL,e.newURL].some(url=>new URL(url).hash==='#preview'))location.reload()})

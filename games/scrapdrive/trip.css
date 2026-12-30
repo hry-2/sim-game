@@ -275,3 +275,56 @@ body#trip>canvas{position:fixed;inset:0;width:100%!important;height:100%!importa
  #hud.walking .dial{display:none}
 }
 @media(max-height:480px){#hud .dial{display:none}}
+
+#missionBtn{min-height:36px;margin:-5px 0;padding:5px 8px;border-radius:8px;color:var(--gold);background:#44361d;border-color:#f8b84370;white-space:nowrap}
+#missionBtn.prize{background:var(--gold);color:#311e08;box-shadow:0 0 12px #f7bc5052}
+#missionBoard{width:min(530px,94vw);padding:16px;max-height:90dvh}
+#missionBoard h2{margin:0;color:#ffd385}
+#missionBoard>p{font-size:13px;color:#e9dbbf;margin:8px 0 12px}
+#missionList{overflow-y:auto;max-height:calc(90dvh - 137px);display:grid;gap:9px;overscroll-behavior:contain}
+#missionList section{border:1px solid #ffffff20;background:#ffffff04;border-radius:12px;padding:0 12px 12px}
+#missionList .tracking{border-color:#efb853;background:#47371e55}
+#missionList section>button{background:none;box-shadow:none;border:0;width:100%;padding:0;opacity:1;justify-content:flex-start}
+#missionList section>button span{margin-left:auto;color:var(--gold);font-size:13px}
+#missionList .achieved small,#missionList .achieved b{color:var(--mint)}
+#missionList p,.checklist{margin:0;color:#c7d2d0;font-size:13px;line-height:1.55}
+.checklist{margin-top:6px;color:#f0cd8f}
+.prizes{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.prizes button{flex-direction:column;gap:4px;padding:10px 4px;border-color:#76d1bf77;background:#204640}
+.prizes span{font-size:12px}
+@media(pointer:coarse),(max-width:780px){
+ .route:has(#missionBtn:not([hidden])) svg{display:none}
+ #missionBtn{font-size:12px;margin:-6px 0;padding:4px 6px}
+ #missionBoard{padding:10px}
+ #missionList{max-height:calc(90dvh - 113px)}
+ #missionList section{padding-inline:9px}
+}
+
+/* Let a wrapped navigation hint move the door button with it. */
+#hud .route{position:relative}
+#hud #exitTruck{top:calc(100% + 10px);left:-4px}
+@media(pointer:coarse),(max-width:780px){
+ #hud.busy:not(.walking) footer:has(#drivePad.held){visibility:visible;opacity:.65}
+}
+@media(orientation:landscape) and (max-height:540px) and (min-width:540px){
+ #shop[open]{display:grid;grid-template-columns:42% 1fr;gap:7px 12px;padding:10px;align-content:start}
+ #shop>.row:first-child{grid-area:1/1/2/-1}
+ #installed{grid-area:2/1/3/-1;margin:0;padding-bottom:4px;line-height:1.25}
+ #shop>.row:nth-child(3){grid-area:3/1}
+ #parts{grid-area:4/1;grid-template-columns:repeat(3,1fr);margin:0;max-height:30dvh;align-content:start}
+ #parts button{padding:3px 1px}
+ #parts img{height:34px}
+ #info{grid-area:3/2/5/3;margin:0;padding:8px}
+ #spec{font-size:12px;line-height:1.45}
+ #spec b{font-size:14px}
+ #actions{gap:4px;margin-top:6px}
+ #actions button{font-size:12px;min-height:40px;padding:4px}
+ #shop .build{grid-area:5/1}
+ #shop .feedback{grid-area:5/2}
+ #note{margin:0;font-size:12px}
+ #back{grid-area:6/1/7/-1}
+}
+#parts .upgradeable{position:relative}
+#parts .upgradeable::after{content:'↑';position:absolute;top:3px;right:3px;background:var(--mint);color:var(--ink);border-radius:50%;width:17px;line-height:17px;font-weight:900}
+#actions:has(#upgradeMounted:not([hidden])):has(#merge:not([hidden])){display:grid;grid-template-columns:1fr 1fr}
+#actions:has(#upgradeMounted:not([hidden])):has(#merge:not([hidden])) #breakup{grid-column:1/-1}

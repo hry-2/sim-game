@@ -77,8 +77,9 @@ function buildCottage(site=null){
   obj.scale.setScalar(size);obj.position.set(x,.06+h*size/2,z);obj.rotation.y=angle
   root.add(obj)
   const q=Math.abs(cos(angle)),r=Math.abs(sin(angle))
-  const n={kind:'furniture',label:'搬走'+types[k],k,x,z,obj,w:(w*q+d*r)*size/2,d:(d*q+w*r)*size/2}
-  const jewel=mesh(root,new T.OctahedronGeometry(.075),x,h*size+.29,z,1,1,1,new T.MeshBasicMaterial({color:0x76ffce}))
+  const wanted=site&&journey.wanted(k)
+  const n={kind:'furniture',label:(wanted?'★ 搬走':'搬走')+types[k],k,x,z,obj,w:(w*q+d*r)*size/2,d:(d*q+w*r)*size/2}
+  const jewel=mesh(root,new T.OctahedronGeometry(wanted ? .135 : .075),x,h*size+.29,z,1,1,1,new T.MeshBasicMaterial({color:wanted?0xffba21:0x76ffce}))
   n.gem=jewel;furniture.push(n)
  }
  if(site){

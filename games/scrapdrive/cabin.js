@@ -152,7 +152,9 @@ const livingRoom=(()=>{
  let walker,walking=false,phase=0,stride=0,nearby=null,petTime=0
  const pad=$('indoorPad'),use=$('roomUse')
  const stop=()=>{movement.clear();stick.set(0,0);pad.firstChild.style.transform=''}
+ function cancelDrag(){if(grip)endDrag({pointerId:grip.id,type:'pointercancel'})}
  function mode(on){
+  cancelDrag()
   if(walker)life.finish(walker)
   walking=on
   stop()
@@ -264,7 +266,7 @@ const livingRoom=(()=>{
    const drop=roadside.find(o=>o.k===k)
    const meter=drop?Math.round(drop.s):300*Math.floor(travel/300)+dropDistance(furnishedRoute.indexOf(k-6))
    const status=placed.has(k)?'已摆放':collected(k)?'可摆放':journey?journey.find(k).s+' m':cottageKeys.has(k)&&travel<300?'起点民宅':(meter<travel-45?meter+300:meter)+' m'
-   btn.innerHTML='<img alt="" src="'+partIcon(k)+'">'+types[k]+'<small>'+status+'</small>'
+   btn.innerHTML='<img alt="" src="'+partIcon(k)+'">'+(!demo&&journey?.wanted(k)?'★ ':'')+types[k]+'<small>'+status+'</small>'
    btn.classList.toggle('chosen',selected===k)
    if(!btn.disabled)btn.onpointerdown=e=>begin(e,k)
    btn.onclick=()=>{selected=selected===k?null:k;render()}
@@ -315,7 +317,7 @@ const livingRoom=(()=>{
   list.forEach((p,k)=>slots().set(k,p))
   selected=null;render()
  }
- $('sample').onclick=()=>{demo=!demo;active=0;selected=null;render()}
+ $('sample').onclick=()=>{cancelDrag();demo=!demo;active=0;selected=null;render()}
  function frame(){
   if(!opened)return
   const w=innerWidth,h=innerHeight
@@ -329,6 +331,7 @@ const livingRoom=(()=>{
  }
  function toggle(trial=false){
   if(opened){
+   cancelDrag()
    if(walking)mode(false)
    opened=demo=false;ui.hidden=true;$('hud').hidden=false
    ;[yaw,pitch,zoom,view.frame,view.target]=previous
@@ -376,15 +379,17 @@ const livingRoom=(()=>{
   if(!p)return
   let target=fromTray
   if(target==null){
-   let hit=ray.intersectObjects([...placed.values(),cat],true)[0]?.object
+   const targets=[...placed.values()]
+   if(cat.visible)targets.push(cat)
+   let hit=ray.intersectObjects(targets,true)[0]?.object
    while(hit&&hit.userData.key==null)hit=hit.parent
    target=hit?.userData.key
    if(target===11&&selected!=null&&selected!==11)target=null
   }
   const k=target??selected
-  if(k==null)return
+  if(k==null||!collected(k))return
   const old=slots().get(k),shift=fromTray==null&&target!=null&&old
-  grip={k,id:e.pointerId,x:e.clientX,y:e.clientY,dx:shift?old.x-p.x:0,dz:shift?old.z-p.z:0,
+  grip={k,layout:slots(),id:e.pointerId,x:e.clientX,y:e.clientY,dx:shift?old.x-p.x:0,dz:shift?old.z-p.z:0,
    a:old?.a??(k===selected?angle:0),tray:fromTray!=null,move:false}
   e.currentTarget.setPointerCapture(e.pointerId)
   if(!grip.tray&&target==null)dragItem(e)
@@ -413,6 +418,7 @@ const livingRoom=(()=>{
   if(!grip||grip.id!==e.pointerId)return
   const g=grip
   grip=null;g.preview?.removeFromParent()
+  if(!opened||walking||g.layout!==slots()||!collected(g.k))return
   if(g.tray&&!g.move)return
   if(e.type==='pointerup'){
    selected=g.k;active=Math.floor((g.k-6)/3)
@@ -423,7 +429,7 @@ const livingRoom=(()=>{
  }
  addEventListener('pointerup',endDrag)
  addEventListener('pointercancel',endDrag)
- addEventListener('blur',()=>{if(grip)endDrag({pointerId:grip.id,type:'pointercancel'})})
+ addEventListener('blur',cancelDrag)
  cv.addEventListener('pointerdown',e=>begin(e),true)
  cv.addEventListener('wheel',e=>{if(opened)e.stopImmediatePropagation()},true)
  let attached=false

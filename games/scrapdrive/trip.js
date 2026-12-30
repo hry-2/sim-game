@@ -21,7 +21,7 @@ for(const d of [-1,1]){
  for(let i=0;i<3;i++)box(camp,d*4.647,.225+.194*i,.328,.572,.099,.032,paint)
 }
 batchParts(camp)
-const cap=()=>4+2*(levels[3]+shelves)+6*levels[5]
+const cap=()=>4+(journey?.missions?.effects.slots??0)+2*(levels[3]+shelves)+6*levels[5]
 const say=(s,t=2.4)=>{message=s;timer=t}
 const modal=()=>$('shop').open||$('end').open||!!journey?.active()
 const stash=group(chassis),motor=group(chassis),fridge=group(chassis),wagon=group(rig,0,0,4.8)
@@ -236,15 +236,8 @@ function spawn(k,x,s){
  roadside.push({k,x,s,p})
 }
 function wreck(x,s){
- const p=group(scene)
- wreckShell(p,s<60?fadedSea:salvageRust,false)
- for(let d of [-1,1]){
-  for(let z of [-1.24,1.24]){
-   const wheel=model(1);wheel.position.set(d*.92,.36,z);wheel.rotation.z=PI/2;wheel.scale.setScalar(1.16);p.add(wheel)
-  }
-  box(p,d*.86,1.06,.21,.108,.77,.118,steel)
- }
- p.rotation.y=.29;batchParts(p);obstacles.push({x,s,p})
+ const donor=expedition.createDonor(obstacles.length%2?salvageRust:fadedSea)
+ obstacles.push({x,s,p:donor.car,donor})
 }
 // Each 300 m leg offers every piece once. Teach the first collection in order.
 let homeDrop=0
@@ -426,12 +419,13 @@ function operate(o,dt){
   electricity(t<1.71,b,t)
  }
 }
-const power=()=>(levels[0]?4.6+levels[0]*1.55+(journey&&levels[0]>=2?1:0)+(livingRoom.has(7)?1.5:0):3.85)+(livingRoom.has(6)?1:0)
-function pickup(){
+const extraReach=()=>journey?.missions?.effects.reach??0
+const power=()=>extraReach()+(levels[0]?4.6+levels[0]*1.55+(journey&&levels[0]>=2?1:0)+(livingRoom.has(7)?1.5:0):3.85)+(livingRoom.has(6)?1:0)
+function pickup(automatic=false){
  if(job||modal()||!near)return
  if(near.station)return journey.openStation(near.station)
- releaseDrive()
  if(near.k===5&&!alignment(near).ready)return
+ if(!automatic)releaseDrive()
  v=side=0
  if(near.k===5){
   guides.visible=false;docking=null;resetSteering()
@@ -450,7 +444,7 @@ function pickup(){
  const delay=levels[0]&&lift ? .78 : 0
  const start=delay?new T.Vector3((a.x<0?-1:1)*2.94,a.y,.18):a.clone()
  const angle=Math.atan2(start.z-boom.position.z,boom.position.x-start.x)
- job={level:near.level||1,p,k,b,t:0,start,origin:a.clone(),delay,slot:bag.length%4,lift,magnetic:!!levels[0],
+ job={donor:near.donor,level:near.level||1,p,k,b,t:0,start,origin:a.clone(),delay,slot:bag.length%4,lift,magnetic:!!levels[0],
   angle:angle>PI/2?angle-2*PI:angle,radius:Math.hypot(start.x-boom.position.x,start.z-boom.position.z),
   drop:delay+(lift?3.05:1.71),ready:delay+(lift?3.79:2.02)}
  turnWheels(0);chassis.rotation.x=chassis.rotation.z=0
@@ -491,6 +485,7 @@ function physics(dt,accel,lateral){
    world.removeBody(b);p.removeFromParent();job=null;count++;livingRoom.collect(k)
    return
   }
+  if(job.donor)journey?.missions.record(job.donor)
   const o={k,p,b,l:job.level};bag.push(o);count++;selected=bag.length-1
   if(bag.length>4||!job.hit||b.position.y<1.3)stow(o)
   bounce=-.04;springV=-.42
@@ -522,8 +517,9 @@ function partIcon(k){
 const statName=['拾取距离','沙地速度','最高时速','总货位','撞开路障']
 const partName=(k,l)=>journey?journey.rareName(k,l):types[k]
 function stat(k,l){
- return [l?(4.6+l*1.55+(journey&&l>=2?1:0)).toFixed(1)+' 米':'手动 3.9 米',(journey&&l>=2?100:48+16*l)+'%',Math.round((10+l*3)*3.6)+' km/h',cap()+2*(l-levels[3])+' 格',l?Math.round((7-l)*3.6)+' km/h':'无法撞开'][k]
+ return [l?(extraReach()+4.6+l*1.55+(journey&&l>=2?1:0)).toFixed(1)+' 米':'手动 '+(3.85+extraReach()).toFixed(1)+' 米',(journey&&l>=2?100:48+16*l)+'%',Math.round((10+l*3)*3.6)+' km/h',cap()+2*(l-levels[3])+' 格',l?Math.round((7-l)*3.6)+' km/h':'无法撞开'][k]
 }
+const canUpgradeMounted=o=>!!o&&o.l<3&&levels[o.k]===o.l
 function actions(){
  const o=bag[selected],match=o&&bag.find(a=>a!==o&&a.k===o.k&&a.l===o.l)
  $('undo').hidden=!historyStack.length
@@ -533,18 +529,23 @@ function actions(){
  bag.forEach((a,i)=>{
   const b=document.createElement('button')
   b.innerHTML='<img alt="" src="'+partIcon(a.k)+'"><span>'+partName(a.k,a.l)+' '+a.l+'级</span>'
+  if(canUpgradeMounted(a)){b.classList.add('upgradeable');b.title='可与车上同级零件合成'}
   b.classList.toggle('on',i===selected);b.setAttribute('aria-pressed',i===selected)
   b.onclick=()=>{selected=i;$('note').textContent='';actions()};$('parts').append(b)
  })
  $('actions').hidden=!o
  if(!o)$('spec').textContent=count?'车斗已清空，可以继续拾荒。':'车斗是空的。靠近路边的废品，点它的名字装车。'
  else{
-  const old=levels[o.k],better=o.l>old
-  const change=better?stat(o.k,old)+' → <strong>'+stat(o.k,o.l)+'</strong>':'已安装 '+old+' 级'
-  const extra=match&&o.l<3?'两件合成后，'+statName[o.k]+' '+stat(o.k,o.l+1):o.l===3?'已到最高等级':o.k===0&&better?'安装后自动停车吸取废品，可随时关闭。':'再捡一件同级'+types[o.k]+'可合成。'
-  $('spec').innerHTML='<b>'+partName(o.k,o.l)+' · '+o.l+' 级</b><br>'+statName[o.k]+'　'+change+'<br>'+(journey&&o.l>=2?controlHint(journey.mods[o.k][1])+' · ':'')+extra
+  const old=levels[o.k],better=o.l>old,mounted=canUpgradeMounted(o)
+  const nextLevel=mounted?o.l+1:o.l
+  const change=better||mounted?stat(o.k,old)+' → <strong>'+stat(o.k,nextLevel)+'</strong>':'已安装 '+old+' 级'
+  const extra=mounted?'消耗这件备件，车上零件直接升至 '+nextLevel+' 级。':
+   o.l===3?'已到最高等级':match?'两件备件合成后，'+statName[o.k]+' '+stat(o.k,o.l+1):
+   o.k===0&&better?'安装后自动停车吸取废品，可随时关闭。':'再捡一件同级'+types[o.k]+'可合成。'
+  $('spec').innerHTML='<b>'+partName(o.k,o.l)+' · '+o.l+' 级</b><br>'+statName[o.k]+'　'+change+'<br>'+(journey&&nextLevel>=2?controlHint(journey.mods[o.k][1])+' · ':'')+extra
   $('fit').hidden=!better;$('fit').textContent=old?'换装':'安装'
-  $('merge').hidden=!match||o.l===3;$('merge').textContent='合成 '+(o.l+1)+' 级'
+  $('upgradeMounted').hidden=!mounted;$('upgradeMounted').textContent='车上合成 '+nextLevel+' 级'
+  $('merge').hidden=!match||o.l===3;$('merge').textContent='备件合成 '+(o.l+1)+' 级'
   $('breakup').textContent='拆解 +'+2**(o.l-1)+' 材料'
  }
  $('build').disabled=metal<3||shelves>=3
@@ -616,10 +617,18 @@ $('fit').onclick=()=>{
  if(old)o.l=old;else consume(o)
  updated(types[o.k]+'已安装 · '+statName[o.k]+' '+stat(o.k,levels[o.k])+(old?'，旧件已放回':''))
 }
+$('upgradeMounted').onclick=()=>{
+ const o=bag[selected]
+ if(!canUpgradeMounted(o))return
+ remember()
+ consume(o)
+ const level=++levels[o.k]
+ updated(partName(o.k,level)+'已升至 '+level+' 级 · '+statName[o.k]+' '+stat(o.k,level))
+}
 $('merge').onclick=()=>{
  const o=bag[selected],pair=bag.find(a=>a!==o&&a.k===o.k&&a.l===o.l)
  if(!pair||o.l===3)return
- remember();consume(pair);o.l++;selected=bag.indexOf(o);updated('合成成功，按安装生效')
+ remember();consume(pair);o.l++;selected=bag.indexOf(o);updated(canUpgradeMounted(o)?'备件已合成，可继续与车上零件合成':o.l>levels[o.k]?'备件已合成，可安装到车上':'备件已合成，已留在车斗')
 }
 $('breakup').onclick=()=>{remember();const o=bag[selected];metal+=2**(o.l-1)+(livingRoom.has(3)?1:0);consume(o);updated('已回收材料')}
 $('build').onclick=()=>{remember();metal-=3;shelves++;updated('焊接完成，货位 +2')}
@@ -719,7 +728,7 @@ function controls(dt){
  const gap=trailer?travel-trailer.s:Infinity
  const backing=trailer&&trailer.passed&&gap>4.25&&gap<8
  if(!job){
-  v=throttle&&!brake?clamp(v+throttle*(throttle*v<0?17:(5+levels[2])*(livingRoom.has(9)?1.25:1))*dt,-4,max):Math.sign(v)*Math.max(0,Math.abs(v)-(autoBrake?36:brake?23:6)*dt)
+  v=throttle&&!brake?clamp(v+throttle*(throttle*v<0?17:(5+levels[2])*(journey?.missions.effects.accel??1)*(livingRoom.has(9)?1.25:1))*dt,-4,max):Math.sign(v)*Math.max(0,Math.abs(v)-(autoBrake?36:brake?23:6)*dt)
   // Partial stick tilt sets a low cruising speed for precise hitch alignment.
   if(throttle&&Math.abs(throttle)<1&&!brake&&v*throttle>0){
    const limit=(v>0?max:4)*Math.abs(throttle)
@@ -798,11 +807,16 @@ function updateWorld(dt){
  let best=Infinity;near=null;docking=null;guides.visible=false
  for(const o of [...roadside,...obstacles]){
   const z=travel-o.s,p=o.p
-  if(z>45&&o.k!==5){
-   p.removeFromParent();const list=o.k===undefined?obstacles:roadside;list.splice(list.indexOf(o),1);continue
+  if(z>45&&o.k!==5&&!o.donor){
+   p.removeFromParent();roadside.splice(roadside.indexOf(o),1);continue
   }
   p.visible=z>-34&&z<22
-  if(o.hit){o.x+=Math.sign(o.x)*dt*5;p.rotation.y+=dt*3}
+  if(o.donor){
+   // Retain the parts for backtracking, without updating distant scene graphs.
+   if(!p.visible){if(p.parent)p.removeFromParent();continue}
+   if(!p.parent)scene.add(p)
+   if(o.hit)o.x=Math.sign(o.x)*Math.min(6.65,Math.abs(o.x)+dt*5)
+  }
   p.position.set(o.x-pos,o.k!==undefined?heightOf[o.k]*.73:0,z)
   if(o.k===undefined||o.k===5&&wagon.visible||o.k>=6&&livingRoom.owns(o.k))continue
   const d=Math.hypot(o.x-pos,z)
@@ -826,7 +840,7 @@ function updateWorld(dt){
   tag.classList.toggle('ready',docking?docking.ready:near.k!==5&&best<=power())
  }
  if(near?.k===5 ? !docking?.ready : best>power())near=null
- if(!expedition.ready&&near&&!near.station&&autoCollect&&levels[0]&&near.k!==5&&(near.k>=6||bag.length<cap())&&!job&&run&&best<power()-.15)pickup()
+ if(!expedition.ready&&near&&!near.station&&autoCollect&&levels[0]&&near.k!==5&&(near.k>=6||bag.length<cap())&&!job&&run&&best<power()-.15)pickup(true)
  if(travel>=finish&&!job){
   keys.clear();v=side=0;run=false
   $('result').textContent='走了 '+finish+' 米，捡到 '+count+' 件废品，装上 '+levels.filter(Boolean).length+' 种配件。'
@@ -844,7 +858,7 @@ function controlHint(text){
   .replaceAll('H 布置','生活车厢布置').replaceAll('按 生活车厢布置','打开生活车厢布置')
   .replaceAll('靠近后按 F','靠近后点挑选').replaceAll('按 M','点路线').replaceAll('按 R','点旋转')
   .replace(/按 H |H /g,'点车厢').replace(/按 Q |Q /g,'点').replace(/按 F |F /g,'点').replaceAll('E 改装','点改装')
-  .replaceAll('按 Shift','点涡轮').replaceAll(' ⇧','')
+  .replaceAll('点旋转 旋转','点旋转调整角度').replaceAll('按 Shift','点涡轮').replaceAll(' ⇧','')
 }
 function setHudText(id,text){
  if(['goal','hint','turbo','roomUse','salvageMark'].includes(id))text=controlHint(text)
@@ -860,7 +874,6 @@ cv.addEventListener('pointerup',e=>{
  const q=near.p.position.clone().project(cam)
  if(Math.hypot((q.x+1)*innerWidth*.5-e.clientX,(1-q.y)*innerHeight*.5-e.clientY)<54)pickup()
 })
-$('pick').onclick=pickup
 $('focus').onclick=()=>near?pickup():say('再靠近一些，标记变黄就能装车')
 function hud(){
  const speed=Math.round(Math.abs(v)*3.6)

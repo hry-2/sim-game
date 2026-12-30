@@ -32,6 +32,8 @@ const journey=(()=>{
  const houses=order.map(([name,sign,color,goods],i)=>({
   name,sign,color,goods:shuffle([...goods,extras[i]]),s:meters[i],taken:0,visited:false
  }))
+ const wish=[houses[2],houses[4]].map(h=>h.goods.find(k=>k>8))
+ const wanted=k=>wish.includes(k)||[6,7,8].includes(k)
  const routeEnd=840
  const mods=[
   ['长臂电磁铁','自动吸取 · 额外延伸 1 米'],
@@ -47,7 +49,8 @@ const journey=(()=>{
  const nearest=list=>list.reduce((a,b)=>Math.abs(travel-a.s)<=Math.abs(travel-b.s)?a:b)
  const find=k=>houses.find(h=>h.goods.includes(k))
  const routeDialog=$('atlas'),choice=$('partChoice')
- const active=()=>routeDialog.open||choice.open
+ let missions
+ const active=()=>routeDialog.open||choice.open||missions?.open
  const rareName=(k,l)=>l>=2&&mods[k]?mods[k][0]:types[k]
  let picked=null,target=null,burst=0,cooldown=0,seconds=0
  function pause(){
@@ -60,7 +63,7 @@ const journey=(()=>{
   return '终点'
  }
  function detail(stop){
-  if(stop.goods)return stop.goods.map(k=>livingRoom.owns(k)?'✓'+types[k]:types[k]).join(' · ')
+  if(stop.goods)return stop.goods.map(k=>livingRoom.owns(k)?'✓'+types[k]:wanted(k)?'★'+types[k]:types[k]).join(' · ')
   if(stop.choices)return stop.choices.map(k=>mods[k][0]).join(' / ')
   if(stop.tow)return '从旁边开过，倒车对准，按 F 挂接'
   return '带着你的移动小家抵达'
@@ -105,6 +108,8 @@ const journey=(()=>{
  }
  let cache
  function init(){
+  $('destination').hidden=true
+  missions=createMissions({wish,houses,stations,find,wrecks:()=>[expedition.startWreck,...obstacles]},pause,()=>target=null)
   cache=group(scene);cache.visible=false
   box(cache,0,.28,0,1.08,.54,.714,iron)
   box(cache,0,.567,0,1.107,.109,.749,paint)
@@ -122,9 +127,15 @@ const journey=(()=>{
    url.searchParams.set('journey',seed)
    location.assign(url)
   }
+  $('returnRoad').hidden=false
+  $('returnRoad').onclick=()=>{
+   target=null;travel=routeEnd-4;offset.value=travel;$('end').close()
+   missions.toggle()
+  }
+  $('end').oncancel=e=>{e.preventDefault();$('returnRoad').click()}
   $('more').onclick=()=>restart(number)
-  $('end').querySelector('button').onclick=()=>restart(Math.floor(Math.random()*999999+1))
-  $('end').querySelector('button').textContent='换一条路线'
+  $('newRoute').onclick=()=>restart(Math.floor(Math.random()*999999+1))
+  $('newRoute').textContent='换一条路线'
   addEventListener('keydown',e=>{
    if(key(e)==='m'&&!e.repeat)itinerary()
    if(e.key==='Shift'&&!e.repeat)boost()
@@ -157,24 +168,23 @@ const journey=(()=>{
   const items=houses.reduce((a,b)=>a+b.taken,0)
   const rare=stations.filter(s=>s.claimed!=null).length
   const furnished=[...Array(30)].filter((_,i)=>livingRoom.placed(i+6)).length
-  return '路线 '+number+' · 探索 '+n+' / 6 处，搬回 '+items+' 件家具，收取 '+rare+' 件稀有零件。'+(wagon.visible?'生活车厢已挂接，布置了 '+furnished+' 件家具。':'这次没接上生活拖车。')
+  return missions.report()+'路线 '+number+' · 探索 '+n+' / 6 处，搬回 '+items+' 件家具，收取 '+rare+' 件稀有零件。'+(wagon.visible?'生活车厢已挂接，布置了 '+furnished+' 件家具。':'这次没接上生活拖车。')
  }
  function hud(){
   $('turbo').hidden=levels[2]<2||expedition.active
   $('turbo').disabled=cooldown>0
   setHudText('turbo',cooldown>0?'冷却 '+Math.ceil(cooldown)+'s':'涡轮冲刺 ⇧')
-  if(expedition.active||job||docking||expedition.ready)return
-  const home=nearest(houses)
-  const stop=target||stops.find(o=>o.s>=travel-7&&(o.goods?o.taken<5:o.tow?!wagon.visible:o.choices?o.claimed==null:true))||stops.at(-1)
+  missions.hud(!!target)
+  if(expedition.active||job||docking||expedition.ready||!target&&!near?.station&&burst<=0)return
+  const stop=target||nearest(stations)
   const delta=stop.s-travel
   let hint=stop.name+' · '+(delta< -7?'回程 ':'前方 ')+Math.round(Math.abs(delta))+' m'
-  if(home.taken<5&&Math.abs(travel-home.s)<8)hint='右侧 '+home.name+' · Q 下车搜刮'
-  if(!wagon.visible&&travel>39&&travel<59)hint='64 m 拖车 · 从旁边驶过'
+  if(stop.goods&&Math.abs(delta)<8)hint='右侧 '+stop.name+' · Q 下车搜刮'
+  if(stop.tow&&!wagon.visible&&travel>39&&travel<59)hint='64 m 拖车 · 从旁边驶过'
   if(stop.choices&&Math.abs(delta)<=15)hint='右侧紫色箱子 · 靠近后按 F'
   if(near?.station)hint='F 挑选稀有件 · 每站限一件'
-  if(!near?.station&&bag.some(o=>o.l>=2&&o.l>levels[o.k]))hint='E 改装 · 有稀有件可安装'
   if(burst>0)hint='涡轮冲刺 · '+burst.toFixed(1)+' s'
   setHudText('goal',hint)
  }
- return {houses,stations,nearest,find,roll,number,routeEnd,init,active,update,stationTarget,openStation,rareName,mods,hud,report,get boost(){return burst>0}}
+ return {wanted,houses,stations,nearest,find,roll,number,routeEnd,init,active,update,stationTarget,openStation,rareName,mods,hud,report,get missions(){return missions},get boost(){return burst>0}}
 })()
