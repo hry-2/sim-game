@@ -1,10 +1,35 @@
 function createRaidLoot(controls,loadout){
- const weapons={
-  bar:{name:'撬棍',reach:1.67,period:.73,damage:1,tip:'迎击可一击击倒'},
-  axe:{name:'消防斧',reach:1.48,period:1.04,damage:2,tip:'普通怪一击倒'},
-  spear:{name:'长柄叉',reach:2.14,period:.86,damage:1,tip:'攻击距离远'}
+ const families={
+  bar:{name:'撬棍',reach:1.67,period:.73,damage:1,slots:1,buy:52,tip:'轻快'},
+  axe:{name:'消防斧',reach:1.48,period:1.04,damage:2,slots:2,buy:85,tip:'宽挥砍'},
+  spear:{name:'长柄叉',reach:2.14,period:.86,damage:1,slots:2,buy:73,tip:'长距离直刺'},
+  knife:{name:'短刀',reach:1.22,period:.54,damage:1,slots:1,buy:56,tip:'短距离快攻'},
+  hammer:{name:'铁锤',reach:1.54,period:1.08,damage:2,slots:2,buy:88,tip:'重击硬直长'},
+  saber:{name:'弯刀',reach:1.77,period:.81,damage:1,slots:1,buy:72,tip:'中距离横扫'}
  }
+ const grades=[
+  {key:'',label:'普通',color:'#c5d2c2',premium:0},
+  {key:'.fine',label:'精良',color:'#93e7bd',premium:48},
+  {key:'.rare',label:'稀有',color:'#dec1ff',premium:115}
+ ]
+ const weapons=Object.fromEntries(Object.entries(families).flatMap(([family,weapon])=>
+  grades.map(({key,label,color,premium},grade)=>{
+   const buy=weapon.buy+premium
+   return [family+key,{...weapon,family,grade,label,color,damage:weapon.damage+grade,buy,sell:Math.floor(buy*.56)}]
+  })
+ ))
+ const weaponName=key=>weapons[key].name+' · '+weapons[key].label
+ const weaponDetail=key=>{
+  const w=weapons[key]
+  return '伤害 '+w.damage+' · '+w.tip
+ }
+ function rollWeapon(seed,grade=0,choices=Object.keys(families)){
+  const n=(Math.imul(seed^0x29c947,2654435761)>>>0)
+  return choices[n%choices.length]+grades[grade].key
+ }
+ if(!Object.hasOwn(weapons,loadout.weapon))loadout.weapon='bar'
  const catalog={
+  ...Object.fromEntries(Object.entries(weapons).map(([key,w])=>[key,[weaponName(key),w.slots,w.sell,weaponDetail(key)]])),
   ...Object.fromEntries(Object.entries(fishKinds).map(([key,species])=>[key,[species.name,1,species.price,'送进厨房 · 需煮熟']])),
   tire:['旧轮胎',partSlots(1),115],engine:['发动机',partSlots(2),218],
   fridge:['冰箱',partSlots(3),150],
@@ -34,13 +59,19 @@ function createRaidLoot(controls,loadout){
   safe:'<rect x="3" y="8" width="30" height="22" rx="3" fill="#b6793a"/><path d="M4 17h28M9 8v22M27 8v22" stroke="#ffda82" stroke-width="3"/><rect x="15" y="13" width="6" height="10" fill="#393830"/>',
   bar:'<path d="M6 30L25 7q6-5 6 4" stroke="#e46a4c" stroke-width="5" fill="none"/>',
   axe:'<path d="M5 31L26 5" stroke="#db9e54" stroke-width="5"/><path d="M15 7L32 21l-8 5L11 13Z" fill="#ea603d"/><path d="M32 21l-8 5" stroke="#ffe3ac" stroke-width="4"/>',
+  knife:'<path d="M5 31l9-10 5 4-9 9z" fill="#b2734f"/><path d="M14 22L28 3l3 9-12 13Z" fill="#b7ced2"/><path d="M12 18l11 9" stroke="#dfb674" stroke-width="3"/>',
+  hammer:'<path d="M6 31L24 10" stroke="#d0a275" stroke-width="5"/><path d="M14 7l8-5 11 10-8 8z" fill="#657b85"/><path d="M20 4l11 10" stroke="#e4be7c" stroke-width="3"/>',
+  saber:'<path d="M5 32l7-8 4 3-7 8z" fill="#a06c42"/><path d="M12 25L24 11l5-9 3 9-6 11-10 7Z" fill="#9bc2c6"/><path d="M7 22l13 10" stroke="#e2ba78" stroke-width="3"/>',
   spear:'<path d="M4 32L23 13" stroke="#db9e54" stroke-width="4"/><path d="M16 10L26 20L32 14M16 10L22 4M21 15L27 9" stroke="#dce1cf" stroke-width="3" fill="none"/>'
  }
  for(const key of Object.keys(fishKinds))art[key]=art.fish
+ for(const [key,w] of Object.entries(weapons)){
+  if(w.grade)art[key]=art[w.family]+'<circle cx="29" cy="28" r="4" fill="'+w.color+'"/>'
+ }
  const pick=items=>items[Math.floor(Math.random()*items.length)]
  const caches=loadout.caches??={
-  garageA:{title:'工具柜',items:[pick(['axe','spear']),'board',pick(['wire','lens']),'dirtyWater']},
-  garageB:{title:'零件柜',items:journey.short?(journey.heavyGarage?['lens','cell','wire']:['tire','meds']):[pick(['engine','tire']),'cell']}
+  garageA:{title:'工具柜',items:[rollWeapon(journey.number,0,['axe','spear','knife','hammer','saber']),'board',pick(['wire','lens']),'dirtyWater']},
+  garageB:{title:'零件柜',items:[...(journey.short?(journey.heavyGarage?['lens','cell','wire']:['tire','meds']):[pick(['engine','tire']),'cell']),rollWeapon(journey.number+11,journey.region>=3?2:1)]}
  }
  const pack=loadout.food,stored=loadout.goods
  let current=null,vehicle=false
@@ -48,7 +79,7 @@ function createRaidLoot(controls,loadout){
  const supplies=journey.market.pack
  const used=()=>slots(pack)+supplies.list('pack').length
  const packName=()=>trailPacks[loadout.bag][0]
- const capacity=()=>loadout.bag+(loadout.upgrades.includes('bag')?2:0)
+ const capacity=()=>loadout.bag+proficiency.packBonus()
  const storedSlots=()=>slots(stored)+supplies.list('store').length+livingRoom.storedFurniture().length
  const parts={tire:1,engine:2,fridge:3}
  const nearby=()=>!expedition.active||Math.hypot(expedition.actor.x,expedition.actor.z-.5)<3.65
@@ -150,6 +181,18 @@ function createRaidLoot(controls,loadout){
   b.onclick=()=>{fn();tripSave.write(true);if(dialog.open)render()}
   row.append(b)
  }
+ function equipFrom(items,index){
+  const key=items[index],old=loadout.weapon
+  if(!weapons[key]||key===old)return
+  items.splice(index,1)
+  if(old!=='bar')items.splice(index,0,old)
+  loadout.weapon=key
+  controls.reset()
+ }
+ function upgradeInPack(){
+  const equipped=weapons[loadout.weapon]
+  return pack.some(key=>weapons[key]?.grade>equipped.grade)
+ }
  function render(){
   const cache=caches[current]
   const free=capacity()-used()
@@ -166,7 +209,8 @@ function createRaidLoot(controls,loadout){
   function row(k,count=1){
    const r=document.createElement('div'),w=weapons[k],item=catalog[k]
    r.className='kitRow'+(w||item[2]>80?' valuable':'')
-   r.innerHTML='<div><b>'+(w?w.name:item[0]+(count>1?' ×'+count:''))+'</b><small>'+(w?w.tip:(item[3]?item[3]+' ':'')+(count>1?'每件':'')+item[1]+'格 · ¥'+item[2])+'</small></div>'
+   const badge=w?'<span style="color:'+w.color+'"> · '+w.label+'</span>':''
+   r.innerHTML='<div><b>'+(w?w.name:item[0])+badge+(count>1?' ×'+count:'')+'</b><small>'+(w?weaponDetail(k):(item[3]?item[3]+' ':'')+(count>1?'每件':'')+item[1]+'格 · ¥'+item[2])+'</small></div>'
    r.insertAdjacentHTML('afterbegin','<svg aria-hidden="true" viewBox="0 0 36 36">'+art[k]+'</svg>')
    dialog.append(r);return r
   }
@@ -179,16 +223,26 @@ function createRaidLoot(controls,loadout){
    button(r,'换上',()=>{loadout.bag=Math.max(size,loadout.bag)},false,true)
    dialog.append(r)
   }
+  function noteFind(key,earned=true){
+   const credited=cache.credited??=[]
+   if(credited.includes(key))return
+   credited.push(key)
+   if(earned)proficiency.gain('salvage',2)
+  }
   cache?.items.forEach((k,i)=>{
    const r=row(k)
-   if(weapons[k])button(r,'换武器',()=>{cache.items[i]=loadout.weapon;loadout.weapon=k;controls.reset()},false,true)
-   else{
-    const need=used()+catalog[k][1]-capacity()
-    button(r,need>0?'差 '+need+' 格':'拿走',()=>{
-     pack.push(...cache.items.splice(i,1))
-     if(k==='tire'||k==='engine')factoryGear.learn('garage')
-    },need>0,true)
-   }
+   const need=used()+catalog[k][1]-capacity()
+   if(weapons[k])button(r,k===loadout.weapon?'已装备':'换上',()=>{
+    const previous=loadout.weapon
+    equipFrom(cache.items,i)
+    noteFind(k)
+    if(previous!=='bar')noteFind(previous,false)
+   },k===loadout.weapon,true)
+   button(r,need>0?'差 '+need+' 格':'拿走',()=>{
+    pack.push(...cache.items.splice(i,1))
+    noteFind(k)
+    if(k==='tire'||k==='engine')factoryGear.learn('garage')
+   },need>0,!weapons[k])
   })
   if(!cache){
    const tabs=document.createElement('nav')
@@ -197,10 +251,15 @@ function createRaidLoot(controls,loadout){
    dialog.append(tabs)
   }
   const heading=document.createElement('h3')
-  heading.textContent=vehicle?space(roomLeft()):cache?'背包 · '+weapons[loadout.weapon].name:packName()+' · '+weapons[loadout.weapon].name
+  heading.textContent=vehicle?space(roomLeft()):(cache?'背包':packName())+' · '+weaponName(loadout.weapon)
   if(!cache&&!vehicle&&used()&&nearby())button(heading,roomLeft()>0?'全部装车':'仓库已满',()=>unload(),roomLeft()<1,true)
   if(!cache&&!nearby()&&(vehicle||used()))heading.insertAdjacentHTML('beforeend','<small>回车旁存取</small>')
   dialog.append(heading)
+  if(!vehicle){
+   const equipped=document.createElement('small')
+   equipped.textContent=weaponDetail(loadout.weapon)
+   dialog.append(equipped)
+  }
   function suppliesRows(at){
    for(const i of supplies.list(at)){
     const r=document.createElement('div'),info=supplies.info(i)
@@ -228,10 +287,15 @@ function createRaidLoot(controls,loadout){
    }
   eachStack(pack,(k,i,count)=>{
    const r=row(k,count)
+   if(weapons[k]){
+    const extra=catalog[loadout.weapon][1]-catalog[k][1]
+    const blocked=loadout.weapon!=='bar'&&extra>0&&extra>free
+    button(r,k===loadout.weapon?'已装备':blocked?'背包已满':'换上',()=>equipFrom(pack,i),blocked||k===loadout.weapon,true)
+   }
    if((k==='meds'||k==='can'||k==='cleanWater')&&controls.health()<100)button(r,'回血',()=>{controls.heal(k==='meds'?36:k==='cleanWater'?10:14);pack.splice(i,1)})
    if(!cache&&nearby()&&fishKinds[k])button(r,'送进厨房',()=>transfer(i))
    else if(!cache&&nearby())button(r,catalog[k][1]>roomLeft()?'缺 '+(catalog[k][1]-roomLeft())+' 格':'装车',()=>transfer(i),!nearby()||catalog[k][1]>roomLeft())
-   if(cache)button(r,'放回',()=>cache.items.push(...pack.splice(i,1)))
+   if(cache)button(r,'放回',()=>{noteFind(k,false);cache.items.push(...pack.splice(i,1))})
   })
   }else{
    suppliesRows('store')
@@ -304,5 +368,5 @@ function createRaidLoot(controls,loadout){
   vehicle=truck;current=id;expedition.stopInput();render();dialog.showModal();dialog.scrollTop=0
  }
  dialog.onclose=()=>{expedition.stopInput();tripSave.write(true)}
- return {catalog,weapons,art,receive,contains:key=>pack.includes(key),show,capacity,value,unload,tick,storedSlots,used,get equipped(){return loadout.weapon},get weapon(){return weapons[loadout.weapon]}}
+ return {catalog,weapons,art,weaponName,weaponDetail,rollWeapon,upgradeInPack,receive,contains:key=>pack.includes(key),show,capacity,value,unload,tick,storedSlots,used,get equipped(){return loadout.weapon},get weapon(){return weapons[loadout.weapon]}}
 }

@@ -84,7 +84,7 @@ function createConvoy(root,patrols,kinds,defeated,state,pause){
  const smoke=Array.from({length:7},()=>add(site,new T.Mesh(new T.DodecahedronGeometry(.45),new T.MeshBasicMaterial({color:0xff692b,transparent:true,depthWrite:false}))))
  let time=0
  function tick(dt){
-  site.visible=Math.abs(travel-s)<34
+  site.visible=Math.abs(roadViewerMeter()-s)<34
   if(!site.visible)return
   time+=dt
   const taken=state.convoyPart!=null

@@ -37,7 +37,7 @@ const marketSlots=()=>journey?(journey.market.state.taken.includes('fridge')&&!j
 // Existing saves retain both the truck's four base slots and all purchased extensions.
 const cap=()=>4+(journey?(tripSave.supplies.bed??6):0)+(window.marketRaid?livingRoom.storageBonus():0)+(journey?.missions?.effects.slots??0)+2*(levels[3]+shelves)+6*levels[5]+(window.marketRaid?4*factoryGear.amount("rack"):0)+(journey?10*fleet.cargoCount():0)
 const say=(s,t=2.4)=>{message=s;timer=t}
-const modal=()=>$("fishing")?.open||$('factoryGear')?.open||!!$("fleetPanel")?.open||!!$("driveMenu")?.open||window.marketRaid?.busy()||$('cargoChoice').open||!!$('appraisal')?.open||!!$("devicePanel")?.open||!!$('supplyPack')?.open||!!$('nightCamp')?.open||$('shop').open||$('end').open||!!journey?.active()
+const modal=()=>$('factoryGear')?.open||!!$("fleetPanel")?.open||!!$("driveMenu")?.open||window.marketRaid?.busy()||$('cargoChoice').open||!!$('appraisal')?.open||!!$("devicePanel")?.open||!!$('supplyPack')?.open||!!$('nightCamp')?.open||$('shop').open||$('end').open||!!journey?.active()
 const stash=group(chassis),motor=group(chassis),fridge=group(chassis),wagon=group(rig,0,0,4.8)
 const models=[],hoops=new Map()
 function model(k){
@@ -531,11 +531,12 @@ while(shuffledRooms.length){
  furnishedRoute.push(set*3,set*3+1,set*3+2)
 }
 const dropDistance=n=>n*10+([3,1,0,0,0,0,-3,6][n%30]??3)
-function populate(){
+function populate(viewer=travel){
  if(journey?.cargoTrial||journey?.productionTrial)return
  const random=journey?journey.roll:Math.random
  const reserved=s=>journey&&(fork.active(s)||journey.frames.some(t=>s>=t.s-6&&s<t.s+23)||Math.abs(workshop.stop.s-s)<12||journey.stations.some(t=>Math.abs(t.s-s)<11)||journey.houses.some(t=>Math.abs(t.s-s)<9))
- while(next<travel+55){
+ const horizon=Math.min(viewer,finish)
+ while(next<horizon+55){
   const k=next===5?0:next===14||next===24?2:next===64?5:Math.floor(random()*5)
   const d=next===5?1:next===14?-1:random()>.5?1:-1
   if((next<=64||!reserved(next))&&(k!==5||!journey&&!wagon.visible))spawn(k,d*(k===5?3.45:2+random()*1.45),next)
@@ -547,14 +548,14 @@ function populate(){
   if(next>66&&!reserved(next)&&random()<(journey ? .18 : .45))spawn((k+1+Math.floor(random()*4))%5,-d*3.35,next+.5)
   next=next===5?14:next===14?24:next===24?34:next===34?52:next===52?64:next+(journey?20+random()*15:9+random()*6)
  }
- while(!journey&&homeDrop*10<travel+48){
+ while(!journey&&homeDrop*10<horizon+48){
   const n=homeDrop++,j=n%30,k=6+furnishedRoute[j]
   const s=dropDistance(n)
   let x=j%2?-2.22:2.25
   if(roadside.some(o=>Math.abs(o.s-s)<1.7&&Math.sign(o.x)===Math.sign(x)))x*=-1
   if((n>=30||!cottageKeys.has(k))&&!livingRoom.owns(k))spawn(k,x,s)
  }
- while(barrier<travel+52){
+ while(barrier<horizon+52){
   const d=random()<.5?-1:1
   const x=d*(barrier===43?2.43:1.25+random()*1.38)
   if((barrier<55||barrier>92)&&!reserved(barrier))wreck(x,barrier)
@@ -1317,13 +1318,21 @@ function key(e){return ({ArrowUp:'w',ArrowDown:'s',ArrowLeft:'a',ArrowRight:'d'}
 onkeydown=e=>{
  if(modal()){if(key(e)==='e'&&!e.repeat)$('shop').close();return}
  const k=key(e)
- if(k===' ')e.preventDefault()
+ if(k===' '){
+  e.preventDefault()
+  if(expedition.active){if(!e.repeat)window.marketRaid?.beginStrike('space');return}
+ }
  if(k==='q'&&!e.repeat)expedition.enterExit()
  else if(k==='f'&&!e.repeat)expedition.interact()
  else if(k==='e'&&!e.repeat&&!expedition.active)openShop()
  else keys.add(k)
 }
-onkeyup=e=>keys.delete(key(e))
+onkeyup=e=>{
+ const k=key(e)
+ if(k==='f')fishingStop?.release()
+ if(k===' ')window.marketRaid?.endStrike('space')
+ keys.delete(k)
+}
 onblur=()=>{keys.clear();clearPressed()}
 for(const b of document.querySelectorAll('[data-key]')){
  b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);keys.add(b.dataset.key);b.classList.add('pressed')}
@@ -1522,14 +1531,16 @@ const garage=group(scene)
 depot(garage,true)
 waterTower(group(garage,-4.336,0,-.892))
 garage.rotation.y=-PI/2;garage.visible=false
+function roadViewerMeter(){return expedition.active?travel-expedition.actor.z:travel}
 function updateWorld(dt){
+ const walking=expedition.active,viewer=roadViewerMeter()
  fork?.update(dt)
- const garageAt=journey?journey.nearest(journey.stations).s:98
+ const garageAt=journey?journey.nearest(journey.stations,viewer).s:98
  garage.position.set(10.913-pos,0,travel-garageAt)
- garage.visible=Math.abs(travel-garageAt)<32
- populate()
+ garage.visible=Math.abs(viewer-garageAt)<32
+ populate(viewer)
  camp.position.set(-pos,0,travel-finish)
- camp.visible=travel>finish-42
+ camp.visible=Math.abs(viewer-finish)<42
  let best=Infinity,attract=null,attractDistance=power()-.15
  const collecting=autoCollect&&levels[0]&&v>0&&run&&!job&&!expedition.ready
  near=null;docking=null;guides.visible=false
@@ -1539,7 +1550,8 @@ function updateWorld(dt){
   if(z>45&&!o.stored&&o.k!==5&&!o.donor&&!(journey&&o.k===0&&!levels[0])){
    p.removeFromParent();roadside.splice(roadside.indexOf(o),1);continue
   }
-  p.visible=z>-34&&z<(o.k===5?27:22)
+  const viewedZ=viewer-o.s
+  p.visible=viewedZ>-34&&viewedZ<(o.k===5?27:22)
   if(o.donor){
    // Retain the parts for backtracking, without updating distant scene graphs.
    if(!p.visible){if(p.parent)p.removeFromParent();continue}
@@ -1547,13 +1559,14 @@ function updateWorld(dt){
    if(o.hit)o.x=Math.sign(o.x)*Math.min(6.65,Math.abs(o.x)+dt*5)
   }
   p.position.set(o.x-pos,o.k!==undefined?heightOf[o.k]*.73:0,z)
-  if(o.k===undefined||o.k===5&&wagon.visible||o.k>=6&&livingRoom.owns(o.k))continue
+  if(walking||o.k===undefined||o.k===5&&wagon.visible||o.k>=6&&livingRoom.owns(o.k))continue
   const d=Math.hypot(o.x-pos,z)
   if(d<best){best=d;near=o}
   if(collecting&&!o.stored&&o.k!==5&&d<attractDistance&&spaceFor(o.k)){
    attract=o;attractDistance=d
   }
  }
+ if(walking)return
  const offer=journey?.stationTarget()
  if(offer&&offer.d<best){near=offer;best=offer.d}
  const tow=looseTrailer()
@@ -1657,13 +1670,18 @@ function stepSparks(dt){
   a.vel.y-=dt*9.81;a.m.position.addScaledVector(a.vel,dt)
  }
 }
-view.afterCamera=()=>{placePins();window.marketRaid?.maintenance.placeProgress()}
+view.afterCamera=()=>{placePins();expedition.guideTruck();window.marketRaid?.maintenance.placeProgress()}
 let remainder=0
 view.suspension=true
 view.simulate=dt=>{
- if(livingRoom.open){livingRoom.tick(dt);if(journey)factoryGear.tick(dt);return}
- if(shop.open){run=false;garageTick(dt);return}
- if(modal()||dt<=0){run=false;return}
+ if(livingRoom.open){window.marketRaid?.clearStrikeInput();livingRoom.tick(dt);if(journey)factoryGear.tick(dt);return}
+ if(shop.open){window.marketRaid?.clearStrikeInput();run=false;garageTick(dt);return}
+ if(modal()){
+  window.marketRaid?.clearStrikeInput()
+  if(fishingStop?.active)fishingStop.cancel()
+  run=false;return
+ }
+ if(dt<=0)return
  fishingStop?.tick(dt)
  window.marketRaid?.align()
  journey?.update(dt)
@@ -1673,7 +1691,7 @@ view.simulate=dt=>{
  $('factoryBtn').disabled=!!job
  dirty=true;timer-=dt;receiptLeft-=dt
  const [a,l]=expedition.active?[0,0]:controls(dt)
- if(!expedition.active)updateWorld(dt)
+ updateWorld(dt)
  fishingStop?.tick(0)
  if(journey&&tripSave.supplies.garageEngine&&special[2]&&v>6&&travel>journey.yard.s+12)journey.missions.mark('garageEngineRun')
  expedition.tick(dt)
@@ -1718,7 +1736,12 @@ view.target=()=>{
  if(fork&&!$('shop').open)center[2]=T.MathUtils.lerp(center[2],workshop.attached?-2:-4.1,fork.lead())
  if(!expedition.blend)return center
  const a=expedition.actor
+ const fishAim=fishingStop?.focus
+ const fishX=fishAim?T.MathUtils.lerp(a.x,fishAim.x,.28):a.x
+ const fishZ=fishAim?T.MathUtils.lerp(a.z,fishAim.z,.28):a.z
  const focus=window.marketRaid?.maintenance.focus||0
- return [a.x*(1-.62*focus),.85+.29*focus,a.z].map((n,i)=>T.MathUtils.lerp(center[i],n,expedition.blend))
+ return [fishX*(1-.62*focus),.85+.29*focus,fishZ].map((n,i)=>T.MathUtils.lerp(center[i],n,expedition.blend))
 }
+view.onTravel=()=>{if(journey)proficiency.drive(journey.miles+Math.min(travel,finish))}
+view.footTerrain=()=>expedition.active&&location.hash!=='#preview'?{actor:expedition.actor,lateral:pos}:null
 yaw=.12;pitch=.91

@@ -13,6 +13,7 @@ if(journey&&$('missionBtn')&&$('roadFight')){
   factoryBtn:'M3 20V9l6 4V9l6 4 1-10h3l2 17zM7 17h1m4 0h1m4 0h1',
   raidBag:'M8 6V3h8v3M4 20V9q0-3 4-3h8q4 0 4 3v11zM8 20v-7h8v7M8 10h8',
   dayDial:'M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2M16 12a4 4 0 1 1-8 0 4 4 0 1 1 8 0',
+  melee:'M5 20l4-4m-3-3 5 5m-3-3L19 4l1 1-6 12',
   auto:'M4 5v9a8 8 0 0 0 16 0V5h-5v9a3 3 0 0 1-6 0V5zM4 9h5m6 0h5',
   close:'M6 6l12 12M6 18 18 6'
  }
@@ -48,10 +49,20 @@ if(journey&&$('missionBtn')&&$('roadFight')){
    btn.onclick=()=>{close();source.click()}
    list.append(btn)
   }
-  entry('roadPerk','可选强化')
+  entry('roadPerk','熟练度')
   entry('missionBtn',$('missionBtn').textContent,'flag')
   entry('mapBtn','路线','mapBtn',!walk)
   entry('raidBag','随身背包')
+  const melee=document.createElement('button')
+  melee.dataset.action='meleeMode'
+  const setMeleeLabel=()=>{
+   const automatic=marketRaid.autoMelee()
+   melee.innerHTML=icon('melee')+(automatic?'近战 · 自动':'近战 · 手动')
+   melee.setAttribute('aria-pressed',String(automatic))
+  }
+  setMeleeLabel()
+  melee.onclick=()=>{marketRaid.setAutoMelee(!marketRaid.autoMelee());setMeleeLabel()}
+  list.append(melee)
   entry('garage','车辆改装','tool',!walk)
   entry('houseBtn','生活车厢','houseBtn',!walk||$('houseBtn').classList.contains('atDoor'))
   entry('factoryBtn',null)
@@ -64,6 +75,14 @@ if(journey&&$('missionBtn')&&$('roadFight')){
   entry('deviceEntry',null,'tool')
   entry('auto',null,'auto',!walk)
   entry('dayDial',null)
+  if(!walk&&marketRaid?.nightLightsAvailable){
+   const light=document.createElement('button')
+   light.dataset.action='nightLights'
+   light.innerHTML=icon('dayDial')+(marketRaid.lightsOut?'开车灯':'熄灯等待')
+   light.disabled=Math.abs(v)>=1
+   light.onclick=()=>{close();marketRaid.toggleNightLights()}
+   list.append(light)
+  }
   entry('resetCam','重置视角','aim')
   menu.showModal()
  }

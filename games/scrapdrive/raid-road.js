@@ -42,7 +42,7 @@ function buildRaidGarage(site){
    const id=site.id+(d<0?'A':'B')
    nodes.push({block:blocks.at(-1),x,z,id,gem,origin:root.position,raid:true,kind:'search',label:(d<0?'搜工具柜':'搜零件柜')})
   }
-  const engine={id:'garageEngine',x:1.77,z:-2.54,raid:true,kind:'search',label:'搬高扭矩发动机',block:nodes[0].block}
+  const engine={id:'garageEngine',x:1.77,z:-2.54,origin:root.position,raid:true,kind:'search',label:'搬高扭矩发动机',block:nodes[0].block}
   const prize=group(root,engine.x,1.35,engine.z)
   prize.add(model(2))
   badge(prize,'高扭矩发动机',1.65,.42,0,1.05,.48,0)
@@ -63,7 +63,7 @@ function buildRaidGarage(site){
   }
   function tick(a,outside){
    root.position.set(5.72-pos,0,travel-site.s+1.45)
-   root.visible=Math.abs(site.s-travel)<27
+   root.visible=Math.abs(root.position.z-(outside?a.z:0))<27
    roof.visible=!outside||a.x<root.position.x-1.6
    prize.visible=engine.available()
    for(const n of nodes)n.gem.rotation.y+=.035

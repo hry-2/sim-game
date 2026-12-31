@@ -204,7 +204,7 @@ function buildMarket(site){
  }
  function tick(a,outside,held,t){
   root.position.set(5.72-pos,0,travel-site.s+1.45)
-  root.visible=Math.abs(travel-site.s)<28
+  root.visible=Math.abs(root.position.z-(outside?a.z:0))<28||data.pushing
   cart.visible=root.visible&&(data.pushing?outside:!data.folded)
   if(!root.visible)return
   const cut=outside&&a.x>root.position.x-2.9&&Math.abs(a.z-root.position.z)<6.5

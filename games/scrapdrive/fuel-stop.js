@@ -190,7 +190,7 @@ function buildFuelStop(site){
  }
  function tick(a,outside,time,busy,dt){
   root.position.set(-pos,0,travel-site.s)
-  root.visible=Math.abs(root.position.z)<36
+  root.visible=Math.abs(root.position.z-(outside?a.z:0))<36
   if(!root.visible)return
   const cut=outside&&a.x+pos>2.24
   roof.visible=front.visible=canopy.visible=!cut
@@ -222,7 +222,7 @@ function buildFuelStop(site){
   }
  }
  function guide(a){
-  if(!close()||site.stage===4)return
+  if(Math.abs(a.z-root.position.z)>=7.5||site.stage===4)return
   const x=a.x+pos,z=a.z-root.position.z
   const back=site.stage===3
   let goal

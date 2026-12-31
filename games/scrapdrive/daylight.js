@@ -1,6 +1,6 @@
 'use strict'
 function journeyClock({room,showcase,fill,lamp,windowLight,life,stop}){
- let minutes=480
+ let minutes=journey?.short&&!journey.cargoTrial&&!journey.productionTrial?1080:480
  const hour=()=>minutes%1440/60
  const display=()=>String(Math.floor(hour())).padStart(2,'0')+':'+String(Math.floor(minutes)%60).padStart(2,'0')
  const dial=document.createElement('button'),panel=document.createElement('dialog')
@@ -104,7 +104,7 @@ function journeyClock({room,showcase,fill,lamp,windowLight,life,stop}){
   scene.background.copy(mist).lerp(rose,dusk).lerp(blue,dark)
   scene.fog.color.copy(scene.background);scene.fog.density=.009+.009*dark
   uniforms.moonlight.value=dark*(inside?.32:1)
-  for(const beam of beams)beam.intensity=lights*206
+  for(const beam of beams)beam.intensity=window.marketRaid?.lightsOut?0:lights*206
   torch.intensity=expedition.active?lights*55:0
   const a=expedition.actor,y=expedition.facing
   torch.position.set(a.x,1.24,a.z);torch.target.position.set(a.x+sin(y)*3,.15,a.z+cos(y)*3)

@@ -342,7 +342,7 @@ function cabinLife(room,placed,slots,cat,isDemo,fridgeDoor){
  function applyLasting(meal){
   if(meal.lasting&&!isDemo())state().lastingUntil=livingRoom.minutes+60
  }
- function finishDish(recipe){
+ function finishDish(recipe,byPlayer=false){
   if(!recipe||missing(recipe))return false
   const s=state()
   if(recipe.hot&&!s.fire){s.fuel--;s.fire=45}
@@ -350,7 +350,7 @@ function cabinLife(room,placed,slots,cat,isDemo,fridgeDoor){
    if(key==='food')s.food-=n
    else storage.take(key,n,now())
   }
-  const nutrition=recipe.gain+(s.spiced?15:0),gain=recipe.reserve?0:Math.min(100-s.energy,nutrition)
+  const nutrition=recipe.gain+(s.spiced?15:0)+(byPlayer&&!isDemo()?proficiency.cookingBonus():0),gain=recipe.reserve?0:Math.min(100-s.energy,nutrition)
   const extra=recipe.servings-(recipe.reserve?0:1)
   s.meal=6;s.spiced=false;s.energy+=gain
   s.lastDish={name:recipe.name,servings:recipe.servings,gain:nutrition,lasting:recipe.lasting}
@@ -358,6 +358,7 @@ function cabinLife(room,placed,slots,cat,isDemo,fridgeDoor){
   for(let i=0;i<extra;i++)(s.leftovers??=[]).push({name:recipe.name,gain:nutrition,lasting:recipe.lasting,left:720,cold:false})
   note(recipe.name+' · '+foodQuality(nutrition).label+' · '+recipe.servings+' 份 · 每份体力 +'+nutrition+(recipe.lasting?' · 行车更省体力':''),5)
   if(!isDemo()){
+   if(byPlayer)proficiency.gain('cooking',proficiency.cookingXp(Object.keys(recipe.uses).length,recipe.hot))
    if(recipe.hot)recordCabinEvent('meal')
    if(Object.keys(recipe.uses).length>=2)recordCabinEvent('combinedMeal')
    if(Object.keys(recipe.uses).some(key=>fishKinds[key]))recordCabinEvent('cookFish')
@@ -508,7 +509,7 @@ function cabinLife(room,placed,slots,cat,isDemo,fridgeDoor){
    case 10:s.lamp=!s.lamp;note(s.lamp?'床头灯已点亮':'已关灯');break
    case 18:if(s.fire){s.fire=0;note('炉火已关闭')}else{s.fuel--;s.fire=45;note('炉火可用 45 秒 · 用汤锅煮热汤')}break
    case 19:
-    if(finishDish(recipe)&&!isDemo())tripSave.write(true)
+    if(finishDish(recipe,true)&&!isDemo())tripSave.write(true)
     break
    case 20:s.spiced=true;note('下一餐额外恢复 15 点体力');break
    case 25:scan();break

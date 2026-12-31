@@ -54,6 +54,7 @@ const journey=(()=>{
   const home=houses[0],bedHouse=houses.find(h=>h.goods.includes(9))
   const bedIndex=bedHouse.goods.indexOf(9)
   ;[home.goods[0],bedHouse.goods[bedIndex]]=[bedHouse.goods[bedIndex],home.goods[0]]
+  for(const kind of [18,19])if(!home.goods.includes(kind))home.goods.push(kind)
   Object.assign(home,{s:18,name:'废弃民宅',sign:'HOME'})
  }
  const routeEnd=short?190:region===1?840:[820,860,900][Math.floor(number/3)%3]
@@ -117,7 +118,7 @@ const journey=(()=>{
  }
  stops.push(yard,convoy,...trailers,...ponds)
  if(short)stops.splice(0,stops.length,...shortStops,...starterFrames,...ponds)
- const nearest=list=>list.reduce((a,b)=>Math.abs(travel-a.s)<=Math.abs(travel-b.s)?a:b)
+ const nearest=(list,at=travel)=>list.reduce((a,b)=>Math.abs(at-a.s)<=Math.abs(at-b.s)?a:b)
  const find=k=>houses.find(h=>h.goods.includes(k))
  const routeDialog=$('atlas'),choice=$('partChoice')
  let missions
@@ -140,7 +141,7 @@ const journey=(()=>{
   if(stop===market)return (market.state.taken.length+['ice','shelf'].filter(k=>market.pack?.empty(k)).length)+' / 4'
   if(stop.factory)return workshop.attached?'已挂接':!wagon.visible?'先接生活车厢':fleet.lock(workshop.stop)||'对准尾钩'
   if(stop===fuelStop)return ['未搜刮','已找到撬棍','仓库已开','待吊装','已装车'][stop.stage]
-  if(stop.goods)return stop.taken+' / 5'
+  if(stop.goods)return stop.taken+' / '+stop.goods.length
   if(stop.choices)return stop.claimed==null?'二选一':rareName(stop.claimed,stop.level)
   if(stop.tow)return wagon.visible?'已挂接':'对准车钩'
   return '终点'
@@ -279,13 +280,13 @@ const journey=(()=>{
  function update(dt){
   seconds+=dt
   burst=Math.max(0,burst-dt);cooldown=Math.max(0,cooldown-dt)
-  const s=nearest(stations)
+  const viewer=roadViewerMeter(),s=nearest(stations,viewer)
   cache.position.set(3.31-pos,0,travel-s.s)
-  cache.visible=s.claimed==null&&Math.abs(cache.position.z)<31
+  cache.visible=s.claimed==null&&Math.abs(viewer-s.s)<31
   if(short){
    cache.visible=false
    tradingPost.position.set(-6.9-pos,0,travel-stations[0].s)
-   tradingPost.visible=Math.abs(travel-stations[0].s)<36
+   tradingPost.visible=Math.abs(viewer-stations[0].s)<36
   }
   cache.children.at(-1).rotation.y=seconds*2
   cache.children.at(-1).position.y=1.138+.082*sin(seconds*3)
@@ -293,7 +294,7 @@ const journey=(()=>{
   if(target===convoy&&tripSave.supplies.convoyPart!=null)target=null
   if(target===crossing&&fork.state.side)target=null
   if(target===fuelStop&&fuelStop.stage===4||target?.factory&&workshop.attached)target=null
-  if(target&&(target.tow&&wagon.visible||target.goods&&target.taken===5))target=null
+  if(target&&(target.tow&&wagon.visible||target.goods&&target.taken>=target.goods.length))target=null
  }
  function stationTarget(){
   if(!cache.visible)return null
@@ -313,6 +314,7 @@ const journey=(()=>{
   return theme.name+' · 探索 '+n+' / 6 处 · 搬回 '+items+' 件家具 · 收取 '+rare+' 件稀有零件。总行程 '+(miles+routeEnd)+' 米。'
  }
  function hud(){
+  if(expedition.active&&fishingStop?.active)return
   const fishing=ponds.find(p=>Math.abs(travel-p.s)<8)
   if(!cargoTrial&&fishing){
    setHudText('goal','左侧'+fishing.name+' · 可钓'+fishKinds[fishing.fish].name);return

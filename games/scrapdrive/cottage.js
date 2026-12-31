@@ -83,9 +83,9 @@ function buildCottage(site=null){
  box(roof,5.438,3.61,-2.283,.66,1.623,.741,tiles)
  box(roof,5.438,4.392,-2.283,.806,.157,.884,steel)
  box(roof,5.438,4.473,-2.283,.519,.039,.547,iron)
- function item(k,x,z,size,angle=0){
+ function item(k,x,z,size,angle=0,maxWidth=x===1.86?1.85:1.24){
   const obj=model(k),[w,h,d]=obj.userData.size
-  if(site)size=Math.min(size,(x===1.86?1.85:1.24)/Math.max(w,d))
+  if(site)size=Math.min(size,maxWidth/Math.max(w,d))
   obj.scale.setScalar(size);obj.position.set(x,.06+h*size/2,z);obj.rotation.y=angle
   root.add(obj)
   const q=Math.abs(cos(angle)),r=Math.abs(sin(angle))
@@ -95,7 +95,8 @@ function buildCottage(site=null){
   n.gem=jewel;furniture.push(n)
  }
  if(site){
-  const spots=[[1.86,-1.87,3.2],[.74,2.74,2.3,PI/2],[5.92,-2.68,3.1],[6.35,1.21,2.5,-PI/2],[4.996,3.35,2.4,PI]]
+  const spots=[[1.86,-1.87,3.2],[.74,2.74,2.3,PI/2],[5.92,-2.68,3.1],[6.35,1.21,2.5,-PI/2],[4.996,3.35,2.4,PI],
+   [.82,-3.35,2.3,0,.88],[3.18,-3.35,2.3,0,.88]]
   site.goods.forEach((k,i)=>item(k,...spots[i]))
   box(roof,1.87,3.93,0,3.35,.14,1.05,brass)
   badge(roof,site.sign,3.22,.94,1.87,4.01,0,0).rotation.x=-PI/2
@@ -133,7 +134,7 @@ function buildCottage(site=null){
  }
  function tick(actor,outside,held,clock){
   root.position.set(7-pos,0,travel-(site?.s??0)+1.45)
-  root.visible=Math.abs(travel-(site?.s??0))<29
+  root.visible=Math.abs(root.position.z-(outside?actor.z:0))<29
   const x=actor.x-root.position.x,z=actor.z-root.position.z
   upper.visible=!(outside&&unlocked&&x> -2.28&&x<8.7&&Math.abs(z)<5.61)
   door.visible=!unlocked||upper.visible

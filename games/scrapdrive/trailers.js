@@ -606,7 +606,7 @@ function createFleet(stops){
  function buildFrame(){
   const parked=builtFrames.find(t=>!t.attached&&!t.used)
   if(!workshop.attached||!parked&&(metal<6||!tire()))return false
-  if(!parked){metal-=6;consume(tire());bag.forEach(stow);selected=0}
+  if(!parked){metal-=6;consume(tire());bag.forEach(stow);selected=0;proficiency.gain('making',proficiency.makingXp(6))}
   attach(parked||createFrame(),0);update(0)
   journey.missions.mark('buildFrame')
   tripSave.write(true);say('空车厢已接上 · 在牵引菜单改造')

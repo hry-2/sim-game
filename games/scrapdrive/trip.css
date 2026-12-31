@@ -48,14 +48,10 @@ output{padding:11px 18px;font-size:14px}output:empty{display:none}
 .busy footer,.busy .dial,.busy #resetCam{opacity:0;visibility:hidden}
 dialog{position:fixed;background:#1b2224;color:#f9f5ea;width:min(430px,96vw);padding:22px;border-radius:18px;max-height:94dvh;overflow:auto;touch-action:pan-y}
 #residentMeals,#mealRoad{font-size:12px;padding:4px 7px;border-radius:6px;background:#26392c;color:#ffe5a5}
-#fishing{background:#193332;color:#fae6b6;border:1px solid #b19869;border-radius:14px;width:min(342px,94vw);padding:14px}
-#fishing header{position:static;display:flex;justify-content:space-between;align-items:center;padding:0;background:none}
-#fishing p{min-height:2.5em}
-#fishing .biteTrack{position:relative;margin:12px 9px 21px;height:15px;background:#192321;border-radius:8px}
-#fishing .biteTrack i{position:absolute;left:47%;width:30%;height:100%;background:#7ec78f;border-radius:6px}
-#fishing .biteTrack em{position:absolute;left:0;top:-4px;border-radius:5px;width:7px;height:23px;background:#fbeac1}
-#fishAction{width:100%;min-height:46px}
-#fishAction.biting{background:#86d49b}
+#fishAction{min-width:114px;min-height:49px;touch-action:none;user-select:none}
+#fishAction.biting{background:#8bd6a0;color:#1d3628;border-color:#cdf5d0}
+#fishAction.pulling{background:#ebbc78;color:#3b271a}
+#fishTension{width:106px;height:12px;accent-color:#f6be68;pointer-events:none}
 #cookbook{padding:14px;width:min(420px,95vw);background:#19302c;border:1px solid #a87e48}
 #cookbook[open]{display:flex;flex-direction:column;gap:9px}
 #cookbook header,#cookbook article{display:flex;justify-content:space-between;align-items:center;gap:12px}
@@ -786,7 +782,6 @@ body:has(dialog[open]) #deviceEntry{display:none}
 .tour #hud .route .row{width:36px}
 .tour #hud #roadFight #roadPerk,.tour #hud.parked .dial{display:none}
 .tour #hud #driveMore{position:relative}
-.tour #hud:has(#roadPerk:not([hidden])) #driveMore:after{content:"";position:absolute;right:4px;top:4px;width:8px;height:8px;background:#ffc057;border-radius:50%;box-shadow:0 0 0 2px #173431}
 #driveMenu nav button[data-action=roadPerk]{color:#ffce76;border-color:#c5994d}
 .tour #hud #roadFight:has(#roadRescue:not([hidden])) #turbo{display:none}
 .tour #hud #roadFight:has(#roadRescue:not([hidden])) #roadShop{padding-inline:5px}
@@ -965,5 +960,30 @@ body:has(#cabinUI.arranging) #dayDial{display:none}
 #fleetPanel .frameMenu small{display:block}
 #fleetPanel .frameMenu select{min-height:38px;background:#24382e;color:#fff3ce;border:1px solid #8b7450;border-radius:7px;padding:0 7px}
 
-#fishing .fishTour{display:flex;gap:4px;margin-top:6px}
-#fishing .fishTour button{flex:1;min-height:40px;padding:4px;font-size:12px}
+.fishTour{position:absolute;bottom:calc(var(--pad) + 134px);left:var(--pad);display:flex;gap:4px;pointer-events:auto}
+.fishTour button{min-height:40px;padding:4px;font-size:12px}
+
+#truckGuide{display:inline-flex;flex:none;align-items:center;gap:4px;margin-inline-start:auto;padding:4px 7px;border:1px solid #7bc4ac80;border-radius:7px;background:#102e2a;color:#b8f3d9;font-size:12px;line-height:16px;white-space:nowrap;pointer-events:none}
+#truckGuide b{display:inline-grid;place-items:center;width:15px;height:16px;color:#e2ffe9;font-size:16px}
+
+#meleeAttack{position:absolute;right:var(--right,var(--pad));bottom:calc(var(--bottom,var(--pad)) + 8px);width:70px;height:70px;min-height:70px;padding:0;border-radius:50%;touch-action:none;user-select:none}
+#meleeAttack svg{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg);pointer-events:none}
+#meleeAttack span{position:relative;pointer-events:none}
+#meleeAttack circle{fill:none;stroke-width:2.4}
+#meleeAttack .attackTrack{stroke:#623d2b4a}
+#meleeAttack .attackArc{stroke:#fff0ba;stroke-dasharray:100;stroke-dashoffset:0}
+#meleeAttack.swinging{background:#b77947;color:#fff4da;border-color:#e9b371}
+#meleeAttack.queued .attackArc{stroke:#f7da7d}
+#meleeAttack.connected{background:#fff1bd;color:#382513}
+@media(max-width:780px),(pointer:coarse){
+ #hud:has(#meleeAttack:not([hidden])) main{bottom:calc(var(--bottom,var(--pad)) + 92px);right:var(--right,var(--pad))}
+}
+
+#proficiencyPanel{width:min(410px,94vw);background:#193734;color:#f8e9cb;border:1px solid #bda06d}
+#proficiencyPanel header{position:static;display:flex;align-items:center;justify-content:space-between}
+#proficiencyPanel article{display:grid;grid-template-columns:1fr auto;gap:5px 10px;padding:10px 0;border-bottom:1px solid #ffffff20}
+#proficiencyPanel article small,#proficiencyPanel progress{grid-column:1/-1}
+#proficiencyPanel article span{font-size:12px;color:#e5bf7b}
+#proficiencyPanel .skillBenefit{color:#e8c785}
+#proficiencyPanel progress{width:100%;height:8px;accent-color:#e9b75d}
+#skillToast{position:absolute;top:32%;left:50%;transform:translateX(-50%);background:#15332bea;color:#f7d089;border:1px solid #a68751;padding:5px 13px;border-radius:9px;font-size:13px;pointer-events:none;white-space:nowrap}

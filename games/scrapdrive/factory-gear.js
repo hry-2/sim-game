@@ -93,6 +93,10 @@ const factoryGear=(()=>{
  function compressorInStorage(){
   return (journey.market.state.items||[]).find(item=>item.kind==='coil'&&item.at==='store')
  }
+ function adjustedCost(id,price){
+  return ['frame','cargoTrailer','sorterTrailer'].includes(id)?price:proficiency.makingCost(price)
+ }
+ const costFor=id=>adjustedCost(id,recipes.find(recipe=>recipe[0]===id)[2])
  function craft(id){
   checkProgress()
   const recipe=recipes.find(r=>r[0]===id)
@@ -104,17 +108,17 @@ const factoryGear=(()=>{
   if(id==='frame')return fleet.buildFrame()
   if(journey.cargoTrial&&amount('trialChoice'))return false
   const trailer=id==='cargoTrailer',sortingTrailer=id==='sorterTrailer'
-  const cost=trailer&&fleet.storedCargo||sortingTrailer&&fleet.sorter&&!fleet.sorter.attached?0:price
+  const cost=trailer&&fleet.storedCargo||sortingTrailer&&fleet.sorter&&!fleet.sorter.attached?0:adjustedCost(id,price)
   if(metal<cost||unique&&amount(id)||needsRoom(id)&&roomLeft()<1)return false
   if(sortingTrailer){
    if(!fleet.connectSorter())return false
-   metal-=cost;journey.missions.mark('factoryCraft');say('分拣车厢已挂接');save();return true
+   metal-=cost;if(cost)proficiency.gain('making',proficiency.makingXp(price));journey.missions.mark('factoryCraft');say('分拣车厢已挂接');save();return true
   }
   if(id==='kitchenFridge'&&!compressorInStorage())return false
   if(id==='clinic'&&fleet.cabins().reduce((n,c)=>n+c.beds.length,0)<2)return false
   if(trailer){
    if(!fleet.buildCargo())return false
-   metal-=cost;loadCargoTrial(id);say('仓储车厢已挂接 · 货位 +10');journey.missions.mark('factoryCraft');save();return true
+   metal-=cost;if(cost)proficiency.gain('making',proficiency.makingXp(price));loadCargoTrial(id);say('仓储车厢已挂接 · 货位 +10');journey.missions.mark('factoryCraft');save();return true
   }
   metal-=cost
   const gear=state()
@@ -128,6 +132,7 @@ const factoryGear=(()=>{
   if(regional)bag.forEach(stow)
   say(id==='saltCooler'?'冷藏箱已造好 · 到生活车厢摆放':id==='kitchenFridge'?'厨房冰箱已造好 · 到生活车厢摆放':name+'已'+(unique?'安装':'入库'))
   if(id==='rack')loadCargoTrial(id)
+  proficiency.gain('making',proficiency.makingXp(price,!!regional))
   journey.missions.mark('factoryCraft')
   save();return true
  }
@@ -138,7 +143,7 @@ const factoryGear=(()=>{
  function impact(load){
   if(!journey)return
   const previous=amount('wear')
-  state().wear=Math.min(100,previous+load)
+  state().wear=Math.min(100,previous+load*proficiency.tireWear())
   if(previous<100&&state().wear===100)say('轮胎损坏 · 停车后打开仓库换备胎',4)
  }
  function newTires(){if(journey&&amount('wear'))state().wear=0}
@@ -347,7 +352,8 @@ const factoryGear=(()=>{
    row('车况 '+tripSave.supplies.hull,'维修包 '+amount('kits'),'维修',repair,!amount('kits')||tripSave.supplies.hull>=100||disabled()||!close())
    return
   }
-  for(const [id,name,cost,detail,unique] of recipes){
+  for(const [id,name,price,detail,unique] of recipes){
+   const cost=adjustedCost(id,price)
    if(journey.cargoTrial&&!['rack','cargoTrailer'].includes(id))continue
    if(!journey.cargoTrial&&['cargoTrailer','sorterTrailer'].includes(id)&&!(id==='sorterTrailer'&&fleet.sorter?.attached))continue
    const regional=regionalRecipes[id]
@@ -383,7 +389,7 @@ const factoryGear=(()=>{
    if(id==='kitchenFridge'){
     const built=!!amount(id),hasCompressor=!!compressorInStorage()
     const note=built?'到生活车厢 → 热汤厨房摆放':detail+' · 压缩机在超市冰柜'
-    row(name,note,built?'已造好':!hasCompressor?'缺压缩机':'造 · 8 废钢',()=>craft(id),built||!hasCompressor||metal<cost)
+    row(name,note,built?'已造好':!hasCompressor?'缺压缩机':metal<cost?'缺 '+(cost-metal)+' 废钢':'造 · '+cost+' 废钢',()=>craft(id),built||!hasCompressor||metal<cost)
     continue
    }
    const installed=unique&&amount(id),bedBlocked=id==='clinic'&&fleet.cabins().reduce((n,c)=>n+c.beds.length,0)<2
@@ -418,5 +424,5 @@ const factoryGear=(()=>{
   if(!journey||crafting&&!workshop.attached||!crafting&&disabled())return
   factory=crafting;render();if(!dialog.open)dialog.showModal()
  }
- return {amount,stored,regionalRecipes,knowsRegional,discoverMaterial,smashDamage,canWinch:()=>!!amount('winch')&&!expedition.active&&!disabled()&&!!target(),open,tick,impact,useBed,materials,takeMaterials,craft,newTires,learn,lineActive,lineOwnsPress:()=>!!amount('productionLine')?.pressGoal}
+ return {amount,stored,costFor,regionalRecipes,knowsRegional,discoverMaterial,smashDamage,canWinch:()=>!!amount('winch')&&!expedition.active&&!disabled()&&!!target(),open,tick,impact,useBed,materials,takeMaterials,craft,newTires,learn,lineActive,lineOwnsPress:()=>!!amount('productionLine')?.pressGoal}
 })()

@@ -116,7 +116,7 @@ function buildFork(seed){
   }
  })
  function update(dt){
-  root.position.set(-pos,0,travel-mid);root.visible=Math.abs(travel-mid)<54
+  root.position.set(-pos,0,travel-mid);root.visible=Math.abs(roadViewerMeter()-mid)<54
   strips.forEach(fn=>fn())
   if(!root.visible)return
   blades.rotation.z+=dt*1.42

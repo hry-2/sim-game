@@ -6,8 +6,7 @@ if(journey)window.marketRaid=(()=>{
  const maintenance=createMaintenance(state,tell,()=>audio)
  const crowd=[],sphere=new T.SphereGeometry(1,12,9)
  const redEye=new T.MeshBasicMaterial({color:0xff4328})
- let clock=0,swing=0,weapon,immune=0,hit=false,target,entering=false,note='',notice=0
- const has=k=>state.upgrades.includes(k)
+ let clock=0,swing=0,weapon,immune=0,hit=false,target,entering=false,note='',notice=0,attackQueued=0,manualSwing=false,queuedIntent=null,lastMeleeTarget=null,meleeFocus=0,attackInput=null,heldAttackTime=0
  const css=document.createElement('style')
  css.textContent=`
  #roadFight{position:fixed;top:calc(max(12px,env(safe-area-inset-top)) + 140px);left:calc(max(12px,env(safe-area-inset-left)) + 94px);display:flex;gap:5px;z-index:14}
@@ -20,15 +19,123 @@ if(journey)window.marketRaid=(()=>{
  @media(orientation:landscape) and (max-height:500px){#roadFight{top:8px;left:50%;transform:translateX(-50%)}#roadNote{top:auto;bottom:12px}}
  `
  document.head.append(css)
- $('hud').insertAdjacentHTML('beforeend','<div id="raidFlash"></div><div id="roadFight"><button id="raidBag">背包</button><button class="gold" hidden id="roadShop">交易</button><button class="gold" hidden id="roadPerk">强化</button><button class="gold" hidden id="repelMonsters">驱散</button></div><span hidden id="roadNote"></span>')
+ $('hud').insertAdjacentHTML('beforeend','<div id="raidFlash"></div><div id="roadFight"><button id="raidBag">背包</button><button class="gold" hidden id="roadShop">交易</button><button class="gold" id="roadPerk">熟练度</button><button class="gold" hidden id="repelMonsters">驱散</button></div><span hidden id="roadNote"></span>')
  function tell(text){note=text;notice=2.2}
  function reset(){
   if(weapon){weapon.removeFromParent();weapon=null}
-  swing=hitPause=0
+  swing=hitPause=meleeFocus=0;target=lastMeleeTarget=null
+  clearStrikeInput()
  }
+ const autoMelee=()=>state.autoMelee!==false
+ const meleeButton=document.createElement('button')
+ meleeButton.id='meleeAttack';meleeButton.type='button';meleeButton.className='gold';meleeButton.hidden=true
+ meleeButton.innerHTML='<svg viewBox="0 0 70 70" aria-hidden="true"><circle class="attackTrack" cx="35" cy="35" r="32"/><circle class="attackArc" cx="35" cy="35" r="32" pathLength="100"/></svg><span>攻击</span>'
+ meleeButton.setAttribute('aria-keyshortcuts','Space')
+ $('hud').append(meleeButton)
+ const attackArc=meleeButton.querySelector('.attackArc')
+ function setAutoMelee(enabled){
+  if(autoMelee()===enabled)return
+  state.autoMelee=enabled
+  reset()
+  tripSave.write(true)
+  tell(enabled?'已开启自动近战':touchUI.matches?'点攻击挥一次 · 按住连打':'空格挥一次 · 按住连打')
+ }
+ function requestStrike(){
+  if(autoMelee()||modal()||livingRoom.open||!expedition.active||expedition.occupied||fishingStop?.active)return false
+  queuedIntent=expedition.attackIntent()
+  attackQueued=.28
+  return true
+ }
+ function beginStrike(input){
+  if(attackInput!==null||!requestStrike())return false
+  attackInput=input;heldAttackTime=0
+  return true
+ }
+ function endStrike(input){
+  if(attackInput!==input)return
+  attackInput=null;heldAttackTime=0
+ }
+ function clearStrikeInput(){
+  const input=attackInput
+  attackInput=null;heldAttackTime=attackQueued=0;queuedIntent=null
+  if(typeof input==='number'&&meleeButton.hasPointerCapture(input))meleeButton.releasePointerCapture(input)
+ }
+ meleeButton.onpointerdown=e=>{
+  e.preventDefault()
+  if(beginStrike(e.pointerId))meleeButton.setPointerCapture(e.pointerId)
+ }
+ meleeButton.onpointerup=e=>endStrike(e.pointerId)
+ meleeButton.onpointercancel=meleeButton.onlostpointercapture=e=>{if(attackInput===e.pointerId)clearStrikeInput()}
+ meleeButton.onclick=e=>{if(e.detail===0)requestStrike()}
+ meleeButton.oncontextmenu=e=>e.preventDefault()
+ addEventListener('blur',clearStrikeInput)
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)clearStrikeInput()})
  const loot=createRaidLoot({tell,health:()=>state.hp,heal:n=>state.hp=Math.min(100,state.hp+n),reset},state)
  const safeStops=journey.short?[journey.shortStops[3]]:[journey.fuelStop,...journey.stations,{s:journey.routeEnd-6}]
  const station=()=>Math.abs(travel-journey.yard.s)<5?journey.yard:safeStops.find(site=>Math.abs(site.s-travel)<8)
+ const nightEnabled=journey.short&&!journey.cargoTrial&&!journey.productionTrial
+ const nightStart=20*60,nightLength=46
+ let nightPack=[],nightDay=-1,duskDay=-1,liftSound=null
+ const nightShelter=meter=>safeStops.some(site=>Math.abs(meter-site.s)<8)
+ const nightLightsAvailable=()=>nightEnabled&&(livingRoom.hour>=19||livingRoom.hour<6)
+ const lightsOut=()=>nightLightsAvailable()&&!!state.nightLightsOff
+ function toggleNightLights(){
+  if(!nightLightsAvailable()||expedition.active||Math.abs(v)>=1)return
+  state.nightLightsOff=!lightsOut()
+  tell(lightsOut()?'车灯已熄 · 等怪群经过':'车灯已开')
+  tripSave.write(true)
+ }
+ function nightNoise(x=0,z=0,radius=15){
+  let heard=false
+  for(const enemy of nightPack){
+   if(!enemy.hp||Math.hypot(enemy.x+root.position.x-x,enemy.z+root.position.z-z)>=radius)continue
+   enemy.alert=7;heard=true
+  }
+  return heard
+ }
+ function engineLiftStarted(){
+  if(!nightEnabled)return
+  liftSound={x:pos+actor.x,z:actor.z-travel,until:clock+4,warned:false}
+ }
+ function updateNightPack(){
+  if(!nightEnabled)return
+  const now=livingRoom.minutes,day=Math.floor(now/1440),minute=now%1440
+  if(expedition.active||Math.abs(v)>=1||!nightLightsAvailable())delete state.nightLightsOff
+  if(minute>=19*60&&minute<nightStart&&duskDay!==day){
+   duskDay=day;tell('20:00 怪群经过 · 车队菜单可熄灯')
+  }
+  if(day!==nightDay||minute<nightStart||minute>=nightStart+nightLength){
+   for(const enemy of nightPack){
+    if(!enemy.hp)continue
+    enemy.g.removeFromParent();crowd.splice(crowd.indexOf(enemy),1)
+   }
+   if(nightPack.some(enemy=>enemy.hp))tell('怪群已走远')
+   nightPack=[]
+  }
+  if(minute<nightStart||minute>=nightStart+nightLength)return
+  if(nightDay!==day){
+   if(state.nightPack?.day!==day){
+    if(nightShelter(roadViewerMeter()))state.nightPack={day,sheltered:true}
+    else{
+     state.nightPack={day,start:minute,meter:travel-11}
+     tell('怪群从左后方来了 · 熄灯或开走')
+    }
+   }
+   nightDay=day
+   if(state.nightPack.sheltered)return
+   const elapsed=Math.max(0,minute-state.nightPack.start)
+   for(const [index,kind] of ['walker','crawler','walker'].entries()){
+    const id=100000+day*3+index
+    if(defeated.has(id))continue
+    spawn(-4.8-index*.52,-(state.nightPack.meter+elapsed*.82-index*1.7),id,kind)
+    const enemy=crowd.at(-1)
+    enemy.nightOffset=index*1.7;nightPack.push(enemy)
+   }
+  }
+  if(state.nightPack.sheltered)return
+  const {meter,start}=state.nightPack
+  for(const enemy of nightPack)enemy.homeZ=-(meter+(minute-start)*.82-enemy.nightOffset)
+ }
  const breakdown=createBreakdown(state,loot,tell,pause,()=>{
   grace=immune=5
   for(const e of crowd)if(e.hp&&Math.hypot(e.x+root.position.x,e.z+root.position.z)<8){
@@ -68,13 +175,13 @@ if(journey)window.marketRaid=(()=>{
  }
  const regionalEncounters={
   redRock:{kind:'slagBasher',favorite:'basher',salvage:'cell',species:{
-   name:'熔渣砸车怪',behavior:'basher',color:0xb3542f,hp:4,speed:1.06,reach:1.83,damage:22,loot:['heatAlloy'],smash:18
+   name:'熔渣砸车怪',behavior:'basher',color:0xb3542f,hp:journey.region>=3?6:5,speed:1.06,reach:1.83,damage:22,loot:['heatAlloy'],smash:18
   }},
   dryLake:{kind:'saltCrawler',favorite:'crawler',salvage:'meds',species:{
-   name:'盐壳伏击怪',behavior:'crawler',color:0xb2bb9f,hp:2,speed:1.05,reach:1.49,damage:14,loot:['saltCrystal'],shell:true
+   name:'盐壳伏击怪',behavior:'crawler',color:0xb2bb9f,hp:journey.region>=3?4:3,speed:1.05,reach:1.49,damage:14,loot:['saltCrystal'],shell:true
   }},
   grayDunes:{kind:'duneCaller',favorite:'howler',salvage:'lens',species:{
-   name:'灰丘哨怪',behavior:'howler',color:0x627b93,hp:3,speed:.97,reach:1.62,damage:13,loot:['signalCoil'],callRange:20
+   name:'灰丘哨怪',behavior:'howler',color:0x627b93,hp:journey.region>=3?5:4,speed:.97,reach:1.62,damage:13,loot:['signalCoil'],callRange:20
   }}
  }
  const ecology=regionalEncounters[journey.theme.id]
@@ -96,12 +203,11 @@ if(journey)window.marketRaid=(()=>{
   }
  }
  const defeated=new Set(state.dead)
- const kills=()=>state.dead.length+(state.priorKills||0)
  const injuries=state.injuries??={}
  const convoy=createConvoy(root,patrols,kinds,defeated,state,pause)
  if(journey.short){
   for(const [index,kind] of ['crawler','howler','basher'].entries()){
-   patrols.push([index===1?-3.6:3.6,[69,123,151][index]])
+   patrols.push([index===0?3.6:-4.8,[69,116,151][index]])
    kinds.push(kind)
   }
  }
@@ -255,7 +361,7 @@ if(journey)window.marketRaid=(()=>{
   if(journey.productionTrial)return
   root.position.set(-pos,0,travel)
   for(const [id,[x,s]] of patrols.entries()){
-   if(Math.abs(travel-s)>30||defeated.has(id)||crowd.some(e=>e.id===id))continue
+   if(Math.abs(roadViewerMeter()-s)>30||defeated.has(id)||crowd.some(e=>e.id===id))continue
    // Keep the original patrol indices but leave the encounter to its guards.
    if(!convoy.guards.has(id)&&Math.abs(s-journey.convoy.s)<=11)continue
    spawn(x,-s,id,kinds[id])
@@ -421,7 +527,7 @@ if(journey)window.marketRaid=(()=>{
     const shard=mesh(crust,new T.OctahedronGeometry(.19),x,y,z,1,1.6,1,0xe4f4ec)
     shard.rotation.z=x*1.65
    }
-   crust.visible=hp>1;saltShell.push(crust)
+   crust.visible=hp===maxHp;saltShell.push(crust)
   }
   if(variant?.smash){
    for(const elbow of elbows){
@@ -501,6 +607,7 @@ if(journey)window.marketRaid=(()=>{
    item.warned=true
    return
   }
+  proficiency.gain('salvage',2)
   state.drops.splice(state.drops.indexOf(item.record),1)
   item.flight={t:0,from:item.obj.position.clone(),driving}
   item.gem.visible=false
@@ -559,14 +666,14 @@ if(journey)window.marketRaid=(()=>{
   return best
  }
  function complete(n){
-  if(n.id==='pondFishing')fishingStop?.open(n)
-  else if(n.id==='stripPanel')breakdown.strip()
+  if(n.id==='stripPanel')breakdown.strip()
   else if(n.id==='repairTruck')maintenance.fix()
   else if(n.id==='convoy')convoy.open()
   else if(n.id==='ground'){collect(n.item,false);tripSave.write(true)}
   else if(n.id==='garageEngine'){
    if(nearThreat())return say('先引开怪物')
    if(!n.collect())return say('仓库需要 2 格')
+   proficiency.gain('salvage',2)
    say('发动机已装车 · 打开改装');tripSave.write(true)
   }else loot.show(n.id)
  }
@@ -608,17 +715,33 @@ if(journey)window.marketRaid=(()=>{
   volume.gain.setValueAtTime(speed?.23:.13,start);volume.gain.exponentialRampToValueAtTime(.001,start+duration)
   hit.connect(volume).connect(audio.destination);hit.start();hit.stop(start+duration)
  }
+ function swingSound(){
+  if(!audio||audio.state!=='running')return
+  const start=audio.currentTime
+  const source=audio.createBufferSource(),filter=audio.createBiquadFilter(),level=audio.createGain()
+  source.buffer=noise
+  filter.type='bandpass';filter.frequency.setValueAtTime(530,start);filter.frequency.exponentialRampToValueAtTime(1120,start+.13)
+  level.gain.setValueAtTime(.005,start);level.gain.linearRampToValueAtTime(.12,start+.09)
+  level.gain.exponentialRampToValueAtTime(.001,start+.2)
+  source.connect(filter).connect(level).connect(audio.destination);source.start();source.stop(start+.21)
+ }
+ const hitGlint=group(root)
+ const glintCore=new T.MeshBasicMaterial({color:0xffdeab,transparent:true,depthWrite:false})
+ for(let i=0;i<6;i++)box(hitGlint,0,0,0,.034,.38,.035,glintCore).rotation.z=PI*i/3
+ hitGlint.visible=false
+ let glintTime=0
  let hitPause=0,shock=0,attackAngle=0,grace=0,nearVariant=null
  function strike(e,power,speed=0,source=''){
+  const melee=!speed&&!source
   impact(speed)
   const plated=e.heavy&&e.hp>2
-  const shell=e.variant?.shell&&e.hp>1
+  const shell=e.variant?.shell&&e.hp===e.maxHp
   e.hp=Math.max(0,e.hp-(shell&&source!=='ram'?Math.max(1,power-1):power))
-  if(shell&&e.hp<=1){
+  if(shell&&e.hp<e.maxHp){
    for(const crust of e.saltShell)crust.visible=false
    if(e.hp)tell('盐壳碎了 · 再补一下')
   }
-  e.stun=plated ? .18:.39;e.wind=e.dash=e.windup=e.calling=e.cry=e.pounce=0
+  e.stun=plated ? .18 : melee&&loot.weapon.family==='hammer' ? .53 : .39;e.wind=e.dash=e.windup=e.calling=e.cry=e.pounce=0
   if(e.pulse)e.pulse.visible=false
   if(e.warning)e.warning.visible=false
   if(e.hp)injuries[e.id]=e.hp
@@ -633,6 +756,14 @@ if(journey)window.marketRaid=(()=>{
   else if(!speed){
    hitPause=.054
    e.wait=.46
+  }
+  if(melee){
+   hitPause=manualSwing ? meleeProfile().stop : .054
+   glintTime=.14
+   hitGlint.position.set(e.x,1.16,e.z)
+   hitGlint.visible=true
+   glintCore.color.setHex(plated||shell?0xffd575:0xffeee0)
+   if(manualSwing)navigator.vibrate?.(['axe','hammer'].includes(loot.weapon.family)?30:19)
   }
   if(!e.hp){
    if(e.heavy)journey.missions.mark('heavyDown')
@@ -741,15 +872,85 @@ if(journey)window.marketRaid=(()=>{
   }
   ragdolls.add(update)
  }
- const slash=mesh(root,new T.RingGeometry(1.3,1.37,28,1,-.81,1.62),0,0,0,1,1,1,new T.MeshBasicMaterial({color:0xffd27c,transparent:true,depthWrite:false,side:T.DoubleSide}))
+ const directedHalfAngle=.44
+ const meleeProfiles={
+  bar:{width:.83,wind:.16,contact:.24,cycle:.85,sweep:1,stop:.069},
+  axe:{width:1.01,wind:.23,contact:.32,cycle:.90,sweep:1.12,stop:.086},
+  spear:{width:.50,wind:.13,contact:.20,cycle:.86,sweep:.21,stop:.055},
+  knife:{width:.66,wind:.12,contact:.20,cycle:.89,sweep:.72,stop:.047},
+  hammer:{width:.69,wind:.24,contact:.34,cycle:.92,sweep:.83,stop:.097},
+  saber:{width:.96,wind:.17,contact:.26,cycle:.86,sweep:1.18,stop:.064}
+ }
+ for(const profile of Object.values(meleeProfiles)){
+  profile.slash=new T.RingGeometry(.76,1,32,1,-profile.width,profile.width*2)
+ }
+ const meleeProfile=()=>meleeProfiles[loot.weapon.family]||meleeProfiles.bar
+ const automaticSlash=new T.RingGeometry(1.3,1.37,28,1,-.81,1.62)
+ const slash=mesh(root,automaticSlash,0,0,0,1,1,1,new T.MeshBasicMaterial({color:0xffd27c,transparent:true,depthWrite:false,side:T.DoubleSide}))
  slash.visible=false
  let period=.73
+ const meleeReach=()=>loot.weapon.reach+.05
+ function meleeContact(enemy,x,z,angle,extra=0,halfAngle=meleeProfile().width){
+  if(!enemy?.hp)return false
+  const dx=enemy.x-x,dz=enemy.z-z,distance=Math.hypot(dx,dz)
+  const reach=angle===null?loot.weapon.reach:meleeReach()+.12
+  return distance<=reach+extra&&(angle===null||dx*sin(angle)+dz*cos(angle)>=cos(halfAngle)*distance)&&clear(x,z,enemy.x,enemy.z)
+ }
+ function meleeTarget(x,z,angle=null,extra=0,halfAngle=meleeProfile().width){
+  let best=Infinity,target=null
+  for(const enemy of crowd){
+   if(!meleeContact(enemy,x,z,angle,extra,halfAngle))continue
+   const dx=enemy.x-x,dz=enemy.z-z,d=Math.hypot(dx,dz)
+   let priority
+   if(angle===null){
+    priority=d-(enemy.wind>.01 ? .52 : 0)+(enemy.stun>.01 ? .32 : 0)
+   }else{
+    const forward=dx*sin(angle)+dz*cos(angle),across=dx*cos(angle)-dz*sin(angle)
+    const error=Math.atan2(Math.abs(across),forward)
+    const aimWeight=halfAngle===directedHalfAngle?2.8:1
+    priority=d+error*aimWeight
+   }
+   if(priority<best){best=priority;target=enemy}
+  }
+  return target
+ }
+ function retreatTarget(x,z,intent){
+  const enemy=lastMeleeTarget
+  if(!meleeFocus||!enemy?.hp||!intent.moving)return null
+  const dx=enemy.x-x,dz=enemy.z-z,distance=Math.hypot(dx,dz)
+  if(distance>meleeReach()+.38||dx*sin(intent.angle)+dz*cos(intent.angle)>-.58*distance||!clear(x,z,enemy.x,enemy.z))return null
+  return enemy
+ }
+ function startSwing(x,z){
+  const manual=!autoMelee(),intent=queuedIntent
+  const directed=manual&&intent.moving?meleeTarget(x,z,intent.angle,.19,directedHalfAngle):null
+  const retreat=manual&&!directed?retreatTarget(x,z,intent):null
+  const enemy=manual?directed||retreat||meleeTarget(x,z,intent.angle,.19):meleeTarget(x,z)
+  if(!manual&&!enemy)return
+  manualSwing=manual
+  const profile=meleeProfile()
+  slash.geometry=manual?profile.slash:automaticSlash
+  period=loot.weapon.period*proficiency.meleePeriod()*(manual ? profile.cycle : 1)
+  swing=period;hit=false;target=enemy
+  attackAngle=enemy?Math.atan2(enemy.x-x,enemy.z-z):intent.angle
+  if(manual&&enemy&&!retreat){
+   const turn=attackAngle-intent.angle,assist=Math.min(.43,profile.width*.72)
+   attackAngle=intent.angle+clamp(Math.atan2(sin(turn),cos(turn)),-assist,assist)
+  }
+  if(manual){attackQueued=0;swingSound()}
+ }
+ function swingMotion(){
+  const profile=meleeProfile()
+  const u=1-swing/period,windEnd=manualSwing ? profile.wind : .25,hitAt=manualSwing ? profile.contact : .36
+  const wind=smooth(u/windEnd),cut=smooth((u-windEnd)/.23),rest=smooth((u-windEnd-.24)/.51)
+  return {u,wind,cut,rest,hitAt,windEnd}
+ }
  function pose(avatar,dt,transition,busy){
   if(entering&&!transition)grace=.66
   entering=transition
   if(!weapon){
    weapon=group(avatar.hands[1])
-   const kind=loot.equipped
+   const kind=loot.weapon.family
    if(kind==='axe'){
     cyl(weapon,0,0,.29,.048,1.01,oak,'z')
     box(weapon,0,.05,.703,.125,.475,.237,scarlet)
@@ -760,6 +961,19 @@ if(journey)window.marketRaid=(()=>{
     box(weapon,0,0,1.26,.336,.061,.076,alloy)
     for(let i=-1;i<=1;i++)cyl(weapon,i*.147,0,1.397,.021,.34,chrome,'z')
     cyl(weapon,0,0,1.153,.055,.21,steel,'z')
+   }else if(kind==='knife'){
+    box(weapon,0,0,.16,.071,.02,.29,chrome)
+    box(weapon,0,.006,.29,.04,.016,.07,chrome).rotation.y=-.48
+    box(weapon,0,0,.07,.14,.032,.032,brass)
+   }else if(kind==='hammer'){
+    cyl(weapon,0,0,.24,.047,.84,oak,'z')
+    box(weapon,0,0,.599,.37,.213,.224,steel)
+    for(const d of [-1,1])box(weapon,d*.187,0,.599,.064,.234,.242,chrome)
+   }else if(kind==='saber'){
+    box(weapon,0,.021,.423,.065,.021,.68,chrome).rotation.y=-.08
+    box(weapon,-.066,.028,.78,.054,.021,.24,chrome).rotation.y=-.3
+    box(weapon,-.126,.033,.91,.035,.02,.091,chrome).rotation.y=-.44
+    box(weapon,0,0,.153,.155,.042,.041,brass)
    }else{
     cyl(weapon,0,0,.29,.04,.97,0xb33521,'z')
     hose(weapon,chrome,.047,[0,0,.72],[0,0,.865],[0,.095,.934],[0,.198,.894])
@@ -767,55 +981,67 @@ if(journey)window.marketRaid=(()=>{
    }
    cyl(weapon,0,0,0,.052,.254,rubber,'z')
    for(let j=-2;j<=2;j++)cyl(weapon,0,0,j*.049,.056,.014,steel,'z')
+   if(loot.weapon.grade)cyl(weapon,0,0,.09,.063,.041,Number('0x'+loot.weapon.color.slice(1)),'z')
    batchParts(weapon)
   }
   slash.visible=false
   weapon.visible=!transition&&!busy
-  if(!weapon.visible){swing=0;hitPause=0;return}
+  if(!weapon.visible){swing=hitPause=0;clearStrikeInput();return}
   const x=actor.x-root.position.x,z=actor.z-root.position.z
-  let best=Infinity,enemy
-  for(const e of crowd){
-   const d=Math.hypot(x-e.x,z-e.z)
-   // Prefer an incoming bite over a slightly closer recovering enemy.
-   const priority=d-(e.wind?.52:0)+(e.stun?.32:0)
-   if(e.hp&&d<loot.weapon.reach&&priority<best&&clear(x,z,e.x,e.z)){best=priority;enemy=e}
+  if(attackInput!==null)heldAttackTime+=dt
+  if(swing<=0){
+   if(!autoMelee()&&attackQueued<=0&&heldAttackTime>=.32)requestStrike()
+   if(autoMelee()||attackQueued>0&&queuedIntent)startSwing(x,z)
   }
-  if(swing<=0&&enemy){
-   period=loot.weapon.period*(has('speed') ? .75 : 1); swing=period;hit=false;target=enemy
-   attackAngle=Math.atan2(target.x-x,target.z-z)
-  }
+  attackQueued=Math.max(0,attackQueued-dt)
   if(swing<=0){weapon.rotation.set(.58,0,0);return}
-  const u=1-swing/period
+  const previous=1-swing/period
   if(hitPause>0)hitPause-=dt
   else swing=Math.max(0,swing-dt)
-  const wind=smooth(u/.25),cut=smooth((u-.25)/.23),rest=smooth((u-.49)/.51)
-  const tension=wind-rest,arc=1.06*wind-2.4*cut+1.34*rest
-  if(u<.24)attackAngle=Math.atan2(target.x-x,target.z-z)
+  const {u,wind,cut,rest,hitAt,windEnd}=swingMotion()
+  const tension=wind-rest,arc=(1.06*wind-2.4*cut+1.34*rest)*(manualSwing?meleeProfile().sweep:1)
+  if(!manualSwing&&target?.hp&&u<windEnd)attackAngle=Math.atan2(target.x-x,target.z-z)
   avatar.hero.rotation.y=attackAngle+.29*arc
   const hand=avatar.hands[1]
   // Aim the bar in the horizontal plane independently of the bent wrist.
   const grip=hand.getWorldQuaternion(new T.Quaternion()).invert()
   weapon.quaternion.copy(grip).multiply(new T.Quaternion().setFromEuler(new T.Euler(.51-.97*tension+.62*cut*(1-rest),attackAngle+arc,0,'YXZ')))
-  slash.visible=u>.28&&u<.55
-  slash.scale.setScalar(loot.weapon.reach/1.67)
+  const slashStart=hitAt-.08
+  slash.visible=u>slashStart&&u<slashStart+.27
+  slash.scale.setScalar(manualSwing?meleeReach():loot.weapon.reach/1.67)
   slash.position.set(x,1.06,z)
-  slash.rotation.set(-PI/2,attackAngle+.52*arc-PI/2,0,'YXZ')
-  slash.material.opacity=.78*sin(PI*clamp((u-.28)/.27,0,1))
-  if(!hit&&u>=.36){
-   hit=true
-   const dx=target.x-x,dz=target.z-z
-   const distance=Math.hypot(dx,dz)
-    if(target.hp&&distance<loot.weapon.reach+.17&&dx*sin(attackAngle)+dz*cos(attackAngle)>.42*distance&&clear(x,z,target.x,target.z)){
-     // At full extension the hook catches a lunging enemy before it closes.
-     const counter=target.wind>.09&&distance>1.24
-     strike(target,counter?2:loot.weapon.damage+Number(has('power')))
-     if(counter&&!target.hp)tell('迎击成功 · 一击放倒')
-    }
+  slash.rotation.set(-PI/2,attackAngle+(manualSwing?0:.52*arc)-PI/2,0,'YXZ')
+  slash.material.opacity=.84*sin(PI*clamp((u-slashStart)/.27,0,1))
+  if(!hit&&u>=hitAt&&(!manualSwing||previous<=hitAt+.11)){
+   const victim=manualSwing&&!meleeContact(target,x,z,attackAngle)?meleeTarget(x,z,attackAngle):target
+   if(!victim?.hp){if(!manualSwing)hit=true;return}
+   const dx=victim.x-x,dz=victim.z-z,distance=Math.hypot(dx,dz)
+   if(!manualSwing){
+    hit=true
+    if(distance>loot.weapon.reach+.17||dx*sin(attackAngle)+dz*cos(attackAngle)<=.42*distance||!clear(x,z,victim.x,victim.z))return
+   }else{
+    hit=true;lastMeleeTarget=victim;meleeFocus=1.2
+   }
+   const counter=victim.wind>.09&&distance>1.24
+   const before=victim.hp
+   strike(victim,loot.weapon.damage+Number(counter))
+   proficiency.gain('melee',before-victim.hp)
+   if(counter&&!victim.hp)tell('迎击成功 · 一击放倒')
   }
+ }
+ function meleeStride(){
+  if(!manualSwing||swing<=0)return 1
+  if(hitPause>0)return .68
+  const phase=1-swing/period
+  return phase<.36?.83:1
  }
  function combatPose(){
   if(swing<=0)return {}
-  const u=1-swing/period,wind=smooth(u/.25),cut=smooth((u-.25)/.23),rest=smooth((u-.49)/.51)
+  const {u,wind,cut,rest,hitAt}=swingMotion()
+  if(manualSwing&&loot.weapon.family==='spear'){
+   const thrust=smooth((u-.11)/.11)*(1-smooth((u-hitAt-.07)/.31))
+   return {reach:thrust,stroke:.18*thrust,haul:.12*wind,bend:.13*thrust,focus:wind-rest}
+  }
   return {reach:wind-rest,stroke:wind-2*cut+rest,bend:.23*(cut-rest),focus:wind-rest}
  }
  const field=createFieldTeam({root,crowd,drops,loot,clear,straight,walkable,detour,strike,tell})
@@ -831,7 +1057,15 @@ if(journey)window.marketRaid=(()=>{
    shock=Math.max(0,shock-dt)
    chassis.rotation.x-=.085*shock*sin((.48-shock)*20)
   }
-  clock+=dt;notice-=dt;immune=Math.max(0,immune-dt)
+  clock+=dt;notice-=dt;immune=Math.max(0,immune-dt);meleeFocus=Math.max(0,meleeFocus-dt)
+  updateNightPack()
+  if(job?.lift)nightNoise()
+  if(liftSound){
+   if(clock>=liftSound.until)liftSound=null
+   else if(nightNoise(liftSound.x-pos,liftSound.z+travel,21)&&!liftSound.warned){
+    liftSound.warned=true;tell('吊装声引来了怪群')
+   }
+  }
   if(factoryGear.amount('repelDelay'))state.gear.repelDelay=Math.max(0,state.gear.repelDelay-dt)
   if(repelPhase>0){
    repelPhase=Math.max(0,repelPhase-dt)
@@ -841,7 +1075,20 @@ if(journey)window.marketRaid=(()=>{
    repelEffect.material.opacity=.56*(1-progress)
   }
   const onFoot=expedition.active
-  if(!onFoot){slash.visible=false;entering=false}
+  meleeButton.hidden=!onFoot||autoMelee()||expedition.occupied||!!fishingStop?.active
+  const recovering=manualSwing&&swing>0
+  meleeButton.classList.toggle('swinging',recovering)
+  meleeButton.classList.toggle('queued',recovering&&(attackQueued>0||heldAttackTime>=.32))
+  meleeButton.classList.toggle('connected',recovering&&hitPause>0)
+  attackArc.style.strokeDashoffset=String(recovering?100*swing/period:0)
+  if(!onFoot){slash.visible=false;entering=false;swing=hitPause=meleeFocus=0;lastMeleeTarget=null;clearStrikeInput()}
+  glintTime=Math.max(0,glintTime-dt)
+  hitGlint.visible=glintTime>0
+  if(hitGlint.visible){
+   const hitProgress=1-glintTime/.14
+   hitGlint.rotation.y=yaw;hitGlint.scale.setScalar(.62+hitProgress*1.5)
+   glintCore.opacity=1-hitProgress
+  }
   const x=(onFoot?actor.x:0)-root.position.x,z=(onFoot?actor.z:0)-root.position.z
   barrierCount=0
   expedition.barriers(registerBox)
@@ -858,17 +1105,19 @@ if(journey)window.marketRaid=(()=>{
   }
   fleet.defend(dt,crowd,root.position,strike)
   arms.tick(dt,crowd,root.position,(e,power,kind)=>{
+   if(kind==='gun')nightNoise()
    strike(e,power,kind==='saw'?Math.max(3,Math.abs(v)):0,kind)
    if(!e.hp&&kind==='gun')tell(arms.reloading?'炮塔装填 · 开近收货':'炮塔击倒 · 开近收货')
    if(!e.hp&&kind==='saw')tell('锯片击倒 · '+note)
-  })
+  },lightsOut())
   let danger=false,obstructed=false,threat=null,closest=13
   nearVariant=null
   for(const e of crowd){
    if(!e.hp)continue
    e.g.visible=Math.abs(z-e.z)<26
    if(!e.g.visible)continue
-   if((overlapsBuilding(e,e.x,e.z)||behindTruck(e))&&!recoverPatrol(e)){e.g.visible=false;continue}
+   const trapped=overlapsBuilding(e,e.x,e.z)||behindTruck(e)||expedition.blocked(e.x+root.position.x,e.z+root.position.z)
+   if(trapped&&!recoverPatrol(e)){e.g.visible=false;continue}
    e.contact=Math.max(0,e.contact-dt)
    e.rest=Math.max(0,e.rest-dt);e.alert=Math.max(0,e.alert-dt)
    e.wait=Math.max(0,e.wait-dt);e.stun=Math.max(0,e.stun-dt)
@@ -904,8 +1153,12 @@ if(journey)window.marketRaid=(()=>{
    const footRange=e.crawler?3.9:e.runner?7:5.35
    const driveRange=e.runner?6:e.crawler?2.7:3.7
    const parkedNear=(e.basher||e.variant?.callRange)&&!onFoot&&Math.abs(v)<1&&d<8&&!station()
-   const awake=!bypass&&(parkedNear||e.alert>0&&d<23||(convoy.guards.has(e.id)?d<(onFoot?8:5):
-    onFoot?d<footRange:Math.abs(v)>.12&&d<driveRange+Math.abs(v)*.65))
+   const nightPatrol=e.nightOffset!==undefined
+   const sheltered=nightPatrol&&nightShelter(roadViewerMeter())
+   const awake=!bypass&&(nightPatrol?
+    !sheltered&&(e.alert>0&&d<23||d<(onFoot?4.5:lightsOut()?0:8)):
+    parkedNear||e.alert>0&&d<23||(convoy.guards.has(e.id)?d<(onFoot?8:5):
+     onFoot?d<footRange:Math.abs(v)>.12&&d<driveRange+Math.abs(v)*.65))
    if(e.howler){
     if(e.calling){
      e.calling=Math.max(0,e.calling-dt)
@@ -952,10 +1205,10 @@ if(journey)window.marketRaid=(()=>{
    e.g.rotation.y=a;e.bar.rotation.y=yaw-a
    const defender=!bypass&&!e.calling&&!e.wait&&!e.stun&&!e.windup&&!e.dash&&field.exposed(e,onFoot?d:Infinity)
    if(e.duel!==defender){e.wind=0;e.duel=defender}
-   const bite=!!defender||onFoot&&!e.calling&&!e.windup&&!entering&&!grace&&!e.wait&&!e.stun&&(e.wind>0||d<(e.variant?e.variant.reach-.08:1.53)&&clear(e.x,e.z,x,z))
+   const bite=!!defender||!sheltered&&onFoot&&!e.calling&&!e.windup&&!entering&&!grace&&!e.wait&&!e.stun&&(e.wind>0||d<(e.variant?e.variant.reach-.08:1.53)&&clear(e.x,e.z,x,z))
    // Walking collision keeps enemies outside the bumper. Give their arms reach
    // and a visible wind-up, independent of the high-speed impact hitbox.
-   const pounding=!defender&&state.hull>0&&!onFoot&&!bypass&&Math.abs(tx)<1.96&&Math.abs(tz)<3.5&&
+   const pounding=(!nightPatrol||awake)&&!defender&&state.hull>0&&!onFoot&&!bypass&&Math.abs(tx)<1.96&&Math.abs(tz)<3.5&&
     Math.abs(v)<1&&!e.wait&&!e.stun&&!e.windup&&!e.dash&&clock>2&&!job&&!station()
    e.pound=pounding?(e.pound||0)+dt:0
    if(e.pound>=(e.basher?1.18:.82)){
@@ -972,7 +1225,7 @@ if(journey)window.marketRaid=(()=>{
      if(defender){
       if((defender.x-e.x)*sin(a)+(defender.z-e.z)*cos(a)>0)field.hurt(defender)
      }else if(aligned&&d<(e.variant?.reach??biteRange)&&clear(e.x,e.z,x,z)&&!immune){
-      const harm=(e.variant?.damage??(e.heavy?26:e.runner?12:16))/(has('guard')?2:1)
+      const harm=(e.variant?.damage??(e.heavy?26:e.runner?12:16))
       expedition.cancelSearch();state.hp=Math.max(0,state.hp-harm);immune=.85;impact(0)
       tell((e.heavy?'重击':'被咬伤')+' · 生命 −'+harm)
      }
@@ -983,7 +1236,7 @@ if(journey)window.marketRaid=(()=>{
     if(clear(e.x,e.z,x,z))danger=true
     else obstructed=true
    }
-   const speed=e.stun||e.calling||e.windup||bite||heading===null?0:e.dash?5.7:!awake ? .15:
+   const speed=e.stun||e.calling||e.windup||bite||heading===null?0:e.dash?5.7:!awake ? (nightPatrol?Math.min(2.1,Math.hypot(patrolX-e.x,patrolZ-e.z)*2):.15):
     (onFoot?d<1.14&&clear(e.x,e.z,x,z):bumper)?0:e.crawler&&onFoot?(e.pounce?3.4:1.52):e.variant?.speed??(e.runner?1.86:e.heavy ? .78 : 1.07)
    let vx=sin(a)*speed,vz=cos(a)*speed
    if(e.stun){
@@ -1033,8 +1286,9 @@ if(journey)window.marketRaid=(()=>{
    e.ring.children[0].material.color.setHex(e.wind>.4?0xff532a:0xffb24b)
    e.ring.material.color.setHex(e.wind>.4?0xff321b:0xff8742)
    e.bar.visible=convoy.guards.has(e.id)||awake||e.hp<e.maxHp||d<8
-   e.fill.scale.x=.35*Math.min(e.hp,2)
-   e.fill.position.x=-.175*Math.max(0,2-e.hp)
+   const bodyHealth=e.heavy?Math.min(e.hp,2)/2:e.hp/e.maxHp
+   e.fill.scale.x=.7*bodyHealth
+   e.fill.position.x=-.35*(1-bodyHealth)
    if(e.armorBar){
     e.armorBar.visible=e.hp>2
     e.armorBar.scale.x=.35*Math.max(0,e.hp-2)
@@ -1060,7 +1314,6 @@ if(journey)window.marketRaid=(()=>{
   const recharge=Math.ceil(factoryGear.amount('repelDelay'))
   repelButton.disabled=!!recharge
   setHudText('repelMonsters',recharge?'驱散 '+recharge+' 秒':'驱散')
-  $('roadPerk').hidden=kills()<(state.upgrades.length+1)*3||state.upgrades.length>=pool.length
   const stats='生命 '+state.hp+' 车况 '+state.hull
   setHudText('raidBag','背包 ♥'+state.hp)
   $('raidBag').classList.toggle('low',state.hp<=30)
@@ -1069,38 +1322,19 @@ if(journey)window.marketRaid=(()=>{
    threat?.howler?(threat.calling?threat.variant.name+'蓄力 · 打断它':threat.variant.name+' · 优先打倒'):
    threat?.basher?threat.variant.name+' · 开动车躲开':threat?.crawler?threat.variant.name+' · 靠近就会扑上来':
    threat?.heavy&&threat.hp>2?(onFoot?'重甲怪 · 先破甲':state.mount==='ram'?'重甲怪 · 正面撞穿':'重甲怪 · 撞角可击穿'):''
-  const hint=threat?.windup||threat?.calling?warning:notice>0?note:danger?(expedition.combatHint||'自动近战 · 后退躲咬'):obstructed?'有遮挡 · 绕过去':
-   maintenance.status()||(!onFoot&&arms.hot?'炮塔过热 · 行驶散热':onFoot&&convoy.hint())||warning||(!onFoot&&arms.reloading?'炮塔装填中':
+  const hint=threat?.windup||threat?.calling?warning:notice>0?note:danger?(expedition.combatHint||(autoMelee()?'自动近战 · 后退躲咬':'手动近战 · 点攻击或后退')):obstructed?'有遮挡 · 绕过去':
+   maintenance.status()||(!onFoot&&arms.hot?'炮塔过热 · 行驶散热':onFoot&&convoy.hint())||warning||(lightsOut()?'车灯已熄 · 开动即亮':null)||(!onFoot&&arms.reloading?'炮塔装填中':
    !onFoot&&travel>4&&travel<10&&!state.dead.includes(0)?
     ({saw:'用车头两侧的锯片贴近怪物',ram:'正面撞杀 · 回收废钢',gun:'炮塔自动开火 · 开近收货'}[state.mount]||'前方有怪 · 加速撞或下车打'):
    !onFoot&&Math.abs(travel-49)<6?'汽修厂 · 车上修满 / 下车搜柜子':'')
   $('roadNote').hidden=!hint
   if(hint)setHudText('roadNote',hint)
  }
- const perks=document.createElement('dialog')
- perks.id='raidPerks'
- document.body.append(perks)
- css.textContent+=`
- #raidPerks{width:min(360px,92vw);background:#193733;color:#ffe0a3;border:2px solid #dfaa59;text-align:center}
- #raidPerks button{display:block;width:100%;margin-top:12px;background:#ffc261;color:#142e29;font-weight:bold}
- `
- const pool=[['speed','攻击间隔缩短 25%'],['bag','背包 +2 格'],['power','近战伤害 +1'],['guard','被咬伤害减半']]
  $('roadPerk').onclick=()=>{
-  if(!pause())return
-  const choices=pool.filter(([key])=>!has(key))
-  const offset=(journey.number+state.upgrades.length)%choices.length
-  choices.push(...choices.splice(0,offset))
-  perks.textContent='击倒 '+kills()+' 只 · 旅程强化'
-  for(const [key,label] of choices.slice(0,2)){
-   const button=document.createElement('button')
-   button.textContent=label
-   button.onclick=()=>{state.upgrades.push(key);perks.close();tripSave.write(true)}
-   perks.append(button)
-  }
-  perks.showModal()
+  if(pause())proficiency.show()
  }
  align()
  for(const item of state.drops)scatter(item,0,item)
- const busy=()=>!!(breakdown.open||$('depot')?.open||$('raidLoot').open||perks.open)
- return {get nearVariant(){return nearVariant?.kind},canRepel:()=>!repelButton.hidden&&!repelButton.disabled,inventory:loot,arms,breakdown,field,nearThreat,maintenance,convoy,align,tick,groundItem,complete,pose,combatPose,busy}
+ const busy=()=>!!(breakdown.open||$('depot')?.open||$('raidLoot').open||proficiency.open)
+ return {autoMelee,setAutoMelee,beginStrike,endStrike,clearStrikeInput,meleeStride,get nearVariant(){return nearVariant?.kind},canRepel:()=>!repelButton.hidden&&!repelButton.disabled,inventory:loot,arms,breakdown,field,nearThreat,maintenance,convoy,align,tick,groundItem,complete,engineLiftStarted,pose,combatPose,busy,get lightsOut(){return lightsOut()},get nightLightsAvailable(){return nightLightsAvailable()},toggleNightLights}
 })()

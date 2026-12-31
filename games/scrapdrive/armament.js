@@ -139,7 +139,7 @@ function buildArmament(state){
   if(preview==='saw')spin(dt)
   if(preview==='gun'){turn.rotation.y=.52*sin(performance.now()*.0018);cradle.rotation.x=-.09}
  }
- function tick(dt,crowd,origin,attack){
+ function tick(dt,crowd,origin,attack,holdFire=false){
   const cooling=Math.abs(v)>2 ? .46 : hot ? .23 : .07
   heat=Math.max(0,heat-dt*cooling)
   if(heat<=.05)hot=false
@@ -148,7 +148,7 @@ function buildArmament(state){
   flash.visible=tracer.visible=burst>0
   barrels.position.z=burst*1.6
   if(!delay&&!ammo){ammo=2;indicators()}
-  if(expedition.active||job||hot&&state.mount==='gun')return
+  if(expedition.active||job||state.mount==='gun'&&(hot||holdFire))return
   if(state.mount==='saw')spin(dt)
   if(state.mount!=='gun'&&state.mount!=='saw')return
   let nearest=10,enemy,angle

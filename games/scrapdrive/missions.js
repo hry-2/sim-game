@@ -145,7 +145,7 @@ function createMissions(route,pause,clearRoute){
  const dualFactory=add(3,'两节工厂一起生产','挂上分拣车厢，选开始自动生产。居民送材料，工厂压好后自动入库。',event('dualFactory'),()=>fleet.sorter?.attached?'工厂 → 制造 → 开始自动生产':'牵引 → 把空车厢改成分拣车厢')
  const residentMeal=add(2,'给居民留一份饭','在汤锅做多份餐，留在厨房。居民到饭点会回来吃。',event('residentMeal'),()=>fleet.population?'生活车厢 · 做饭留餐':'牵引 → 招募居民')
  const chefMeal=add(2,'分配厨师','在厨房或牵引菜单选一位厨师。他会在饭前备餐，缺料会提醒。',event('chefMeal'),()=>fleet.population?'厨房 → 分配厨师':'牵引 → 招募居民')
- const fish=add(2,'去水塘钓鱼','下车到水塘边钓鱼。带回车上后，鱼可以给厨师做饭。',event('caughtFish'),()=>at(journey.nearest(journey.ponds).s,'水塘 · 下车钓鱼'))
+ const fish=add(2,'去水塘钓鱼','在水塘边抛竿。鱼漂沉下去就扬竿，按住收线，鱼用力拉时松手。',event('caughtFish'),()=>at(journey.nearest(journey.ponds).s,'水塘 · 下车钓鱼'))
  // Append lessons so saved task indices stay compatible.
  const lesson=(name,desc,done,hint)=>add(0,name,desc,done,()=>hint)
  const gear=id=>factoryGear.amount(id)
@@ -157,7 +157,7 @@ function createMissions(route,pause,clearRoute){
  const rotated=lesson('转一下家具','选中一件家具，点旋转，或拖动角度条。',event('rotateFurniture'),'生活车厢 → 摆家具 → 旋转')
  const getCompressor=lesson('从冰柜拿压缩机','在超市冰柜选压缩机，先收进背包。',()=>gear('kitchenFridge')||marketHas('coil','pack')||marketHas('coil','store'),'超市 → 搜冰柜 → 放入背包')
  const compressor=lesson('把压缩机装车','冰柜里的压缩机先放进背包，回车旁点全部装车。',()=>gear('kitchenFridge')||marketHas('coil','store'),'背包 → 全部装车')
- const fridge=lesson('造一台冰箱','用压缩机和 8 废钢制造冰箱。',()=>gear('kitchenFridge'),'工厂 → 制造 → 厨房冰箱')
+ const fridge=lesson('造一台冰箱','用压缩机和废钢制造冰箱。',()=>gear('kitchenFridge'),'工厂 → 制造 → 厨房冰箱')
  const placeFridge=lesson('把冰箱摆进厨房','打开生活车厢，选冰箱，找块空地摆好。',()=>livingRoom.placed(3)||events.has('chillFood'),'生活车厢 → 摆家具 → 冰箱')
  const chill=lesson('冷藏一份食材','走近冰箱，选冷藏 1 份。每份占一格，列表会显示最早过期时间。',()=>events.has('chillFood')||supplies().freshness?.lots.some(lot=>lot.cold)||supplies().leftovers?.some(meal=>meal.cold),'厨房 → 冰箱 → 冷藏 1 份')
  const thaw=lesson('取出一份冷藏食材','冰箱满了可以取出一份腾位置。厨师会先用快过期的食材。',event('takeColdFood'),'厨房 → 冰箱 → 取出 1 份')
@@ -168,7 +168,7 @@ function createMissions(route,pause,clearRoute){
  const changeCrop=lesson('下一轮换种','等当前作物成熟后，自动换下一种。有种子才会继续播。',event('changeCrop'),'牵引 → 农业车厢 → 下轮种')
  const fishStore=lesson('把鱼送进厨房','鱼在背包里，回车旁点全部装车。',event('storeFish'),'车旁 → 全部装车')
  const fishCook=lesson('用鱼做顿饭','汤锅里选鱼。比较不同鱼做出的菜能恢复多少体力。',event('cookFish'),'厨房 → 汤锅 → 加鱼')
- const fishKindsLesson=lesson('换个水塘钓鱼','不同水塘有不同的鱼。等浮标下沉再收杆。',()=>Object.keys(tripSave.supplies.fishPonds||{}).length>=2,'下车 → 水塘 → 钓鱼')
+ const fishKindsLesson=lesson('换个水塘钓鱼','不同水塘有不同的鱼。等鱼漂下沉再扬竿，鱼挣扎时松手放线。',()=>Object.keys(tripSave.supplies.fishPonds||{}).length>=2,'下车 → 水塘 → 钓鱼')
  const expand=lesson('给车上腾货位','加储物架占原车空间，改仓储车厢能多装 10 格。制造前可看货位变化。',()=>gear('rack')||shelves||fleet.cargoCount()||events.has('tow-cargo'),'改装 → 整理，或牵引 → 空车厢 → 仓储')
  const cargo=lesson('扩一节仓储车厢','储物架装满后，挂一节空车厢并改成仓储，货位再加 10 格。',()=>fleet.cargoCount()||events.has('tow-cargo'),'牵引 → 空车厢 → 仓储车厢')
  const storageRack=lesson('在车上加储物架','工厂制造储物架会加 4 个货位，车队长度不变。',()=>gear('rack'),'工厂 → 制造 → 储物架')
@@ -194,10 +194,11 @@ function createMissions(route,pause,clearRoute){
  const regionalLessons=Object.entries(factoryGear.regionalRecipes).map(([id,recipe])=>({
   id,recipe,
   load:lesson('装车 · '+recipe.label,'回到车旁点全部装车。这件材料可以造'+recipe.name+'。',()=>gear(id)||tripSave.supplies.goods.includes(recipe.material),'车旁 → 全部装车'),
-  make:add(0,'制造'+recipe.name,'用 1 件'+recipe.label+'和 '+recipe.cost+' 废钢。'+recipe.detail+'。',()=>gear(id),()=>{
+  make:add(0,'制造'+recipe.name,'用 1 件'+recipe.label+'和废钢。'+recipe.detail+'。',()=>gear(id),()=>{
    if(!workshop.attached)return factory()
    if(!tripSave.supplies.goods?.includes(recipe.material))return '车旁 → 全部装车'
-   if(metal<recipe.cost)return '还缺 '+(recipe.cost-metal)+' 废钢 · 拆解旧零件'
+   const cost=factoryGear.costFor(id)
+   if(metal<cost)return '还缺 '+(cost-metal)+' 废钢 · 拆解旧零件'
    return '工厂 → 制造 → '+recipe.name
   })
  }))
@@ -221,6 +222,8 @@ function createMissions(route,pause,clearRoute){
    }
   }
  }
+ const equipGraded=lesson('换上高品级武器','打开背包比较伤害和品级，点「换上」。远距离选长柄叉，近距离可以用短刀。',()=>window.marketRaid?.inventory.weapon.grade>0,'背包 → 武器 → 换上')
+ const seeProficiency=lesson('看看熟练度','驾驶、近战、拾荒、制造和做饭都会各自升级。打开车队菜单看进度。',event('viewProficiency'),'车队菜单 → 熟练度')
  const guide=(ready,...steps)=>ready&&steps.find(step=>!step.done&&unlocked(step))
  function tutorial(){
   const food=supplies()
@@ -242,6 +245,8 @@ function createMissions(route,pause,clearRoute){
    ||guide(gear('kits')&&tripSave.supplies.hull<=76,repairKit)
    ||guide(gear('spare')&&gear('wear')>=60,spare)
    ||regionalTutorial(canChill,fridgeFull)
+   ||guide(window.marketRaid?.inventory.upgradeInPack(),equipGraded)
+   ||guide(proficiency.trained,seeProficiency)
    ||guide(factoryGear.canWinch(),winch)
    ||guide(cargoSale&&journey.stations.some(site=>nearStop(site)&&(!journey.short||site===journey.shortStops[3])),sell)
    ||guide(packHasFish(),fishStore)
@@ -249,7 +254,7 @@ function createMissions(route,pause,clearRoute){
    ||guide(wagon.visible&&arrange.done,rotated)
    ||guide(atMarket&&workshopReady&&wagon.visible&&marketHas('coil','ice'),getCompressor)
    ||guide(marketHas('coil','pack')&&roomLeft()>0,compressor)
-   ||guide(workshopReady&&marketHas('coil','store')&&metal>=8,fridge)
+   ||guide(workshopReady&&marketHas('coil','store')&&metal>=factoryGear.costFor('kitchenFridge'),fridge)
    ||guide(wagon.visible&&gear('kitchenFridge'),placeFridge)
    ||guide(livingRoom.placed(3)&&canChill,chill)
    ||guide(livingRoom.placed(3)&&chill.done&&fridgeFull,thaw)

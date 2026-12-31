@@ -151,8 +151,11 @@ const tripSave=(()=>{
     ...(market.folded?{folded:true}:{}),
     ...(market.chilled?{chilled:true}:{})
    }
-   const outing={...state.outing,priorKills:(state.outing.priorKills||0)+(state.outing.dead?.length||0)}
+   const outing={...state.outing}
+   if(outing.proficiency)outing.proficiency={...outing.proficiency,road:Math.max(outing.proficiency.road,journey.miles+journey.routeEnd)}
    for(const name of ['dead','injuries','drops','shops','stock','caches','garageEngine','convoyPart','convoySize','fishReady','fishPonds','returned'])delete outing[name]
+   delete outing.nightPack
+   delete outing.nightLightsOff
    const {missions,cooldown,learnedDevices}=state.route
    const nextState={...state,seed,region:state.region+1,miles:state.miles+journey.routeEnd,time:Date.now(),entering:true,
     travel:0,pos:0,heading:0,tow:0,next:7+(seed%11),barrier:37+(seed%22),

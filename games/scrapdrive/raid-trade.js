@@ -4,9 +4,12 @@ function createRaidTrade(){
  for(const [key,value] of Object.entries(defaults))state[key]??=value
  let persistent=true
  function save(){persistent=tripSave.write(true)}
- function show({catalog,weapons,art,capacity,used:packUsed},meter){
+ function show({catalog,weapons,art,weaponName,weaponDetail,rollWeapon,capacity,used:packUsed},meter){
   if(!state.shops[meter]){
-   state.shops[meter]=state.stock||(journey.short?(journey.heavyGarage?['meds','meds','can']:['axe','can','meds']):[Math.random()<.5?'axe':'spear','meds',Math.random()<.5?'can':'meds'])
+   const grade=journey.region>=3?2:1
+   const seed=journey.number+meter
+   const supplies=journey.short&&journey.heavyGarage?['meds','meds']:['meds','can']
+   state.shops[meter]=state.stock||[rollWeapon(seed),rollWeapon(seed+37,grade),...supplies]
    delete state.stock
    state.stop++
   }
@@ -76,7 +79,8 @@ function createRaidTrade(){
     for(const arr of [s.goods,s.food]){
      for(const k of new Set(arr)){
       const [name,size,price]=catalog[k]
-      const line=row(k,name+' ×'+arr.filter(x=>x===k).length,arr===s.goods?'仓库 · '+size+' 格':'背包','卖',-price,()=>arr.splice(arr.indexOf(k),1))
+      const detail=(arr===s.goods?'仓库 · '+size+' 格':'背包')+(weapons[k]?' · '+weaponDetail(k):'')
+      const line=row(k,name+' ×'+arr.filter(x=>x===k).length,detail,'卖',-price,()=>arr.splice(arr.indexOf(k),1))
       if(k==='meds'||k==='can'){
        const store=arr===s.food
        button(line,store?'装车':'带上',()=>{
@@ -86,16 +90,19 @@ function createRaidTrade(){
       }
      }
     }
-    if(s.weapon!=='bar')row(s.weapon,weapons[s.weapon].name,'卖掉后用撬棍','卖',-40,()=>s.weapon='bar')
+    if(s.weapon!=='bar')row(s.weapon,weaponName(s.weapon),'已装备 · '+weaponDetail(s.weapon),'卖',-weapons[s.weapon].sell,()=>s.weapon='bar')
     if(!list.childElementCount)list.textContent='没有可卖的物品'
    }else if(tab==='装备'){
+    const worn=document.createElement('small')
+    worn.textContent='已装备 '+weaponName(s.weapon)+' · '+weaponDetail(s.weapon)
+    list.append(worn)
     stock.forEach((k,i)=>{
-     const w=weapons[k]
-     row(k,w?w.name:catalog[k][0],w?w.tip:catalog[k][3]+' · 背包','买',w?75:k==='meds'?45:20,()=>{
-      if(w)s.weapon=k
-      else s.food.push(k)
+     const w=weapons[k],item=catalog[k]
+     if(!item)return
+     row(k,item[0],w?weaponDetail(k)+' · '+w.slots+' 格':item[3]+' · 背包','买',w?w.buy:k==='meds'?45:20,()=>{
+      s.food.push(k)
       stock.splice(i,1)
-     },w?s.weapon!=='bar'?'先卖武器':'':packUsed()>=capacity()?'背包已满':'')
+     },packUsed()+item[1]>capacity()?'背包空间不足':'')
     })
     row('','防撞板','车辆受损减半','安装',120,()=>s.armor=true,s.armor?'已安装':'')
    }else{

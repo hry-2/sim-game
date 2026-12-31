@@ -634,6 +634,7 @@ function workshopRoom(showcase){
   crew.order=false;workTime=0
   bag.push(part);bag.forEach(stow);selected=bag.length-1
   journey?.missions.mark('tire')
+  if(!delegated&&!factoryGear.lineOwnsPress())proficiency.gain('making',5)
   if(delegated){
    journey?.missions.mark('shift')
    crew.routine=0;crew.elapsed=0
@@ -679,7 +680,11 @@ function workshopRoom(showcase){
   tripSave.write()
  }
  let assisted=0
- const rate=()=>(workingDevice('motor')&&marketDevice('motor').condition==='rare'?1.5:1)*(1+assisted)
+ const rate=()=>{
+  const manual=!crew.order&&!factoryGear.lineOwnsPress()
+  const power=workingDevice('motor')&&marketDevice('motor').condition==='rare'?1.5:1
+  return power*(1+assisted)/(manual?proficiency.makingPeriod():1)
+ }
  function advance(dt,helper=0){
   assisted=helper
   if(busy()){

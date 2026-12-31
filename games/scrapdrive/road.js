@@ -497,14 +497,15 @@ for(let i=0;i<2048;i+=3)for(let x of [142,339,678,867]){
 }
 const seams=new T.CanvasTexture(mask);seams.wrapS=seams.wrapT=T.RepeatWrapping
 const offset={value:0}
-const terrainTint={value:new T.Color(1,1,1)}
+const terrainTint={value:new T.Color(1,1,1)},terrainAcross={value:0}
 const asphalt=new T.MeshStandardMaterial({map:seams,roughness:.89})
 asphalt.onBeforeCompile=s=>{
  s.uniforms.travel=offset
  s.uniforms.terrainTint=terrainTint
+ s.uniforms.terrainAcross=terrainAcross
  s.uniforms.splitRoad={value:view.splitRoad?1:0}
- s.fragmentShader='uniform vec3 terrainTint; uniform float splitRoad; uniform float travel;\n'+noiseGL+s.fragmentShader.replace('#include <map_fragment>',`
- vec2 p=(vMapUv-.5)*vec2(120.,120.);p.y+=travel;
+ s.fragmentShader='uniform vec3 terrainTint; uniform float terrainAcross; uniform float splitRoad; uniform float travel;\n'+noiseGL+s.fragmentShader.replace('#include <map_fragment>',`
+ vec2 p=(vMapUv-.5)*vec2(120.,120.);p+=vec2(terrainAcross,travel);
  float x=abs(p.x),grain=mix(grit(p*83.),.5,.76*smoothstep(.35,1.65,length(fwidth(p))*83.)),mottle=layers(p*.85),dirt=layers(p*9.);
  float branch=splitRoad*smoothstep(0.,20.,min(p.y-218.,266.-p.y));
  x=abs(x-5.7*branch);
@@ -790,6 +791,23 @@ cv.onpointerup=cv.onpointercancel=cv.onlostpointercapture=e=>{
 }
 addEventListener('blur',()=>{cameraContacts.clear();drag=pinch=null})
 cv.onwheel=e=>cameraZoom(zoom*Math.exp(e.deltaY*.001))
+let usedFootTerrain=false
+function placeTerrain(){
+ const foot=view.footTerrain?.()
+ if(!foot&&!usedFootTerrain)return
+ const actor=foot?.actor
+ const lateral=foot?.lateral??-verge.position.x
+ const step=48
+ const across=actor?Math.round((actor.x+lateral)/step)*step:0
+ const along=actor?Math.round(actor.z/step)*step:0
+ terrainAcross.value=across;offset.value=travel-along
+ ground.position.set(across-lateral,0,along)
+ const at=travel-(actor?.z??0)
+ const strip=((at+20)%60+60)%60-20
+ verge.position.z=strip+(actor?.z??0)
+ nextStrip.position.z=verge.position.z+(strip>10?-60:60)
+ usedFootTerrain=!!foot
+}
 function draw(t){
  const dt=Math.min(.08,(t-last)*.001);last=t
  requestAnimationFrame(draw)
@@ -798,6 +816,7 @@ function draw(t){
  if(!run&&!dirty)return
  if(run){
   travel+=dt*(view.speed??10);offset.value=travel
+  view.onTravel?.()
   verge.position.z=(travel+20)%60-20
   nextStrip.position.z=verge.position.z+(verge.position.z>10?-60:60)
   wheels.forEach(w=>w.rotation.x-=dt*(view.wheelSpeed??view.speed??10)*1.91/w.scale.y)
@@ -816,6 +835,7 @@ function draw(t){
  const az=yaw+(view.pan||0),el=Math.max(.23,pitch+(view.tilt||0))
  cam.position.set(x+sin(az)*cos(el)*r,y+sin(el)*r,z+cos(az)*cos(el)*r);cam.lookAt(x,y,z)
  cam.updateMatrixWorld()
+ placeTerrain()
  view.afterCamera?.()
  uniforms.roadUp.value.set(0,1,0).transformDirection(cam.matrixWorldInverse)
  uniforms.projectionScale.value.set(cam.projectionMatrix.elements[0],cam.projectionMatrix.elements[5])
