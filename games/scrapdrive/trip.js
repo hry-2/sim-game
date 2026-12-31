@@ -477,7 +477,8 @@ function refresh(kit=levels){
  const {tier}=truckForm(kit),reinforced=tier>=2
  if(kit===levels)displayedTier=tier
  for(const {cap,shoes} of tyreKits){cap.visible=kit[1]>0;shoes.visible=kit[1]>=3}
- roofKit.visible=tier>=1&&tier<3;outriggers.visible=reinforced;expeditionKit.visible=tier>=3
+ const turret=journey&&tripSave.supplies.mount==='gun'
+ roofKit.visible=!turret&&tier>=1&&tier<3;outriggers.visible=reinforced;expeditionKit.visible=!turret&&tier>=3
  coilGuard.visible=kit[0]>=2;coilBoost.visible=kit[0]>=3
  blade.visible=kit[4]>=2;teeth.visible=kit[4]>=3
  heavy.visible=!!kit[4];bumper.visible=!heavy.visible;scars.visible=tier===0
@@ -940,7 +941,7 @@ function showDrawing(preview){
 }
 $('comparePart').onclick=()=>showDrawing($('comparePart').getAttribute('aria-pressed')!=='true')
 function placePins(){
- if(!shop.open)return
+ if(!shop.open||shop.classList.contains("arming"))return
  const positions=[]
  const limit=shop.getBoundingClientRect()
  pins.forEach((b,k)=>{
@@ -979,6 +980,7 @@ function installMotion(k){
  assembly={k,t:0,parts:mounts.map(node=>[node,node.position.clone()])}
 }
 function garageTick(dt){
+ window.marketRaid?.arms.animate(dt)
  if(!assembly)return
  const a=assembly
  a.t+=dt
@@ -1067,7 +1069,8 @@ function actions(){
 // Keep the original bodies while the game is paused so undo also restores load positions.
 const historyStack=[]
 function remember(){
- historyStack.push({repaired:journey?.missions.hasEvent('repairPart'),special:[...special],levels:[...levels],bag:bag.map(o=>({...o})),selected,metal,shelves})
+ const weapons=window.marketRaid?{mount:tripSave.supplies.mount,armory:[...tripSave.supplies.armory]}:null
+ historyStack.push({weapons,repaired:journey?.missions.hasEvent('repairPart'),special:[...special],levels:[...levels],bag:bag.map(o=>({...o})),selected,metal,shelves})
 }
 $('undo').onclick=()=>{
  const state=historyStack.pop()
@@ -1087,7 +1090,12 @@ $('undo').onclick=()=>{
   if(o.b){rig.add(o.p);world.addBody(o.b)}
   else stow(o)
  }
+ if(state.weapons){
+  Object.assign(tripSave.supplies,state.weapons)
+  marketRaid.arms.refit()
+ }
  updated('已撤销上一步',undefined,false)
+ if(state.weapons)tripSave.write(true)
 }
 let savedView,shopScenery=[]
 function frameShop(){
@@ -1096,6 +1104,11 @@ function frameShop(){
  const bottom=r.width>w*.85
  const width=bottom?w:r.left,height=bottom?r.top:h
  cam.setViewOffset(w,h,(w-width)*.5,(h-height)*.5,w,h)
+ if(shop.classList.contains('arming')){
+  yaw=2.53;pitch=.62
+  zoom=Math.max(11.9*h/Math.max(1,height),15.4*h/Math.max(1,width))/view.frame()
+  dirty=true;return
+ }
  yaw=focusSlot===3?-1.92:focusSlot===0?1.17:2.06;pitch=.56
  zoom=Math.max(9.7*h/Math.max(1,height),14.6*h/Math.max(1,width))/view.frame()
  dirty=true
@@ -1118,13 +1131,14 @@ addEventListener('resize',()=>{if($('shop').open)frameShop()})
 $('shop').onclose=()=>{
  for(const o of shopScenery)o.visible=true
  shopScenery=[]
+ window.marketRaid?.arms.close()
  finishAssembly();drawing=null;refresh();cam.clearViewOffset();[yaw,pitch,zoom]=savedView
  if(historyStack.length&&$('note').textContent)say($('note').textContent)
  dirty=true
 }
 $('close').onclick=()=>$('shop').close()
 $('shop').onclick=e=>{
- if(e.target!==$('shop'))return
+ if(e.target!==$('shop')||shop.classList.contains('arming'))return
  const r=$('shop').getBoundingClientRect()
  if(e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom)return
  const ray=new T.Raycaster()
@@ -1315,14 +1329,15 @@ function controls(dt){
  const autoBrake=touchUI.matches&&!throttle
  const brake=keys.has(' ')||autoBrake,rough=Math.abs(Math.abs(pos)-(fork?.split(travel)||0))>3.9
  const dune=rough&&journey?.perk(1)
- const max=(10+levels[2]*3+(special[2]?2:0))*(rough&&special[1]?1.2:1)*(dune?1.35:1)*(livingRoom.has(1)?1.15:1)*(expedition.boost?1.25:1)*(journey?.boost?1.38:1)*(rough&&!(journey&&levels[1]>=2) ? .48+.16*levels[1] : 1)
+ const hull=journey?tripSave.supplies.hull:100
+ const max=(hull<25 ? .75 : 1)*(10+levels[2]*3+(special[2]?2:0))*(rough&&special[1]?1.2:1)*(dune?1.35:1)*(livingRoom.has(1)?1.15:1)*(expedition.boost?1.25:1)*(journey?.boost?1.38:1)*(rough&&!(journey&&levels[1]>=2) ? .48+.16*levels[1] : 1)
  const trailer=journey&&!workshop.attached&&Math.abs(travel-workshop.stop.s)<15?workshop.stop:looseTrailer()
  const gap=trailer?travel-trailer.s:Infinity
  const span=trailer?.factory&&wagon.visible?hitchSpan+workshop.rear+drawbar:hitchSpan
  const backing=trailer?.passed&&gap>span-.72&&gap<span+7&&Math.abs(trailer.x-pos)<2.5
  const reverseLimit=backing?clamp(.6+(gap-span)*.62,.6,4):4
  if(!job){
-  v=throttle&&!brake?clamp(v+throttle*(throttle*v<0?17:(5+levels[2])*(dune?2:1)*(journey?.missions.effects.accel??1)*(livingRoom.has(9)?1.25:1))*dt,-4,max):Math.sign(v)*Math.max(0,Math.abs(v)-(autoBrake?(backing?28:18+Math.abs(v)*1.5):brake?23:6)*dt)
+  v=throttle&&!brake?clamp(v+throttle*(throttle*v<0?17:(hull<50 ? .85 : 1)*(5+levels[2])*(dune?2:1)*(journey?.missions.effects.accel??1)*(livingRoom.has(9)?1.25:1))*dt,-4,max):Math.sign(v)*Math.max(0,Math.abs(v)-(autoBrake?(backing?28:18+Math.abs(v)*1.5):brake?23:6)*dt)
   // Partial stick tilt sets a low cruising speed for precise hitch alignment.
   if(throttle&&Math.abs(throttle)<1&&!brake&&v*throttle>0){
    const limit=(v>0?max:reverseLimit)*Math.abs(throttle)
@@ -1331,6 +1346,7 @@ function controls(dt){
   if(v<0&&backing)v=Math.max(v,-reverseLimit)
   if(travel+v*dt<0)v=0
  }
+ if(hull===0)v=0
  if(fork&&travel>=210&&travel<265&&v>8)v=Math.max(8,v-dt*18)
  // Counter the rear pin drift while reversing straight. The wheels still
  // drive the arc; neither the hitch tolerance nor the truck position snaps.
@@ -1378,6 +1394,13 @@ function controls(dt){
  }
  if(!v||Math.sign(v)!==Math.sign(arc.ds)){
   pos=origin;arc.ds=v*dt;arc.nextHeading=heading
+ }
+ if(window.marketRaid&&Math.abs(travel-journey.convoy.s)<18){
+  const edge=marketRaid.convoy.limit(travel+arc.ds,arc.nextHeading)
+  if(pos>edge){
+   pos=edge
+   if(arc.nextHeading*v>0)arc.nextHeading*=Math.exp(-dt*6)
+  }
  }
  const nextHeading=arc.nextHeading
  rig.rotation.y=-nextHeading
@@ -1449,7 +1472,7 @@ function updateWorld(dt){
  const offer=journey?.stationTarget()
  if(offer&&offer.d<best){near=offer;best=offer.d}
  const tow=looseTrailer()
- if(tow&&travel-tow.s>=-6&&travel-tow.s<(tow.factory?34:27)){
+ if(tow&&travel-tow.s>=-6&&travel-tow.s<(tow.factory?34:journey?9.5:27)){
   guideTrailer(tow)
   if(!near?.stored||best>power()||docking.ready){near=tow;best=docking.distance}
   else{docking=null;guides.visible=false}
@@ -1537,7 +1560,7 @@ function hud(){
   }
  }
  const touch=touchUI.matches
- const text=job?job.label+' · '+types[job.k]:action?'':docking?docking.message:timer>0?message:magnetInBag?'打开改装，安装电磁铁':full?(roomLeft()<0?'超出 '+(-roomLeft())+' 格 · 物品已保留':'车斗已满，打开改装整理货物'):travel<.4?(touch?'上推前进 · 下拉倒车 · 松手停':'按住 W 出发'):run?'':bag.length? '打开改装，查看刚捡到的零件':''
+ const text=job?job.label+' · '+types[job.k]:action?'':docking?docking.message:timer>0?message:magnetInBag?'打开改装，安装电磁铁':full?(roomLeft()<0?'超出 '+(-roomLeft())+' 格 · 物品已保留':'车斗已满，打开改装整理货物'):journey&&!tripSave.supplies.mount&&travel<.4?'点改装 → 武装 · 首件免费':travel<.4?(touch?'上推前进 · 下拉倒车 · 松手停':'按住 W 出发'):run?'':bag.length? '打开改装，查看刚捡到的零件':''
  setHudText('hint',text)
  pads.forEach(b=>b.classList.toggle('pressed',keys.has(b.dataset.key)))
 }
@@ -1547,7 +1570,7 @@ function stepSparks(dt){
   a.vel.y-=dt*9.81;a.m.position.addScaledVector(a.vel,dt)
  }
 }
-view.afterCamera=placePins
+view.afterCamera=()=>{placePins();window.marketRaid?.maintenance.placeProgress()}
 let remainder=0
 view.suspension=true
 view.simulate=dt=>{
@@ -1569,21 +1592,37 @@ view.simulate=dt=>{
  stepSparks(dt)
  rigLoad()
  hud();expedition.display(dt);livingRoom.tick(dt);journey?.hud();fork?.hud()
+ if(window.marketRaid&&!expedition.active&&!job&&!docking&&!journey.missions.locked){
+  const tip=marketRaid.convoy.hint()
+  if(tip)setHudText('goal',tip)
+ }
  if(receiptLeft>0&&!job&&!docking&&!expedition.active&&message===receipt&&$('hint').textContent!==receipt&&!(fork&&travel>=209&&travel<=265))
   setHudText('goal',receipt)
+ if(window.marketRaid&&tripSave.supplies.hull===0&&!job){
+  const hint=marketRaid.breakdown.hint()
+  if(hint)setHudText('goal',hint)
+ }
+}
+function convoyView(){
+ if(!journey||shop.open)return 0
+ return 1-T.MathUtils.smoothstep(Math.abs(travel-journey.convoy.s),6,15)
 }
 view.frame=()=>{
  const normal=Math.max(workshop.attached||docking?.factory?33:wagon.visible||docking?26:19,13.5/cam.aspect)
  const wide=T.MathUtils.lerp(normal,Math.max(normal,36,24/cam.aspect),fork?.overview()||0)
  const walkingWidth=(innerWidth<=390?7.2:6.1)+expedition.houseBlend*3.2
- return T.MathUtils.lerp(wide,Math.max(8.5+expedition.houseBlend*5.6,walkingWidth/cam.aspect),expedition.blend)
+ const road=T.MathUtils.lerp(wide,Math.max(wide,25,19.5/cam.aspect),convoyView())
+ const walking=Math.max(8.5+expedition.houseBlend*5.6,walkingWidth/cam.aspect)
+ const focus=window.marketRaid?.maintenance.focus||0
+ return T.MathUtils.lerp(road,T.MathUtils.lerp(walking,Math.max(10,(outriggers.visible?7.65:6.95)/cam.aspect),focus),expedition.blend)
 }
 view.target=()=>{
  if(shop.open)return [0,1.42,-.12]
- const center=[0,.9,workshop.attached||docking?.factory?3.2:wagon.visible||docking?1.24:-.85]
+ const center=[convoyView()*Math.min(2.35,Math.max(0,2.35-pos*.55)),.9,workshop.attached||docking?.factory?3.2:wagon.visible||docking?1.24:-.85]
  if(fork&&!$('shop').open)center[2]=T.MathUtils.lerp(center[2],workshop.attached?-2:-4.1,fork.lead())
  if(!expedition.blend)return center
  const a=expedition.actor
- return [a.x,.85,a.z].map((n,i)=>T.MathUtils.lerp(center[i],n,expedition.blend))
+ const focus=window.marketRaid?.maintenance.focus||0
+ return [a.x*(1-.62*focus),.85+.29*focus,a.z].map((n,i)=>T.MathUtils.lerp(center[i],n,expedition.blend))
 }
 yaw=.12;pitch=.91

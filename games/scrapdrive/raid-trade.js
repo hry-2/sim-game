@@ -36,7 +36,8 @@ function createRaidTrade(){
   const d=$('depot'),list=d.querySelector('section'),foot=d.querySelector('label'),nav=d.querySelector('nav')
   const home=()=>d.close()
   d.onclose=()=>{expedition.stopInput();save()}
-  let tab='卖货'
+  const yard=meter===journey.yard.s
+  let tab=yard?'修车':'卖货'
   function button(parent,title,action,disabled=false){
    const b=document.createElement('button')
    b.textContent=title;b.disabled=disabled;b.onclick=action
@@ -44,7 +45,7 @@ function createRaidTrade(){
   }
   function render(){
    const s=state,used=s.goods.reduce((n,k)=>n+catalog[k][1],0),over=used-s.bed
-   d.querySelector('strong').innerHTML='交易站 · '+meter+' m<em>¥'+s.cash+'</em>'
+   d.querySelector('strong').innerHTML=(yard?'汽修厂 · ':'交易站 · ')+meter+' m<em>¥'+s.cash+'</em>'
    button(d.querySelector('strong'),'关闭',home)
    d.querySelector('small').textContent='车况 '+s.hull+'　货箱 '+used+'/'+s.bed+'　背包 '+s.food.reduce((n,k)=>n+catalog[k][1],0)+'/'+capacity()+'　'+weapons[s.weapon].name
    nav.replaceChildren();list.replaceChildren()
@@ -105,7 +106,12 @@ function createRaidTrade(){
     })
     row('','防撞板','车辆受损减半','安装',120,()=>s.armor=true,s.armor?'已安装':'')
    }else{
-    row('','修车','车况恢复到 100','修理',100-s.hull,()=>{s.hull=100;s.rescue=false},s.hull===100?'已修好':'')
+    const limit=yard?100:90
+    row('',yard?'整车翻修':'修车',yard?'修到 100 · 每点 ¥1':'修到 90 · 49 米汽修厂能修满','修理',Math.max(0,limit-s.hull),()=>{
+     if(s.hull>=limit)return
+     s.hull=limit
+     if(yard)journey.missions.mark('overhaul')
+    },s.hull>=limit?'无需维修':'')
     row('','背包','多装 1 格','扩容',90+(s.bag-4)*50,()=>s.bag++,s.bag>=8?'已满级':'')
     row('','货箱','多装 3 格','扩容',70+(s.bed-6)*15,()=>s.bed+=3,s.bed>=18?'已满级':'')
    }

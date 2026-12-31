@@ -467,7 +467,7 @@ function animateFace(clock,focus=0,lookSide=0){
 }
 const mix=T.MathUtils.lerp
 // Sagittal two-link solve. Feet stay level in stance and curl as they lift.
-function animate({phase,stride,pace,clock,load,bend,reach,stroke,raise,stepOff,duck=0,working,sit=0,sleep=0,focus=0,lookSide=0,haul=0,handle=0,wipe=0,stretch=0}){
+function animate({phase,stride,pace,clock,load,bend,reach,stroke,raise,stepOff,duck=0,working,sit=0,sleep=0,focus=0,lookSide=0,haul=0,handle=0,wipe=0,stretch=0,service=0}){
  animateFace(clock,focus,lookSide)
  if(sleep)for(const eye of eyes)eye.scale.y*=1-.96*sleep
  const wave=sin(phase),run=Math.max(0,(pace-2.6)/1.7)
@@ -507,6 +507,10 @@ function animate({phase,stride,pace,clock,load,bend,reach,stroke,raise,stepOff,d
   if(d>0){
    z=mix(z,.37,handle)
    y=mix(y,.29-.37*handle,handle)
+  }
+  if(service){
+   y=mix(y,d>0 ? .285-.045*stroke : .19,service)
+   z=mix(z,d>0 ? .34+.04*stroke : .41,service)
   }
   const r=T.MathUtils.clamp(Math.hypot(y,z),.05,.454)
   const upper=-Math.atan2(z,-y)+Math.acos(T.MathUtils.clamp((.223**2+r*r-.231**2)/(.446*r),-1,1))

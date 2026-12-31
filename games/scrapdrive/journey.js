@@ -71,7 +71,8 @@ const journey=(()=>{
  const crossing={s:222,name:'双岔口'}
  const stops=[crossing,market,fuelStop,...houses,...stations,{s:64,name:'生活拖车',tow:true},{s:124,name:'工厂拖车',factory:true},{s:routeEnd,name:'盐湖营地',end:true}].sort((a,b)=>a.s-b.s)
  // Keep saved stop indices stable. Only sort the route list for display.
- stops.push(yard)
+ const convoy={s:78+number%4,name:'废弃车队'}
+ stops.push(yard,convoy)
  const nearest=list=>list.reduce((a,b)=>Math.abs(travel-a.s)<=Math.abs(travel-b.s)?a:b)
  const find=k=>houses.find(h=>h.goods.includes(k))
  const routeDialog=$('atlas'),choice=$('partChoice')
@@ -83,7 +84,8 @@ const journey=(()=>{
   v=side=0;run=false;keys.clear();clearPressed()
  }
  function status(stop){
-  if(stop===yard)return "搜零件"
+  if(stop===convoy)return tripSave.supplies.convoyPart!=null?'已领取':'稀有零件'
+  if(stop===yard)return "修到 100"
   if(stop===crossing)return fork.state.side?fork.name(fork.state.side):'二选一'
   if(stop===market)return (market.state.taken.length+['ice','shelf'].filter(k=>market.pack?.empty(k)).length)+' / 4'
   if(stop.factory)return workshop.attached?'已挂接':wagon.visible?'对准尾钩':'先接生活车厢'
@@ -94,7 +96,8 @@ const journey=(()=>{
   return '终点'
  }
  function detail(stop){
-  if(stop===yard)return '进厂搜两侧的柜子'
+  if(stop===convoy)return tripSave.supplies.convoyPart!=null?'补给箱已空':'右侧清怪开箱 · 左侧绕行'
+  if(stop===yard)return '车上点汽修厂 · 下车搜柜子'
   if(stop===crossing)return fork.state.side?fork.tip(fork.state.side):'左 · '+fork.name(-1)+'，'+fork.tip(-1)+' / 右 · '+fork.name(1)+'，'+fork.tip(1)
   if(stop===market)return '推购物车 · 翻货架和冰柜 · 收银台找仓库钥匙'
   if(stop.factory)return '先接 64 米生活拖车，驶过工厂，再倒车对准尾钩'
@@ -114,6 +117,7 @@ const journey=(()=>{
    const btn=document.createElement('button')
    btn.className='stopRow'+(stop===target?' tracked':'')
    btn.innerHTML='<small>'+stop.s+' m</small><b>'+stop.name+'</b><em>'+status(stop)+'</em><span>'+controlHint(detail(stop))+'</span>'
+   btn.disabled=stop===convoy&&tripSave.supplies.convoyPart!=null
    btn.onclick=()=>{target=stop===target?null:stop;routeDialog.close()}
    list.append(btn)
   }
@@ -213,6 +217,7 @@ const journey=(()=>{
   cache.visible=s.claimed==null&&Math.abs(cache.position.z)<31
   cache.children.at(-1).rotation.y=seconds*2
   cache.children.at(-1).position.y=1.138+.082*sin(seconds*3)
+  if(target===convoy&&tripSave.supplies.convoyPart!=null)target=null
   if(target===crossing&&fork.state.side)target=null
   if(target===fuelStop&&fuelStop.stage===4||target?.factory&&workshop.attached)target=null
   if(target&&(target.tow&&wagon.visible||target.goods&&target.taken===5))target=null
@@ -278,5 +283,5 @@ const journey=(()=>{
   target=stops.filter(stop=>(s.fork||stop!==crossing)&&(s.market||stop!==market)&&(s.factoryStop||!stop.factory)&&(s.fuelStop||stop!==fuelStop))[s.target]||null
   missions.restore(s.missions)
  }
- return {market,yard,buildings,pinFurniture(k){target=find(k)},fuelStop,blueprints,perk,cargo,cargoName,openWarehouse,onLoad(){if(perk(2))cooldown=0},snapshot,restore,wanted,houses,stations,nearest,find,roll,number,routeEnd,init,active,update,stationTarget,openStation,rareName,mods,hud,report,get missions(){return missions},get boost(){return burst>0}}
+ return {market,yard,convoy,buildings,pinFurniture(k){target=find(k)},fuelStop,blueprints,perk,cargo,cargoName,openWarehouse,onLoad(){if(perk(2))cooldown=0},snapshot,restore,wanted,houses,stations,nearest,find,roll,number,routeEnd,init,active,update,stationTarget,openStation,rareName,mods,hud,report,get missions(){return missions},get boost(){return burst>0}}
 })()

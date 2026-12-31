@@ -658,3 +658,40 @@ body:has(dialog[open]) #deviceEntry{display:none}
  #trip #raidLoot .kitRow{gap:5px}
  #trip #raidLoot .kitRow button{padding:6px 9px}
 }
+#shop #armamentBtn{padding:5px 11px;min-height:38px;color:#ffcf74;margin-left:auto}
+#shop.arming>:not(:first-child):not(#armory):not(#back){display:none!important}
+#armory{padding:10px 0}
+#mountList{display:flex;gap:6px}
+#mountList button{flex-direction:column;gap:3px;flex:1;padding:6px 3px;font-size:14px;white-space:nowrap}
+#mountList [aria-pressed=true]{background:#ffe3a3;color:#213434;border-color:#ffbd4b}
+#mountDesc{margin:12px 0 4px;color:#ffedc8;font-weight:700}
+#mountFunds{display:block;margin:6px 0 12px;color:#addcc8}
+#mountFit{width:100%;min-height:43px}
+@media(max-width:390px){
+ #shop>.row:first-child{gap:4px}
+ #shop>.row:first-child a{margin-left:2px!important;font-size:12px}
+ #shop #armamentBtn{padding-inline:8px}
+ #shop #close{margin-left:2px}
+}
+
+#mountList button small{font:600 11px system-ui;color:#c2d6c9}
+#mountList [aria-pressed=true] small{color:#72531e}
+#mountDesc{font-size:14px}
+@media(max-width:390px){#mountDesc{font-size:13px}#hud #roadNote{max-width:94vw;white-space:normal;text-align:center}}
+
+@media(max-width:390px) and (orientation:portrait){
+ #trip #hud #roadNote{top:auto;bottom:calc(var(--bottom) + 184px);max-width:94vw}
+ #hud #salvageMark{max-width:124px;font-size:11px;white-space:nowrap;padding-inline:6px}
+}
+
+#truckGauge,#repairProgress{box-sizing:border-box;border:1px solid #b28c54;border-radius:8px;background:#132d2bf5;box-shadow:0 2px 4px #15191460;font:bold 13px system-ui;pointer-events:none}
+#truckGauge{position:relative;display:grid;grid-template-columns:20px 28px;justify-items:center;align-items:center;min-height:36px;padding:3px 7px 6px;gap:1px}
+#truckGauge i,#repairProgress i{display:block;grid-column:1/-1;width:100%;height:5px;border-radius:3px;background:linear-gradient(90deg,currentColor var(--value),#091a1b var(--value))}
+#truckGauge em{position:absolute;top:95%;left:6px;z-index:20;font:900 18px system-ui;opacity:0;text-shadow:0 2px 3px #151b1c}
+#repairProgress{position:fixed;transform:translateX(-50%);width:120px;padding:4px 8px 6px;color:#9af2cb;z-index:12;text-align:center}
+#repairProgress i{margin-top:4px}
+#roadFight #roadRescue{background:#ffac67;color:#2d231b}
+#truckRescue{width:min(310px,90vw);background:#183633;color:#ffebc4;border:2px solid #d7a55d;border-radius:14px;padding:18px}
+#truckRescue h2{margin:0;font-size:18px}
+#truckRescue::backdrop{background:#101c20ab}
+#truckRescue button{min-height:42px;flex:1}

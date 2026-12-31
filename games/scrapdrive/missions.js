@@ -114,13 +114,24 @@ function createMissions(route,pause,clearRoute){
  add(2,'歇歇脚','摆好折叠床、地毯或沙发。进车厢行走，靠近后坐下或躺下，恢复体力。',event('rest'),()=>placed([9,11,24])?'车厢 → 坐下或躺下':furnitureHint([9]))
  const field=add(0,'现场回收','从第二辆废车开始，靠近轮胎或车门查看品质，选拆解直接拿材料，不占车斗。',event('field'),()=>travel<36?at(43,'停车查看废车'):'下车查看零件 → 拆解')
  const repair=add(3,'修旧如新','把破损件带回车斗，挂好工厂后在改装里选它，消耗材料修复。稀有属性会保留。',event('repairPart'),()=>!workshop.attached?factory():bag.some(o=>o.broken)?'改装 → 维修破损件':'从废车搬回破损件')
+ const armament=add(1,'给车装武器','点改装 → 武装，选一件免费安装。以后可用材料解锁其他武器。',()=>!!tripSave.supplies.mount,()=> '改装 → 武装 · 首件免费')
+ const hunt=add(0,'车载火力','驾驶时用撞角、锯片或炮塔击倒一只怪物。',event('armedKill'),()=>tripSave.supplies.mount?'开车迎敌 · 靠近掉落物收货':'改装 → 武装')
+ add(0,'拦住奔跑者','红头发的奔跑者会沿橙色箭头冲刺。用锯片从侧面切过，或下车迎击。',event('runnerDown'),()=> '击倒奔跑者 · 避开橙色箭头')
+ add(0,'击穿重甲','黄色血条是护甲。撞角可以直接击穿，其他武器要先破甲。',event('heavyDown'),()=> '击倒重甲怪 · 撞角正面冲撞')
+ const convoyTask=add(0,'废弃车队','清掉守卫，下车搜两辆货车之间的箱子。可从左侧绕行。',event('convoyLoot'),()=>at(journey.convoy.s,'废弃车队'))
+ const fieldRepair=add(1,'路边修车','车门旁修到 70，每次用 1 材料，最多修 20 点。背包开启阿岚代修可修到 90。',event('fixTruck'),()=>tripSave.supplies.hull>=70?'车况低于 70 可手动修车':metal?'下车 · 在车门旁修车':'改装 → 拆解零件获取材料')
+ const restartEngine=add(1,'抛锚自救','车况为零时，下车清怪。缺材料可拆车尾护板，再回车门旁修车。',event('restartEngine'),()=>tripSave.supplies.hull?'抛锚时现场修车':metal?'车门旁修车':'车尾拆护板')
+ add(1,'整车翻修','开到 49 米汽修厂，留在车上，点汽修厂修到 100。每点 ¥1。',event('overhaul'),()=>at(journey.yard.s,'汽修厂'))
  function next(){
   const order=[]
-  if(travel<13)order.push(jobs[0],fit,magnet)
+  if(!tripSave.supplies.hull)order.push(restartEngine)
+  if(tripSave.supplies.hull<=55)order.push(fieldRepair)
+  if(travel<13)order.push(armament,jobs[0],fit,magnet,hunt)
   if(travel>=20&&travel<40)order.push(depot)
   if(batch().step===9)order.push(tire)
   if(workshop.attached&&bag.some(o=>o.broken))order.push(repair)
   if(travel>=37&&travel<49&&route.wrecks().some(w=>w.s===43&&w.donor.nodes.some(n=>n.part&&!n.done)))order.push(field)
+  if(travel>=67&&travel<90)order.push(convoyTask)
   if(travel>=40&&travel<91)order.push(jobs[1])
   if(travel>=108&&travel<158&&wagon.visible)order.push(plant)
   if(workshop.attached&&travel<158)order.push(recruit)
@@ -168,7 +179,7 @@ function createMissions(route,pause,clearRoute){
    b.textContent=label;b.setAttribute('aria-pressed',tab===i-1)
    b.onclick=()=>render(i-1);tabs.append(b)
   })
-  const road=[fit,magnet,depot,jobs[1],rare,plant,recruit,tire,split,cart,jobs[5],end]
+  const road=[armament,fit,hunt,magnet,depot,jobs[1],rare,plant,recruit,tire,split,cart,jobs[5],end]
   const suggested=[...jobs.filter(j=>j.done&&j.offers.length&&!j.claim),tracked,...road.slice(Math.max(0,road.indexOf(tracked))),home,arrange,...road]
   const rows=tab<0?[...new Set(suggested.filter(j=>j&&(!j.done||j.offers.length&&!j.claim)))].slice(0,5):jobs.filter(j=>j.group===tab).sort((a,b)=>Number(!!a.done)-Number(!!b.done))
   if(!rows.length)list.textContent='已抵达盐湖，可在各分类中补做任务。'

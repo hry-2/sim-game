@@ -1,7 +1,7 @@
 function createRaidLoot(controls,loadout){
  const weapons={
   bar:{name:'撬棍',reach:1.67,period:.73,damage:1,tip:'中距离 · 迎击可一击放倒'},
-  axe:{name:'消防斧',reach:1.48,period:1.04,damage:2,tip:'一击放倒，收招慢'},
+  axe:{name:'消防斧',reach:1.48,period:1.04,damage:2,tip:'普通怪一击倒，收招慢'},
   spear:{name:'长柄叉',reach:2.14,period:.86,damage:1,tip:'攻击距离远'}
  }
  const catalog={
@@ -105,6 +105,19 @@ function createRaidLoot(controls,loadout){
    }
   })
   dialog.insertAdjacentHTML('beforeend','<h3>背包 '+used()+' / '+capacity()+' · 货值 ¥'+value()+' · '+weapons[loadout.weapon].name+'</h3>')
+  if(!cache&&window.marketRaid){
+   const service=document.createElement('div'),crew=livingRoom.crew
+   service.className='kitRow'
+   const detail=crew.joined?'停车 4 秒 · 最高修到 90':'下车修到 70 · 汽修厂修满'
+   service.innerHTML='<div><b>车况 '+loadout.hull+' / 100 · 材料 '+metal+'</b><small>'+detail+'</small></div>'
+   if(crew.joined){
+    const auto=!!loadout.autoRepair
+    service.querySelector('b').textContent+=' · 阿岚'
+    if(auto)service.querySelector('small').innerHTML=crew.order||crew.soup===1?'阿岚忙碌中':!metal?'缺 1 材料':'安全停车 4 秒 · 修到 90<br>每次 1 材料，最多修 20 点'
+    button(service,auto?'停止代修':'自动修车',()=>{loadout.autoRepair=!auto},false,!auto)
+   }
+   dialog.append(service)
+  }
   if(!pack.length)dialog.insertAdjacentHTML('beforeend','<small>武器不占格</small>')
   pack.forEach((k,i)=>{
    const r=row(k)

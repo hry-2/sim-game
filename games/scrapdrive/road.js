@@ -443,6 +443,8 @@ function panelSurface(parent,material,cols,rows,point){
  geo.setIndex(indices);geo.computeVertexNormals()
  return mesh(parent,geo,0,0,0,1,1,1,material)
 }
+const bonnetHinge=group(chassis,0,1.68,-1.30)
+let bonnetSkin,cabRoof
 if(openCab){
  // A recessed grille and a rolled chrome rim under the bonnet.
  plate(0,1.281,-2.561,1.093,.545,.053,iron)
@@ -451,7 +453,7 @@ if(openCab){
   pipe([[0,1.57,-2.609],[d*.415,1.532,-2.57],[d*.548,1.417,-2.561],[d*.496,1.063,-2.571],[d*.362,1.018,-2.586],[0,1.008,-2.603]],.044,ivory)
  }
  // Domed cab, raked wraparound windshield and crowned bonnet.
- panelSurface(chassis,ivory,28,18,(u,v)=>{
+ cabRoof=panelSurface(chassis,ivory,28,18,(u,v)=>{
   const a=u*PI,b=v*PI
   return [1.041*Math.cos(a),2.211+.258*Math.pow(sin(a)*sin(b),.51),-.411-.847*cos(b)]
  })
@@ -468,9 +470,9 @@ if(openCab){
   pipe(path,y ? .062 : .036,ivory)
  }
  for(const d of [-1,1])pipe([[d*.939,1.591,-1.23],[d*.918,1.96,-1.103],[d*.858,2.227,-.987],[d*.79,2.29,-.968]],.069,ivory)
- panelSurface(chassis,petrol,24,18,(u,v)=>{
+ bonnetSkin=panelSurface(bonnetHinge,petrol,24,18,(u,v)=>{
   const t=1-2*u
-  return [.89*t,1.33+.414*Math.pow(sin(PI*u),.45)*Math.pow(sin(PI*v*.61),.36),-2.61+1.41*v+.11*t*t]
+  return [.89*t,-.35+.414*Math.pow(sin(PI*u),.45)*Math.pow(sin(PI*v*.61),.36),-1.31+1.41*v+.11*t*t]
  })
 }
 const idTex=new T.CanvasTexture(label);idTex.colorSpace=T.SRGBColorSpace
