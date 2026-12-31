@@ -12,6 +12,8 @@ def asset(match):
     path = match[1]
     return f'{path}?v={version(root / path)}'
 
+wardrobe = root / 'outfit.html'
+wardrobe.write_text(re.sub(r'(?<=")([\w./-]+\.js)(?:\?v=[a-f0-9]+)?(?=")', asset, wardrobe.read_text()))
 page = root / 'trip.html'
 page.write_text(re.sub(r'(?<=")([\w./-]+\.(?:css|js))(?:\?v=[a-f0-9]+)?(?=")', asset, page.read_text()))
 url = 'trip.html?journey&v=' + version(page)

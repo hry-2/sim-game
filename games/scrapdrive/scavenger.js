@@ -7,7 +7,18 @@ function readLook(){
   if(typeof data?.code==='string'&&/^[012][0-4][012]{6}$/.test(data.code)&&Number.isInteger(data.dye)&&palette[data.dye])return {...data,gender:data.gender===1?1:0}
  }catch{}
 }
-function createScavenger(){
+const trailPacks={
+ 4:['帆布包',0xaa7543,0x693d2b,.32,.30,.16],
+ 5:['邮差包',0x237478,0xdfa342,.40,.27,.17],
+ 6:['旅行包',0xcf5825,0x34544b,.36,.38,.20],
+ 7:['工具包',0x335477,0xd58629,.41,.36,.22],
+ 8:['登山包',0x55723e,0xb98952,.37,.44,.23],
+ 9:['补给包',0xc53829,0xf5d8a2,.42,.40,.24],
+ 10:['重型包',0x505f65,0xd69430,.43,.45,.25],
+ 11:['保温包',0x288ea2,0xbde5dd,.44,.46,.26],
+ 12:['动力背架',0x344049,0xe16b24,.45,.47,.27]
+}
+function createScavenger(packSize=null){
 const hero=group(scene),sphereGeo=new T.SphereGeometry(1,32,20)
 const clothMap=texture('#efeddf','cloth')
 function cloth(color){
@@ -256,6 +267,7 @@ for(let k=0;k<3;k++){
   }
   if(k===2)oval(foot,0,.113,.137,.11,.062,.087,coat)
  }
+ if(!packSize){
  const size=.34+k*.042
  box(pack,0,1.177,-.227,size,.36+k*.052,.198,k===2?steelGrey:khaki)
  if(k===2){
@@ -292,6 +304,7 @@ for(let k=0;k<3;k++){
    cyl(pack,.245,1.149,-.218,.057,.195,0x427462)
    cyl(pack,.245,1.264,-.218,.04,.034,silver)
   }
+ }
  }
  const waist=cyl(belt,0,.946,0,.22,.083,k?dark:leather)
  waist.scale.z*=.78
@@ -403,8 +416,105 @@ cyl(locks,0,-.19,-.36,.034,.028,copper)
 oval(locks,0,-.226,-.36,.04,.043,.037,chestnut)
 parts.flat().forEach(batchParts)
 const initial=readLook()||{code:'11111111',dye:0,gender:0}
+const harness=group(torso,0,1.165,-.14),variants=new Map()
+const trim=cloth(0x613725)
+let worn=0
+function buildPack(size){
+ const [,color,accent,w,h,d]=trailPacks[size]
+ const p=group(harness),body=cloth(color),edge=cloth(accent),z=-d-.018
+ const hard=size>=10||size===7
+ function shell(x,y,depth,width,height,length,material){
+  const a=width/2,b=height/2,r=Math.min(hard?.022:.062,b*.68,a*.68)
+  const path=new T.Shape()
+  path.moveTo(-a+r,-b)
+  path.lineTo(a-r,-b);path.quadraticCurveTo(a,-b,a,-b+r)
+  path.lineTo(a,b-r);path.quadraticCurveTo(a,b,a-r,b)
+  path.lineTo(-a+r,b);path.quadraticCurveTo(-a,b,-a,b-r)
+  path.lineTo(-a,-b+r);path.quadraticCurveTo(-a,-b,-a+r,-b)
+  const bevel=hard?.009:.016
+  const geo=new T.ExtrudeGeometry(path,{depth:length,bevelSize:bevel,bevelThickness:bevel,bevelSegments:3,curveSegments:5})
+  mesh(p,geo,x,y,depth-length/2,1,1,1,material)
+ }
+ shell(0,0,-d/2,w,h,d,body)
+ cord(p,trim,.015,[-.066,h/2,-.085],[-.05,h/2+.052,-.085],[.05,h/2+.052,-.085],[.066,h/2,-.085])
+ for(const a of [-1,1]){
+  const x=a*w*.31
+  cord(p,trim,.019,[x,-h*.4,.026],[a*.19,.115,.08],[a*.135,.19,.144],[a*.12,.137,.25])
+  if(hard){
+   box(p,a*w*.5,0,z,.034,h,.036,steelGrey)
+   for(const b of [-1,1]){
+    box(p,a*(w*.5-.013),b*(h*.5-.03),z,.082,.069,.05,edge)
+    cyl(p,a*(w*.5-.013),b*(h*.5-.03),z-.028,.011,.009,silver,'z')
+   }
+  }
+ }
+ if(size===12){
+  for(const a of [-1,1]){
+   const x=a*.103
+   cyl(p,x,0,z,.087,.36,steelGrey)
+   for(const y of [-.17,.17])cyl(p,x,y,z,.09,.051,edge)
+   for(let i=-1;i<=1;i++)box(p,x,i*.047,z-.087,.081,.014,.012,lightBlue)
+   cord(p,dark,.018,[x,.18,z],[x,.253,z+.046],[a*.18,.21,-.084])
+  }
+  box(p,0,0,z-.069,.031,.415,.029,trim)
+ }else if(size===11){
+  shell(0,.013,z,w*.74,h*.67,.035,edge)
+  for(let i=0;i<3;i++)box(p,0,.024,z-.042,.203,.024,.012,aqua).rotation.z=i*PI/3
+  for(const y of [-.128,.155])box(p,0,y,z-.045,w*.86,.03,.019,trim)
+ }else{
+  shell(0,h*.237,z,w*.86,h*.33,.029,edge)
+  const pair=size===7||size===10
+  for(const a of pair?[-1,1]:[0]){
+   const x=a*w*.206
+   shell(x,-h*.215,z-.013,w*(pair?.32:.74),h*.294,.054,body)
+   box(p,x,-h*.15,z-.071,w*(pair?.34:.76),.018,.012,edge)
+   cyl(p,x,-h*.208,z-.076,.013,.012,copper,'z')
+  }
+  for(const a of size===4||size===5?[0]:[-1,1]){
+   const x=a*w*.27
+   box(p,x,h*.248,z-.037,.04,h*.48,.018,trim)
+   box(p,x,h*.114,z-.052,.057,.05,.019,copper)
+   box(p,x,h*.114,z-.064,.035,.023,.008,dark)
+  }
+  if(size===5)box(p,0,0,z-.089,.045,.406,.014,trim).rotation.z=.99
+  if(size===6||size===8||size===10){
+   const y=h/2+.058,r=size===6?.054:.073
+   cyl(p,0,y,-.167,r,w+.092,size===10?fabric:canvasWhite,'x')
+   for(const a of [-1,1]){
+    cyl(p,a*w*.32,y,-.167,r+.004,.042,trim,'x')
+    for(const f of [.42,.82])hoop(p,a*(w/2+.047),y,-.167,r*f,.004,leather,'x')
+   }
+  }
+  if(size===9){
+   box(p,0,.084,z-.049,.112,.115,.017,oxblood)
+   for(const angle of [0,PI/2])box(p,0,.084,z-.062,.085,.025,.012,canvasWhite).rotation.z=angle
+  }
+  if(size===7){
+   for(const a of [-1,1]){
+    cyl(p,a*.064,.19,z,.012,.14,silver)
+    cyl(p,a*.064,.253,z,.027,.094,a===1?oxblood:coat)
+   }
+  }
+  if(size===8||size===10){
+   cyl(p,w/2+.046,-.05,-.148,.052,.202,aqua)
+   cyl(p,w/2+.046,.065,-.148,.033,.03,silver)
+   cyl(p,w/2+.046,-.076,-.148,.056,.051,trim)
+  }
+ }
+ batchParts(p)
+ return p
+}
+function wearPack(size){
+ if(!trailPacks[size]||worn===size)return
+ if(worn)variants.get(worn).visible=false
+ if(!variants.has(size))variants.set(size,buildPack(size))
+ variants.get(size).visible=true
+ worn=size
+}
 let currentDye
 function applyLook(look){
+ trim.color.setHex([0x543222,0xb16a2c,0x203139][+look.code[5]])
+ if(packSize)wearPack(packSize())
  currentDye=look.dye
  const female=look.gender===1
  fringe.visible=true
@@ -468,6 +578,11 @@ function animateFace(clock,focus=0,lookSide=0){
 const mix=T.MathUtils.lerp
 // Sagittal two-link solve. Feet stay level in stance and curl as they lift.
 function animate({phase,stride,pace,clock,load,bend,reach,stroke,raise,stepOff,duck=0,working,sit=0,sleep=0,focus=0,lookSide=0,haul=0,handle=0,wipe=0,stretch=0,service=0}){
+ if(packSize){
+  wearPack(packSize())
+  harness.rotation.z=.032*stride*sin(phase-.48)
+  harness.position.y=1.165+.009*stride*cos(2*phase-.6)
+ }
  animateFace(clock,focus,lookSide)
  if(sleep)for(const eye of eyes)eye.scale.y*=1-.96*sleep
  const wave=sin(phase),run=Math.max(0,(pace-2.6)/1.7)
@@ -539,5 +654,5 @@ function soil(amount){
  coat.color.copy(cleanCoat).lerp(oil,.38*amount)
  leather.color.copy(cleanGloves).lerp(oil,.8*amount)
 }
-return {hero,torso,head,soil,hideHair(){locks.visible=fringe.visible=false},hands:arms.map(arm=>arm.hand),parts,look:initial,applyLook,animate,animateFace}
+return {hero,torso,head,harness,soil,hideHair(){locks.visible=fringe.visible=false},hands:arms.map(arm=>arm.hand),parts,look:initial,applyLook,animate,animateFace}
 }

@@ -31,7 +31,7 @@ function buildMarket(site){
  badge(gate,'LOCK',1.15,.35,-.075,1.21,0,-PI/2)
  function node(id,x,z,w,d,height){
   const obj=group(root,x,0,z),gem=mesh(root,new T.OctahedronGeometry(.114),x,height,z,1,1.44,1,id==='till'||id==='gate'?amberLamp:flux)
-  const n={market:true,kind:'search',id,x,z,w:w/2,d:d/2,obj,gem}
+  const n={market:true,kind:'search',id,x,z,w:w/2,d:d/2,height,obj,gem}
   nodes.push(n);return n
  }
  const shelf=node('shelf',2.68,-2.64,3.18,.75,1.93)
@@ -122,18 +122,18 @@ function buildMarket(site){
  function advice(n){
   if(!n?.market)return ''
   if(n.id==='truck'&&data.load.some(pack.small))return '卸货收食材，电池和压缩机留作备件'
-  if(n.id==='truck')return data.load.length?'车斗可用 '+Math.max(0,roomLeft())+' 格':'折叠占 1 格 · 搬家具快 40%'
+  if(n.id==='truck')return data.load.length?'仓库可用 '+Math.max(0,roomLeft())+' 格':'折叠占 1 格 · 搬家具快 40%'
   if(n.id==='motor')return '检查启动电路 · 可供电或拆发动机'
   if(n.id==='fridge')return '检查制冷回路 · 可增加食材补给'
-  if(['shelf','ice'].includes(n.id)&&typeof data[n.id]==='number')return '食材 +'+data[n.id]+' · 卸货不占车斗'
+  if(['shelf','ice'].includes(n.id)&&typeof data[n.id]==='number')return '食材 +'+data[n.id]+' · 卸货不占仓库'
   return ''
  }
  const labels={till:'翻收银台',shelf:'翻找货架',ice:'打开冰柜',motor:'检查发电机',fridge:'检查冰箱'}
  function choose(a){
   if(!root.visible)return
   const x=a.x-root.position.x,z=a.z-root.position.z
-  if(data.pushing&&Math.hypot(a.x-1.9,a.z-1.5)<1.62)return {market:true,kind:'search',id:'truck',label:data.load.length?'卸货到车斗':data.folded?'收起购物车':'带走购物车 · 占 1 格',x:1.9-root.position.x,z:1.5-root.position.z}
-  if(!data.pushing&&Math.hypot(x-data.x,z-data.z)<1.58)return {market:true,kind:'search',id:'cart',label:data.folded?'展开购物车':'推购物车',x:data.x,z:data.z}
+  if(data.pushing&&Math.hypot(a.x-1.9,a.z-1.5)<1.62)return {market:true,kind:'search',id:'truck',label:data.load.length?'卸货到仓库':data.folded?'收起购物车':'带走购物车 · 占 1 格',x:1.9-root.position.x,z:1.5-root.position.z}
+  if(!data.pushing&&Math.hypot(x-data.x,z-data.z)<1.58&&reachableLoot(x,z,data,solids,nodes))return {market:true,kind:'search',id:'cart',label:data.folded?'展开购物车':'推购物车',x:data.x,z:data.z}
   if(x<.15||x>7.58||Math.abs(z)>4.37)return
   let nearest,best=1.16
   for(const n of nodes){
@@ -141,7 +141,7 @@ function buildMarket(site){
    if(id==='gate'?data.open:id==='till'?data.key:collected(id))continue
    if(id!=='gate'&&(x<5.16)!==(n.x<5.16))continue
    const d=Math.hypot(Math.max(0,Math.abs(n.x-x)-n.w),Math.max(0,Math.abs(n.z-z)-n.d))
-   if(d<best){best=d;nearest=n}
+   if(d<best&&reachableLoot(x,z,n,solids,nodes)){best=d;nearest=n}
   }
   if(!nearest)return
   const id=nearest.id
@@ -171,12 +171,12 @@ function buildMarket(site){
   }
   if(id==='truck'){
    if(!data.load.length){
-    if(!data.folded&&roomLeft()<1)return '车斗已满 · 先整理零件'
+    if(!data.folded&&roomLeft()<1)return '仓库已满 · 先整理零件'
     data.folded=true;data.pushing=false;data.x=-1.23;data.z=1.61
     return '购物车已折叠 · 以后搬运家具速度 +40%'
    }
-   const need=data.load.includes('fridge')?partSlots(3):data.load.includes('motor')?partSlots(2):0
-   if(need&&roomLeft()<need)return '车斗还差 '+(need-roomLeft())+' 格 · 退货或整理零件'
+   const need=data.load.reduce((n,k)=>n+(pack.small(k)?Number(!!pack.info(pack.index(k))[5]):k==='fridge'?partSlots(3):k==='motor'?partSlots(2):0),0)
+   if(need&&roomLeft()<need)return '仓库还差 '+(need-roomLeft())+' 格 · 退货或整理零件'
    const result=[]
    for(const k of [...data.load]){
     if(pack.small(k)){result.push(pack.deposit(pack.index(k),true));continue}
@@ -227,12 +227,25 @@ function buildMarket(site){
   }
  }
  sync()
- return {site,root,front,nodes,cart,solids,sync,advice,blocked,choose,spot,tick,animate,pushing,get offset(){return travel-site.s},get open(){return true},get left(){return ['shelf','ice','motor','fridge'].filter(id=>!collected(id)).length},
+ function barriers(emit){
+  for(const b of solids)emit(b.x,b.z,b.w,b.d,2.8,true)
+  for(const n of nodes)if(n.obj.visible)emit(n.x,n.z,n.w+.045,n.d+.06,n.height,n.id==='gate')
+  if(cart.visible&&!data.pushing)emit(data.x,data.z,.48,.63,1)
+ }
+ return {reveal(){roof.visible=walls.visible=false},barriers,site,root,front,nodes,cart,solids,sync,advice,blocked,choose,spot,tick,animate,pushing,get offset(){return travel-site.s},get open(){return true},get left(){return ['shelf','ice','motor','fridge'].filter(id=>!collected(id)).length},
   complete(n){
    const slots=marketSlots(),msg=complete(n)
    if(slots!==marketSlots())bag.forEach(stow)
    sync()
    return msg
+  },
+  parkCart(){
+   data.pushing=false
+   if(!data.folded){
+    data.x=cart.position.x-root.position.x;data.z=cart.position.z-root.position.z
+    if(blocked(cart.position.x,cart.position.z)||data.x< -2.7){data.x=-1.23;data.z=1.61;say('购物车停在超市门外')}
+   }
+   sync()
   },
   putBack(){
    if(data.load.length){
@@ -240,11 +253,7 @@ function buildMarket(site){
     say((pack.small(k)?pack.back(k):names[k])+'已放回原处')
    }
    else if(data.folded){data.pushing=false;say('已收起购物车 · 回到超市门口可展开')}
-   else{
-    data.pushing=false
-    data.x=cart.position.x-root.position.x;data.z=cart.position.z-root.position.z
-    if(blocked(cart.position.x,cart.position.z)||data.x< -2.7){data.x=-1.23;data.z=1.61;say('购物车停在超市门外')}
-   }
+   else return this.parkCart()
    sync()
   },
   hint(){return data.folded&&!data.pushing?'到超市门口展开购物车':data.pushing?'购物车 '+used()+'/2 · '+(data.load.map(cargoName).join('、')||(data.open?'仓库已开':data.key?'去右侧卷帘门':'收银台找钥匙')):data.open?'仓库已开 · 再推车取货':data.key?'钥匙已拿 · 右侧仓库':'门外推车 · 收银台找钥匙'}}

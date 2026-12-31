@@ -1,6 +1,18 @@
 'use strict'
 const houseTrial=location.search==='?house'
 const cottageKeys=new Set([9,10,11,18,19,20,24,25,26])
+// Check the segment to the closest point of the selected object, excluding its own box.
+function reachableLoot(x,z,target,walls,props=[]){
+ const dx=clamp(x,target.x-(target.w||0),target.x+(target.w||0))-x
+ const dz=clamp(z,target.z-(target.d||0),target.z+(target.d||0))-z
+ const n=Math.ceil(Math.hypot(dx,dz)/.06)
+ for(let i=1;i<n;i++){
+  const px=x+dx*i/n,pz=z+dz*i/n
+  const hit=b=>b!==target&&Math.abs(b.x-px)<b.w&&Math.abs(b.z-pz)<b.d
+  if(walls.some(hit)||props.some(b=>!b.done&&b.k!==11&&b.obj.visible&&hit(b)))return false
+ }
+ return true
+}
 function buildCottage(site=null){
  const root=group(scene,7,0,1.45),upper=group(root),roof=group(upper)
  const wall=patina(0xe1b978),tiles=patina(site?.color??0x9e3e24)
@@ -115,7 +127,7 @@ function buildCottage(site=null){
   for(const n of furniture){
    if(n.done||x<3.85&&n.x>3.85||x>3.85&&n.x<3.85||x>3.85&&n.z*z<0)continue
    const distance=Math.hypot(Math.max(0,Math.abs(n.x-x)-n.w),Math.max(0,Math.abs(n.z-z)-n.d))+(n.k===11?.39:0)
-   if(distance<best){nearest=n;best=distance}
+   if(distance<best&&reachableLoot(x,z,n,solids,furniture)){nearest=n;best=distance}
   }
   return nearest
  }
@@ -139,6 +151,11 @@ function buildCottage(site=null){
   }
  }
  if(site?.visited)restore()
- return {restore,site,get offset(){return travel-(site?.s??0)},root,blocked,choose,spot,tick,front,get open(){return unlocked},get left(){return furniture.filter(n=>!n.done).length},
+ function barriers(emit){
+  for(const b of solids)emit(b.x,b.z,b.w,b.d,2.6,true)
+  if(!unlocked)emit(0,0,.09,.91,2.4,true)
+  for(const n of furniture)if(!n.done&&n.k!==11)emit(n.x,n.z,n.w,n.d,n.obj.position.y*2)
+ }
+ return {barriers,restore,site,get offset(){return travel-(site?.s??0)},root,blocked,choose,spot,tick,front,get open(){return unlocked},get left(){return furniture.filter(n=>!n.done).length},
   cut(f){door.rotation.y=f*PI/2},unlock(){unlocked=true;if(site)site.visited=true}}
 }

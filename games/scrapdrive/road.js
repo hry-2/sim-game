@@ -497,11 +497,13 @@ for(let i=0;i<2048;i+=3)for(let x of [142,339,678,867]){
 }
 const seams=new T.CanvasTexture(mask);seams.wrapS=seams.wrapT=T.RepeatWrapping
 const offset={value:0}
+const terrainTint={value:new T.Color(1,1,1)}
 const asphalt=new T.MeshStandardMaterial({map:seams,roughness:.89})
 asphalt.onBeforeCompile=s=>{
  s.uniforms.travel=offset
+ s.uniforms.terrainTint=terrainTint
  s.uniforms.splitRoad={value:view.splitRoad?1:0}
- s.fragmentShader='uniform float splitRoad; uniform float travel;\n'+noiseGL+s.fragmentShader.replace('#include <map_fragment>',`
+ s.fragmentShader='uniform vec3 terrainTint; uniform float splitRoad; uniform float travel;\n'+noiseGL+s.fragmentShader.replace('#include <map_fragment>',`
  vec2 p=(vMapUv-.5)*vec2(120.,120.);p.y+=travel;
  float x=abs(p.x),grain=mix(grit(p*83.),.5,.76*smoothstep(.35,1.65,length(fwidth(p))*83.)),mottle=layers(p*.85),dirt=layers(p*9.);
  float branch=splitRoad*smoothstep(0.,20.,min(p.y-218.,266.-p.y));
@@ -523,7 +525,7 @@ asphalt.onBeforeCompile=s=>{
  tar=mix(tar,vec3(.89,.781,.559),border*paintMask);
  tar*=texture2D(map,p/vec2(10.,20.)+.5).rgb;
  tar=mix(tar,vec3(.019,.026,.038)+vec3(.035,.052,.066)*smoothstep(.2,.85,mottle),wet*(1.-.76*max(border,stripe)));
- vec3 sand=mix(vec3(.43,.203,.088),vec3(.75,.494,.253),mottle)*(.44+.86*dirt);
+ vec3 sand=mix(vec3(.43,.203,.088),vec3(.75,.494,.253),mottle)*(.44+.86*dirt)*terrainTint;
  float drift=smoothstep(width-1.02,width+.53,x+1.3*(patches-.5)+.37*(dirt-.5));
  diffuseColor.rgb=mix(mix(tar,sand,.48*drift),sand,dust)*(.64+grain*.73);
  wet*=1.-dust;

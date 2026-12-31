@@ -1,39 +1,79 @@
 'use strict'
 function buildWorkshop(){
- const rear=1.89,pivot=group(wagon,0,0,rear),p=model(5)
- const stop={p,k:5,x:3.45,s:124,passed:false,factory:true}
+ const rear=1.89,pivot=group(wagon,0,0,rear),p=new T.Group()
+ const stop={p,k:5,x:3.45,s:124,passed:false,factory:true,name:'工厂车厢'}
  const pin=group(wagon)
  box(pin,0,.66,1.708,.158,.128,.47,steel)
  cyl(pin,0,.744,rear,.105,.146,brass)
  const hull=group(p),safety=patina(0xce5927)
  p.visible=false;scene.add(p);contact(p,4.56)
- rolledPanel(hull,0,1.14,0,2.08,1.51,3.02,.22,safety)
+ // Tandem running gear shares the hitch coordinates with the driving model.
+ box(hull,0,.65,0,2.06,.34,3.01,graphite)
+ for(const z of [-.47,.56])cyl(hull,0,.43,z,.105,2.18,iron,'x')
+ cyl(hull,0,.686,-drawbar,.131,.134,steel)
+ cyl(hull,0,.77,-drawbar,.104,.055,brass)
+ const workLight=new T.MeshBasicMaterial({color:0x693927})
+ rolledPanel(hull,0,.8,0,2.03,1.27,3.01,.12,safety)
+ rolledPanel(hull,0,1.97,-.838,1.97,.513,1.314,.096,steel)
+ box(hull,0,2.492,-.83,2.012,.088,1.352,safety)
+ box(hull,0,2.075,.702,2.02,.137,1.584,graphite)
  for(const d of [-1,1]){
-  for(const z of [-1.31,1.31])box(hull,d*1.052,1.84,z,.112,1.43,.135,graphite)
-  box(hull,d*1.06,1.83,0,.065,.83,2.29,steel)
-  for(let j=0;j<9;j++)box(hull,d*1.107,1.586,-.93+.23*j,.046,.228,.138,j%2?paint:iron).rotation.x=.31
-  for(let j=-2;j<=2;j++)box(hull,d*1.104,1.997,j*.422,.047,.335,.37,lit)
-  box(hull,d*.924,2.643,0,.148,.124,2.99,iron)
-  cyl(hull,d*.756,2.79,-1.02,.123,.477,graphite)
-  cyl(hull,d*.756,2.964,-1.02,.161,.093,alloy)
-  cyl(hull,d*.756,3.032,-1.02,.079,.027,iron)
-  box(hull,d*.838,1.768,1.55,.112,1.3,.072,iron)
-  cyl(hull,d*.839,2.53,1.432,.115,.24,amberLamp)
- }
- for(let j=0;j<8;j++)box(hull,0,1.369+.132*j,1.556,1.38,.116,.084,steel)
- badge(hull,'FORGE',1.12,.32,0,2.142,1.614,0)
- for(let j=0;j<7;j++)box(hull,0,2.69,-1.33+j*.118,1.16,.056,.074,graphite)
- const fans=[]
- for(const x of [-.427,.427]){
-  cyl(hull,x,2.691,.634,.405,.132,steel)
-  cyl(hull,x,2.769,.634,.358,.053,rubber)
-  const fan=group(p,x,2.806,.634);fans.push(fan)
-  for(let j=0;j<5;j++){
-   const a=j*2*PI/5
-   box(fan,.19*sin(a),0,.19*cos(a),.123,.035,.262,brass).rotation.y=a+.29
+  beam(hull,[0,.66,-drawbar],[d*.79,.57,-1.4],.122,steel)
+  for(const z of [-.47,.56]){
+   const wheel=model(1)
+   wheel.name='trailerWheel';wheel.position.set(d*1.04,.43,z)
+   wheel.rotation.z=PI/2;wheel.scale.setScalar(1.37);p.add(wheel)
   }
-  cyl(fan,0,.03,0,.106,.066,alloy);batchParts(fan)
+  box(hull,d*1.09,.937,.045,.419,.123,1.98,steel)
+  for(const end of [-1,1]){
+   box(hull,d*1.09,.813,.045+end*1.101,.419,.111,.39,safety).rotation.x=end*.8
+   box(hull,d*1.016,1.384,end*1.385,.148,1.47,.172,graphite)
+   for(const y of [.81,1.92])cyl(hull,d*1.097,y,end*1.385,.05,.032,alloy,'x')
+  }
+  box(hull,d*1.049,1.457,-.56,.066,.852,1.184,iron)
+  for(let j=0;j<6;j++)box(hull,d*1.102,1.164+j*.117,-.56,.121,.058,1.051,steel).rotation.z=d*.32
+  box(hull,d*1.073,1.5,.64,.104,.883,.907,graphite)
+  for(let j=-1;j<=1;j++)cyl(hull,d*1.158,1.5,.638+j*.224,.084,.656,j===0?brass:alloy)
+  for(const y of [1.23,1.766])box(hull,d*1.234,y,.64,.065,.067,.818,iron)
+  box(hull,d*1.045,1.986,.024,.046,.108,2.48,paint)
+  for(let j=-6;j<=6;j++)box(hull,d*1.076,1.986,j*.18,.024,.121,.085,iron).rotation.x=.56
+  for(let j=0;j<3;j++)box(hull,d*1.013,2.296,-1.2+j*.36,.044,.202,.292,workLight)
+  // Exhaust stacks sit above the short, raised engine housing.
+  const x=d*.774
+  cyl(hull,x,2.849,-1.155,.162,.754,graphite)
+  cyl(hull,x,2.768,-1.155,.188,.413,safety)
+  for(const y of [2.594,2.947,3.23])cyl(hull,x,y,-1.155,.202,.062,alloy)
+  cyl(hull,x,3.27,-1.155,.144,.035,iron)
+  box(hull,d*.914,2.211,.708,.08,.167,1.507,safety)
+  box(hull,d*.884,1.304,1.535,.191,1.433,.121,steel)
+  cyl(hull,d*.887,1.846,1.621,.09,.062,workLight,'z')
+  box(hull,d*.858,.729,1.594,.219,.122,.123,scarlet)
  }
+ // Transverse compressor and feed pipes.
+ cyl(hull,0,2.778,-.502,.244,1.48,scarlet,'x')
+ for(const d of [-1,1]){
+  cyl(hull,d*.493,2.778,-.502,.262,.091,graphite,'x')
+  cyl(hull,d*.744,2.778,-.502,.185,.086,alloy,'x')
+  hose(hull,copper,.047,[d*.765,2.779,-.5],[d*.93,2.77,-.484],[d*.946,2.73,-.114],[d*.833,2.24,.238])
+ }
+ for(let j=-2;j<=2;j++)box(hull,j*.176,2.558,-1.123,.105,.058,.52,iron)
+ // Oversized cooling fan with a fixed safety cage.
+ const fan=group(p,0,2.267,.687)
+ cyl(hull,0,2.158,.687,.752,.128,steel)
+ cyl(hull,0,2.226,.687,.689,.044,rubber)
+ for(let j=0;j<8;j++){
+  const a=j*PI/4
+  box(fan,.386*sin(a),0,.386*cos(a),.179,.052,.475,alloy).rotation.y=a+.35
+ }
+ cyl(fan,0,.043,0,.169,.099,safety)
+ cyl(fan,0,.103,0,.088,.031,brass)
+ for(const r of [.399,.677])mesh(hull,new T.TorusGeometry(r,.022,6,40),0,2.374,.687,1,1,1,graphite).rotation.x=PI/2
+ for(const d of [-1,1])box(hull,0,2.377,.687,.036,.042,1.39,graphite).rotation.y=d*PI/4
+ box(hull,0,1.35,1.549,1.53,1.176,.081,iron)
+ for(let j=0;j<8;j++)box(hull,0,.898+j*.132,1.601,1.38,.108,.066,steel)
+ badge(hull,'FORGE',1.14,.31,0,1.576,1.641,0)
+ box(hull,0,.609,1.56,2.19,.134,.203,graphite)
+ batchParts(fan)
  batchParts(hull)
  const rolling=[]
  for(const base of [wagon,p])base.traverse(m=>{if(m.name==='trailerWheel')rolling.push(m)})
@@ -49,10 +89,18 @@ function buildWorkshop(){
   }
   if(!attached){
    p.position.set(stop.x-pos,0,travel-stop.s)
-   p.visible=!!journey&&Math.abs(travel-stop.s)<34
-  }else for(const f of fans)f.rotation.y+=dt*3.7
+   p.visible=false
+  }else{
+   const working=livingRoom.batch?.left>0
+   fan.rotation.y+=dt*(working?8.4:1.65)
+   workLight.color.setHex(working?0xffb734:0x693927)
+  }
  }
- return {stop,rear,pivot,attach,update,get attached(){return attached}}
+ function detach(){
+  scene.add(p);attached=false;stop.passed=false;p.rotation.set(0,0,0)
+  pivot.rotation.y=0;update(0)
+ }
+ return {stop,rear,pivot,attach,detach,update,get attached(){return attached}}
 }
 
 // Capture only the fixed surfaces and lights. Keep moving people out of reflections.
@@ -433,14 +481,15 @@ function workshopRoom(showcase){
   [press,'加工中','正在压制新胎',7],
   [outfeed,'输送成品','已预留 1 格',2.4],
   [outfeed,'接收宽胎','成品离开压台'],
-  [dock,'搬回车斗','正在入库']
+  [dock,'搬回仓库','正在入库']
  ]
  const batch={step:0,left:0,made:0}
  Object.defineProperty(workshop,'reserved',{get:()=>Number(batch.step>0)})
  const input=()=>bag.find(eligible)
+ const useSorted=()=>factoryGear.materials()&&roomLeft()>0
  const busy=()=>batch.left>0
  const target=()=>steps[batch.step][0]
- const label=()=>steps[batch.step][1]
+ const label=()=>!batch.step&&useSorted()?'取分拣材料':steps[batch.step][1]
  const arrived=actor=>Math.hypot(actor.position.x-target().x,actor.position.z-target().z)<.65
  // One explicit order per tyre. Returning to manual control preserves the current station.
  let mechanic,workTime=0,gait=0,walkBlend=0,armBlend=0,lean=0
@@ -471,13 +520,13 @@ function workshopRoom(showcase){
   return mechanic.hero
  }
  function assign(){
-  if(batch.step>=9||!crew.joined||crew.soup===1)return
+  if(batch.step>=9||!crew.joined||crew.soup===1||factoryGear.lineOwnsPress())return
   crew.order=!crew.order
   workTime=0
  }
  const needsFuel=()=>!workingDevice('motor')
  const eligible=o=>o.k===1&&o.l===1&&!o.broken&&!o.rare
- const shortfall=fuel=>!input()?'需要普通 1 级旧胎 · 破损和稀有胎不会消耗':needsFuel()&&fuel.fuel<1?'缺燃料 · 行驶 60 米补给或接入发电机':''
+ const shortfall=fuel=>!input()&&!useSorted()?'需要普通 1 级旧胎 · 破损和稀有胎不会消耗':needsFuel()&&fuel.fuel<1?'缺燃料 · 行驶 60 米补给或接入发电机':''
  let lastResult=0
  function crewTick(dt,bed,fuel){
   clockWork+=dt
@@ -593,6 +642,18 @@ function workshopRoom(showcase){
   say((delegated?'阿岚 · ':'')+'2 级宽胎已入库 · 打开改装可安装',4)
   tripSave.write()
  }
+ function deliveredBlock(fuel){
+  if(batch.step||crew.order||job)return '压胎机忙'
+  if(roomLeft()<1)return '仓库已满'
+  if(needsFuel()&&fuel.fuel<1)return '等待燃料'
+  return ''
+ }
+ function pressDelivered(fuel){
+  if(deliveredBlock(fuel))return false
+  if(needsFuel())fuel.fuel--
+  batch.step=8;batch.left=steps[8][3];lastResult=0
+  return true
+ }
  function act(fuel,actor){
   if(arrived(actor))transfer(fuel,batch.step)
  }
@@ -601,10 +662,12 @@ function workshopRoom(showcase){
  function transfer(fuel,expected){
   if(expected!==batch.step||busy())return
   if(batch.step===0){
-   const tire=input()
+   const sorted=useSorted()
    if(shortfall(fuel))return
+   if(sorted){
+    factoryGear.takeMaterials();batch.step=7
+   }else consume(input())
    if(needsFuel())fuel.fuel--
-   consume(tire)
    selected=clamp(selected,0,Math.max(0,bag.length-1))
    bag.forEach(stow)
    lastResult=0
@@ -615,8 +678,10 @@ function workshopRoom(showcase){
   batch.left=steps[batch.step][3]||0
   tripSave.write()
  }
- const rate=()=>workingDevice('motor')&&marketDevice('motor').condition==='rare'?1.5:1
- function advance(dt){
+ let assisted=0
+ const rate=()=>(workingDevice('motor')&&marketDevice('motor').condition==='rare'?1.5:1)*(1+assisted)
+ function advance(dt,helper=0){
+  assisted=helper
   if(busy()){
    batch.left=Math.max(0,batch.left-dt*rate())
    if(busy())return
@@ -641,7 +706,7 @@ function workshopRoom(showcase){
   const power=needsFuel()?'燃料 '+fuel.fuel:'发电机供电'
   const status=busy()?label()+' '+seconds()+' 秒':label()
   setHudText('vitals',s?(crew.order?'阿岚 · ':s===9?'自动 · ':'手动 · ')+status:'普通旧胎 '+stock+'　'+power)
-  const tip=s>=9&&roomLeft()<0?'成品待入库 · 请回公路腾出车斗空间':
+  const tip=s>=9&&roomLeft()<0?'成品待入库 · 请回公路腾出仓库空间':
    s?steps[s][2]+(crew.order?' · 可离开':''):lastResult>0?'✓ 宽胎已入库 · 点查看成品可改装':
    missing||('消耗 1 条旧胎'+(needsFuel()?' + 1 燃料':'')+' · 沙地不减速')
   $('lifeNote').hidden=false
@@ -953,5 +1018,5 @@ function workshopRoom(showcase){
   }
  }
  function waypoint(){return {x:target().x*.324,z:target().z}}
- return {resident(){worker();return mechanic},crew,assign,crewTick,crewPrompt,room,blocked,act,transfer,advance,prompt,animate,gripCargo,jobPose,waypoint,arrived,batch,busy,label,seconds,get recent(){return lastResult>0}}
+ return {resident(){worker();return mechanic},crew,assign,crewTick,crewPrompt,room,blocked,act,transfer,deliveredBlock,pressDelivered,advance,prompt,animate,gripCargo,jobPose,waypoint,arrived,batch,busy,label,seconds,get recent(){return lastResult>0}}
 }

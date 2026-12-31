@@ -11,7 +11,9 @@ ground.position.x=1.78;verge.position.x=nextStrip.position.x=1.78
 const rim=add(scene,new T.DirectionalLight(0xffdf9c,3.5),3,4,-4)
 const fill=add(scene,new T.DirectionalLight(0xbadaff,1.22),3,2,3)
 post.children[0].material.fragmentShader=post.children[0].material.fragmentShader.replace('max(2.1,focus*.16)','0.52').replace('*1.13,0.,7.','*5.,0.,14.')
-const {hero,torso,head,parts,applyLook,animateFace}=createScavenger()
+const equippedSize=Number(new URLSearchParams(location.hash.slice(1)).get('pack'))
+let previewSize=trailPacks[equippedSize]?equippedSize:0
+const {hero,torso,head,parts,applyLook,animateFace}=createScavenger(previewSize?()=>previewSize:null)
 const slots=[
  ['头部',['针织帽','矿工帽','通讯头盔'],['粗纺毛线','旧车顶板','车载电台'],'M3 16v-3a9 9 0 0 1 18 0v3M2 16h20v4H2zM12 4v6'],
  ['面部',['护目镜＋围巾','双滤面罩','焊接面屏','不佩戴','只戴围巾'],['旧布料','引擎滤芯','车窗玻璃','露出全脸','露出眼睛'],'M2 6h20l-1 9-6 1-3-4-3 4-6-1zM5 9h3m8 0h3'],
@@ -22,6 +24,17 @@ const slots=[
  ['手持',['开口扳手','电动扳手','切割机'],['旧工具','雨刷电机','角磨机'],'M20 5a6 6 0 0 1-6 8L6 21l-3-3 8-8a6 6 0 0 1 7-7l-4 4 3 2z'],
  ['腰带',['皮腰带','工具腰带','电池腰封'],['旧皮革','螺栓包','电池组'],'M2 8h20v9H2zM9 6h6v13H9zM18 12h1']
 ]
+const fitting=document.createElement('select')
+if(previewSize){
+ slots[5][0]='饰带'
+ slots[5][1]=['深棕','焦糖','墨绿']
+ slots[5][2]=['皮革','织带','帆布']
+ fitting.setAttribute('aria-label','试背背包，不改变装备')
+ fitting.style.cssText='margin-left:auto;color:#ffda90;background:#213935;border:1px solid #b78948;border-radius:6px;padding:4px;font:inherit'
+ for(const [size,[name]] of Object.entries(trailPacks))fitting.add(new Option((+size===equippedSize?'已装备':'试背')+' · '+name+' '+size+' 格',size))
+ fitting.value=equippedSize
+ fitting.onchange=()=>{previewSize=+fitting.value;update()}
+}
 const sets=[
  ['流浪者','03000000',3],['拾荒者','14011101',0],['机械师','11111111',0],['重装拾荒者','21222222',1],['城主','22222212',5]
 ]
@@ -37,6 +50,7 @@ function update(next){
  const outfit=sets.findIndex(([,code,dye])=>look.code===code&&look.dye===dye)
  $('look').textContent=sets[outfit]?.[0]||'自定义造型'
  $('part').textContent=slots[active][0]+' · '+slots[active][1][look.code[active]]
+ if(active===5&&previewSize)$('part').append(fitting)
  const values={gender:look.gender,sets:outfit,slots:active,colors:look.dye,choices:active===1?[3,4,0,1,2].indexOf(+look.code[1]):+look.code[active]}
  for(const [id,index] of Object.entries(values))Array.from($(id).children).forEach((b,i)=>b.setAttribute('aria-pressed',i===index))
  $('undo').disabled=!undoStack.length;$('restore').disabled=!saved
@@ -90,7 +104,9 @@ function layout(){
 }
 view.frame=()=>span
 view.target=()=>[0,.95+(1-zoom)*[1.12,1.02,.52,-.65,-1.28,.48,.04,.02][active],0]
-yaw=0;fullView();select(0);layout()
+yaw=0;fullView();select(previewSize?5:0)
+if(previewSize){hero.rotation.y=PI+.51;zoom=.8}
+layout()
 addEventListener('resize',layout)
 const still=matchMedia('(prefers-reduced-motion: reduce)')
 const torsoRestY=torso.position.y

@@ -19,10 +19,10 @@ function journeyClock({room,showcase,fill,lamp,windowLight,life,stop}){
   minutes=Math.floor(minutes/1440)*1440+h*60
   panel.close();dirty=true;tripSave.write()
  }
- function preview(){
+ function preview(breakTime=false){
   const section=panel.querySelector('section')
   section.hidden=false
-  for(const [name,h] of [['清晨',6],['白天',12],['黄昏',18],['夜晚',22]]){
+  for(const [name,h] of [['清晨',6],['白天',12],...(breakTime?[['午后',15.2]]:[]),['黄昏',18],['夜晚',22]]){
    const b=document.createElement('button')
    b.textContent=name;b.onclick=()=>jump(h)
    section.querySelector('div').append(b)
@@ -48,7 +48,7 @@ function journeyClock({room,showcase,fill,lamp,windowLight,life,stop}){
  torch.target=group(scene)
  const ambient=add(showcase,new T.PointLight(0xffb55f,0,3.2),0,1.39,.34)
  const gold=new T.Color(0xff893c),day=new T.Color(0xffe5c2),moon=new T.Color(0x89acff)
- const blue=new T.Color(0x172c50),mist=new T.Color(0xf4d1a1),rose=new T.Color(0xf18e66)
+ const blue=new T.Color(0x172c50),mist=new T.Color(journey?.theme.sky??0xf4d1a1),rose=new T.Color(0xf18e66)
  const skyDay=sky.color.clone(),cold=new T.Color(0x6485c2)
  const canvas=document.createElement('canvas')
  canvas.width=288;canvas.height=112

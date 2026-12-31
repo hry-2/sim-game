@@ -10,7 +10,7 @@ function buildFuelStop(site){
  function wall(p,x,z,w,l,h=2.72,m=sand){
   box(p,x,h/2,z,w,h,l,m)
   if(p===front)box(sill,x,.211,z,w+.026,.34,l,teal)
-  obstacles.push([x,z,w/2+.21,l/2+.21])
+  obstacles.push([x,z,w/2+.21,l/2+.21,h])
  }
  box(root,9,.025,-.35,6.05,.09,8.35,0x928673)
  for(let i=0;i<7;i++)for(let j=0;j<10;j++)
@@ -181,7 +181,10 @@ function buildFuelStop(site){
   }
   site.stage++
   if(n.kind==='shelf'){
-   metal+=site.scrap;return '找到撬棍 · 材料 +'+site.scrap
+   metal+=site.scrap
+   const upgrade=tripSave.supplies.bag<5
+   if(upgrade)tripSave.supplies.bag=5
+   return '找到撬棍 · 废钢 +'+site.scrap+(upgrade?' · 换上邮差包 5 格':'')
   }
   return '仓库已开 · 查看木箱'
  }
@@ -238,7 +241,15 @@ function buildFuelStop(site){
   site.stage=4;pickup()
   return true
  }
- return {root,guide,tick,blocked,choose,spot,animate,complete,close,canLift,hoist,
+ function barriers(emit){
+  for(const [x,z,w,d,h] of obstacles)emit(x,z,w-.19,d-.19,h||1.04,h>2)
+  for(const z of [-3.4,-2.6,2.81])emit(11.14,z,.42,.37,1.8)
+  emit(10.21,1.06,.25,1.22,1.62)
+  if(site.stage<2)emit(8.94,-1,.84,.07,2.45,true)
+  if(shutter.visible)emit(6.46,-2.67,.07,1.06,2.45,true)
+  emit(cart.position.x,-2.67,.61,.54,1.25)
+ }
+ return {barriers,root,guide,tick,blocked,choose,spot,animate,complete,close,canLift,hoist,
   get hint(){if(site.stage===2&&site.opened)return '靠近木箱 · 挑选设备'
    return ['右侧进店 · 翻找货架','用撬棍打开仓库','进仓库 · 检查木箱','回车上吊装设备','仓库设备已搬走'][site.stage]}}
 }

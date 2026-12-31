@@ -9,11 +9,11 @@ function buildFork(seed){
  const foundry=(seed%2)?-1:1
  const steelQty=4+Math.floor(seed/2)%3,foodQty=3+Math.floor(seed/6)%3
  const name=d=>d===foundry?'旧钢厂':'风车农场'
- const prize=d=>d===foundry?'材料 +'+steelQty:'食材 +'+foodQty
+ const prize=d=>d===foundry?'废钢 +'+steelQty:'食材 +'+foodQty
  const root=group(scene),island=group(root)
  const overview=()=>smooth((travel-204)/13)*smooth((271-travel)/12)
  const lead=()=>overview()*(1-.71*smooth((travel-224)/14))
- const tip=d=>d===foundry?'改装拆解多得 1 材料':'每 60 米多补 1 食材'
+ const tip=d=>d===foundry?'改装拆解多得 1 废钢':'每 60 米多补 1 食材'
  const benefit=()=>state.paid?state.side===foundry?'steel':'farm':''
  root.visible=false
  const rustRed=0xb94425,leaf=0x317666

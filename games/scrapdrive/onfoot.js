@@ -4,7 +4,7 @@ const expedition=(()=>{
  const gas=journey?buildFuelStop(journey.fuelStop):null
  const houseFor=site=>site.cottage??=(site===journey.market?buildMarket(site):site===journey.yard?buildRaidGarage(site):buildCottage(site))
  let cottage=journey?houseFor(journey.houses[0]):buildCottage()
- const avatar=createScavenger(),person=avatar.hero
+ const avatar=createScavenger(journey?()=>tripSave.supplies.bag:null),person=avatar.hero
  const pack=journey?(journey.market.pack=createPack(journey.market,avatar)):null
  function syncLook(){
   const saved=readLook()
@@ -145,11 +145,11 @@ const expedition=(()=>{
   const o=n.part,full=!spaceFor(o.k)
   stopInput()
   appraisal.querySelector('h2').textContent=partQuality(o)+' · '+types[o.k]+' '+o.l+'级'
-  appraisal.querySelector('p').textContent=donor.profile.name+'　'+(o.ruined?'已经报废，只能回收材料。':(o.rare?rareEffect[o.k]+'。':'')+(o.broken?'挂接工厂后，在改装里消耗 '+repairCost(o)+' 材料维修。':'可直接使用。')+(full?spaceHint(o.k)+'。':'装车占 '+partSlots(o.k)+' 格。'))+' 现场拆解不占货位，关掉窗口可原地保留。'
-  $('scrapHere').textContent='拆解 +'+fieldValue(o)+' 材料'
+  appraisal.querySelector('p').textContent=donor.profile.name+'　'+(o.ruined?'已经报废，只能回收废钢。':(o.rare?rareEffect[o.k]+'。':'')+(o.broken?'挂接工厂后，在改装里消耗 '+repairCost(o)+' 废钢维修。':'可直接使用。')+(full?spaceHint(o.k)+'。':'装车占 '+partSlots(o.k)+' 格。'))+' 现场拆解不占货位，关掉窗口可原地保留。'
+  $('scrapHere').textContent='拆解 +'+fieldValue(o)+' 废钢'
   $('scrapHere').onclick=()=>{appraisal.close();work('scrap')}
   $('takePart').hidden=o.ruined
-  $('takePart').textContent=full?'整理车斗':n.kind==='engine'?'松螺栓':'拆下搬走'
+  $('takePart').textContent=full?'整理仓库':n.kind==='engine'?'松螺栓':'拆下搬走'
   $('takePart').onclick=()=>{appraisal.close();work('take')}
   appraisal.showModal()
  }
@@ -202,6 +202,46 @@ const expedition=(()=>{
  marker.rotation.x=-PI/2;marker.visible=false
  const actor=person.position,stick=new T.Vector2()
  let outside=false,transition=null,task=null,held=null,blend=0,nearest=null
+ let secondLoad=null,parkedCart=null
+ const handcart=group(scene),cartWheels=[]
+ handcart.visible=false
+ box(handcart,0,.32,0,.83,.13,1.06,petrol)
+ for(const x of [-.43,.43]){
+  box(handcart,x,.52,0,.055,.31,1.1,steel)
+  cartWheels.push(cyl(handcart,x,.23,0,.224,.089,rubber,'x'))
+  cyl(handcart,x+Math.sign(x)*.055,.23,0,.092,.028,alloy,'x')
+  beam(handcart,[x,.33,-.55],[x,.85,-1.02],.038,steel)
+ }
+ box(handcart,0,.86,-1.02,.91,.055,.068,rubber)
+ const parkHandcart=document.createElement('button')
+ parkHandcart.id='parkHandcart';parkHandcart.hidden=true;parkHandcart.className='plate';parkHandcart.textContent='放下推车'
+ $('hud').querySelector('main').append(parkHandcart)
+ const loadingCart=()=>held?.cart
+ function parkCart(warn=false){
+  if(!loadingCart())return
+  if(task)cancelSearch()
+  parkedCart={first:held,second:secondLoad,x:handcart.position.x+pos,s:travel-handcart.position.z,angle:handcart.rotation.y}
+  held=secondLoad=null
+  say(warn?'发现怪物 · 已放下推车':'推车已停放')
+ }
+ parkHandcart.onclick=()=>parkCart()
+ function displayCart(distance){
+  handcart.visible=!!(loadingCart()||parkedCart&&Math.abs(travel-parkedCart.s)<28)
+  parkHandcart.hidden=!outside||!loadingCart()||!!task
+  if(!handcart.visible)return
+  if(parkedCart)handcart.position.set(parkedCart.x-pos,0,travel-parkedCart.s)
+  else handcart.position.set(actor.x+.97*sin(person.rotation.y),0,actor.z+.97*cos(person.rotation.y))
+  handcart.rotation.y=parkedCart?.angle??person.rotation.y
+  const loads=parkedCart?[parkedCart.first,parkedCart.second]:[held,secondLoad]
+  loads.forEach((load,i)=>{
+   if(!load||task?.node.kind==='unload'&&!i)return
+   if(load.p.parent!==handcart)handcart.add(load.p)
+   load.p.scale.setScalar(.82)
+   load.p.position.set(i?.19:-.19,i?.82:.58,0)
+   load.p.rotation.set(0,i?.86:0,0)
+  })
+  if(!parkedCart)for(const wheel of cartWheels)wheel.rotateX(distance/.224)
+ }
  let sign=-1,clock=0,boost=0
  const distance=(x,z)=>Math.hypot(actor.x-x,actor.z-z)
  const cabDist=()=>distance(Math.sign(actor.x||-1)*1.68,-.39)
@@ -226,11 +266,12 @@ const expedition=(()=>{
  const homeSpot=()=>[Math.sign(actor.x||1)*1.58,wagon.visible?4.91:1.53]
  const byRoom=()=>distance(...homeSpot())<1.52
  const atFactory=()=>workshop.attached&&outside&&!task&&!transition&&!held&&distance(Math.sign(actor.x||1)*1.61,hitchSpan+workshop.rear+drawbar)<1.52
- const availableRoom=()=>outside&&!task&&!transition&&!held&&byRoom()
- const spot=n=>n.raid?[n.x+n.origin.x,n.z+n.origin.z]:n.market?cottage.spot(n):n.fuelStop?gas.spot(n):n.kind==='furniture'||n.kind==='unlock'?cottage.spot(n):n.kind==='unload'?homeSpot():[donor.car.position.x+n.x,donor.car.position.z+n.z]
+ const availableRoom=()=>wagon.visible&&outside&&!task&&!transition&&!held&&byRoom()
+ const spot=n=>n.kind==="cartPickup"?[handcart.position.x,handcart.position.z]:n.raid?[n.x+n.origin.x,n.z+n.origin.z]:n.market?cottage.spot(n):n.fuelStop?gas.spot(n):n.kind==='furniture'||n.kind==='unlock'?cottage.spot(n):n.kind==='unload'?homeSpot():[donor.car.position.x+n.x,donor.car.position.z+n.z]
  function blocked(x,z){
+  if(typeof fishingStop!=="undefined"&&fishingStop?.blocked(x,z))return true
   const wx=x+pos
-  return window.marketRaid?.convoy.blocked(x,z)||gas?.blocked(x,z)||cottage.blocked(x,z)||camp.visible&&Math.abs(wx+9.98)<1.49&&Math.abs(z-camp.position.z+2.51)<1.49||
+  return fleet.blocked(x,z)||window.marketRaid?.convoy.blocked(x,z)||gas?.blocked(x,z)||cottage.blocked(x,z)||camp.visible&&Math.abs(wx+9.98)<1.49&&Math.abs(z-camp.position.z+2.51)<1.49||
    camp.visible&&Math.abs(wx)>4.03&&Math.abs(wx)<8.86&&Math.abs(z-camp.position.z+1)<2.62||
    garage.visible&&Math.abs(x-garage.position.x)<2.34&&Math.abs(z-garage.position.z+4.34)<1.61||
    garage.visible&&Math.abs(x-garage.position.x)<4.21&&Math.abs(z-garage.position.z)<3.42||
@@ -244,7 +285,7 @@ const expedition=(()=>{
  function enterExit(towardWreck=false){
   if(job||modal()||transition||task)return
   if(outside&&cottage.pushing?.())return say('先卸货或放下购物车')
-  if(outside&&held)return say(homeLoad()?'先把家具送回车上':'先把手里的零件送到车斗')
+  if(outside&&held)return say(homeLoad()?'先把家具送回车上':'先把手里的零件送到仓库')
   if(outside&&!canBoard())return say('走到驾驶室任一侧上车')
   // Wait aft of the door sweep, then move sideways to the open sill.
   const clearance=outriggers.visible?2.16:1.91
@@ -286,15 +327,26 @@ const expedition=(()=>{
    outside=a.exit;person.visible=outside;duck=0
    if(outside&&range()<8)donor.found=true
    transition=null;stopInput()
+   if(!outside)window.marketRaid?.inventory.unload(true)
   }
  }
  function choose(){
-  if(homeLoad())return byRoom()?{kind:'unload',label:wagon.visible?'放进生活车厢':'收纳家具'}:null
-  if(held)return bedDist()<1.28?{kind:'deposit',label:'放进车斗'}:null
-  const piece=gas?.choose(actor)||cottage.choose(actor)
-  if(piece||cottage.pushing?.())return piece
+  if(parkedCart&&!held&&distance(parkedCart.x-pos,travel-parkedCart.s)<1.45)
+   return {kind:'cartPickup',label:'继续推车'}
+  if(loadingCart()&&!secondLoad){
+   const next=cottage.choose(actor)
+   if(next?.kind==='furniture')return next
+  }
+  if(homeLoad())return byRoom()?{kind:'unload',label:wagon.visible?'放进生活车厢':'存进仓库'}:null
+  if(held)return bedDist()<1.28?{kind:'deposit',label:'放进仓库'}:null
+  const piece=fishingStop?.choose(actor)||gas?.choose(actor)||cottage.choose(actor)
+  if(cottage.pushing?.())return piece
   const dropped=window.marketRaid?.groundItem(actor)
-  if(dropped)return dropped
+  if(piece&&dropped?.id==='ground'&&distance(...spot(dropped))<1.05){
+   const inv=marketRaid.inventory
+   if(inv.used()+inv.catalog[dropped.item.key][1]<=inv.capacity())return dropped
+  }
+  if(piece||dropped)return piece||dropped
   let best=1.37,result=null
   for(const n of donor.nodes){
    if(n.done)continue
@@ -310,6 +362,15 @@ const expedition=(()=>{
   if(!outside||transition||task||job)return
   const n=choose()
   if(!n)return
+  if(n.kind==='cartPickup'){
+   if(window.marketRaid?.nearThreat())return say('先击退身边的怪物')
+   held=parkedCart.first;secondLoad=parkedCart.second;parkedCart=null
+   return
+  }
+  if(n.kind==='unload'&&loadingCart()&&roomLeft()<(secondLoad?2:1))return say('仓库空间不足')
+  if(canInterrupt(n)&&window.marketRaid?.nearThreat())return say('先击退身边的怪物')
+  if(n.kind==='trunk'&&journey&&[0,2].includes(donor.profile?.kind)&&roomLeft()<1)return say('仓库已满 · 先腾出 1 格')
+  if(n.kind==='furniture'&&journey&&roomLeft()<(loadingCart()?2:1))return say(wagon.visible?'仓库已满 · 先摆放家具':'仓库已满 · 先整理零件')
   if(n.id==='repairTruck'&&!metal)return marketRaid.maintenance.fix()
   if(n.kind==='roll'&&journey.fuelStop.opened)return journey.openWarehouse()
   const part=n.part&&n.kind!=='hood'
@@ -326,6 +387,8 @@ const expedition=(()=>{
   const fast=avatar.look.code[6]===(n.kind==='door'?'2':'1')
   task={node:n,scrap,t:0,from:actor.clone(),dest,approach:actor.distanceTo(dest)/2.25,heading:Math.atan2((n.kind==='unload'?0:x)-dest.x,z-dest.z),
    duration:({search:1.03,shelf:1.3,pump:1.34,pry:1.58,roll:2.25,furniture:1.17,unlock:1.09,unload:1.08,hood:1.08,trunk:1.34,deposit:1.18,fuel:1.52})[n.kind]||(fast?1.76:2.12)}
+  if(n.kind==='furniture')task.original={position:n.obj.position.clone(),rotation:n.obj.quaternion.clone(),scale:n.obj.scale.clone(),parent:n.obj.parent}
+  if(n.id==='ground')task.duration=.24
   if(n.id==='convoy')task.duration=2.6
   if(n.id==='repairTruck'){
    task.duration=2.4
@@ -347,6 +410,7 @@ const expedition=(()=>{
   if(journey&&['wheel','door','trunk','fuel','hood','engine'].includes(n.kind))task.duration*=journey.missions.effects.tools
   velocity.set(0,0)
   if(held){
+   if(n.kind==='unload'&&loadingCart())person.attach(held.p)
    task.q=held.p.quaternion.clone();task.scale=held.p.scale.clone()
    task.endQ=new T.Quaternion()
   }
@@ -367,16 +431,30 @@ const expedition=(()=>{
    const piece=n.kind==='engine'?donor.engine:n.obj
    spray(piece.getWorldPosition(new T.Vector3()),14);piece.removeFromParent()
    metal+=fieldValue(n.part);journey.missions.mark('field')
-   say('现场回收 · 材料 +'+fieldValue(n.part));tripSave.write();return
+   say('现场回收 · 废钢 +'+fieldValue(n.part));tripSave.write();return
   }
   switch(n.kind){
    case 'unlock':cottage.unlock();say('门开了 · 靠近绿色标记，按 F 搬家具');break
    case 'furniture':
-    held={k:n.k,p:n.obj}
+    const load={k:n.k,p:n.obj,site:cottage.site}
+    if(loadingCart()){
+     load.cart=true;secondLoad=load
+    }else{
+     load.cart=!!(journey&&factoryGear.amount('cart')&&!parkedCart)
+     held=load
+    }
+    if(held.cart){
+     say(secondLoad?'装了 2 件 · 推回车上':'装了 1 件 · 还可再装一件')
+     break
+    }
     say('原路出门，送到'+(wagon.visible?'生活车厢':'卡车后斗'));break
    case 'unload':
-    if(cottage.site)cottage.site.taken++
-    held.p.removeFromParent();livingRoom.collect(held.k);held=null;count++;break
+    for(const load of [held,secondLoad]){
+     if(!load)continue
+     if(load.site)load.site.taken++
+     load.p.removeFromParent();livingRoom.collect(load.k);count++
+    }
+    held=secondLoad=null;tripSave.write();break
    case 'engine':donor.ready=true;say('螺栓已卸下，回驾驶室操作吊机',4);break
    case 'trunk':{
     journey?.missions.mark('trunk')
@@ -386,7 +464,10 @@ const expedition=(()=>{
     if(food)livingRoom.addFood(food)
     const spare=donor.profile?.kind===2?'coil':donor.profile?.kind===0?'cell':null
     if(spare)(journey.market.state.items??=[]).push({kind:spare,src:'wreck',at:'store'})
-    say('材料 +'+amount+(food?' · 食材 +'+food:'')+(spare?' · '+(spare==='coil'?'压缩机':'旧电池')+'入库':''),3.5);break
+    const keys=Object.keys(farmCrops)
+    const seed=journey?fleet.addSeeds(keys[(journey.number+Math.round(Math.abs(travel-donor.car.position.z)))%keys.length],1):''
+    if(seed)tripSave.write(true)
+    say((seed?seed+' · ':'')+'废钢 +'+amount+(food?' · 食材 +'+food:'')+(spare?' · '+(spare==='coil'?'压缩机':'旧电池')+'入库':''),3.5);break
    }
    case 'fuel':journey?.missions.mark('fuel');boost=60;n.obj.visible=false;say('回收燃油 · 接下来 60 米动力增强');break
    case 'wheel':case 'door':{
@@ -508,13 +589,28 @@ const expedition=(()=>{
   }
   if(f>=1){task=null;complete(n,a.scrap)}
  }
- const interruptible=()=>task&&['convoy','repairTruck','stripPanel'].includes(task.node.id)
+ const canInterrupt=n=>n.kind==='search'||n.kind==='unlock'||n.kind==='furniture'||n.fuelStop||n.id==='repairTruck'
+ const interruptible=()=>task&&canInterrupt(task.node)
  function cancelSearch(){
   if(!interruptible())return
-  say(task.node.id==='convoy'?'已停止搜箱':task.node.id==='stripPanel'?'已停止拆卸':'已停止修车')
+  const n=task.node
+  if(n.market)cottage.animate(n,0)
+  if(n.fuelStop)gas.animate(n.kind,0)
+  if(n.kind==='unlock')cottage.cut(0)
+  if(n.kind==='furniture'&&task.part){
+   const saved=task.original
+   saved.parent.add(n.obj);n.obj.position.copy(saved.position)
+   n.obj.quaternion.copy(saved.rotation);n.obj.scale.copy(saved.scale)
+  }
+  say(n.id==='repairTruck'?'已停止修车':n.id==='stripPanel'?'已停止拆卸':'已停止搜刮')
   task=null
  }
  function walk(dt){
+  if(!transition&&task?.node.kind!=='unload'&&loadingCart()&&window.marketRaid?.nearThreat())parkCart(true)
+  if(!transition&&!held&&(interruptible()||cottage.pushing?.())&&window.marketRaid?.nearThreat()){
+   cancelSearch()
+   if(cottage.pushing?.()){cottage.parkCart();say('遇敌停车 · 货物保留')}
+  }
   if(interruptible()&&(stick.length()>.2||['w','a','s','d'].some(k=>keys.has(k))))cancelSearch()
   clock+=dt
   const oldX=actor.x,oldZ=actor.z
@@ -522,7 +618,7 @@ const expedition=(()=>{
   else if(task)advanceWork(dt)
   else{
    const dir=new T.Vector2((+keys.has('d'))-(+keys.has('a'))+stick.x,(+keys.has('s'))-(+keys.has('w'))+stick.y)
-   const speed=cottage.pushing?.()?2.45/(1+pack.weight()*.055):held?1.65*(homeLoad()&&journey?.market.state.folded?1.4:1)*(journey?.missions.effects.carry??1):keys.has('shift')||stick.length()>.95?4.3:2.58
+   const speed=cottage.pushing?.()?2.45/(1+pack.weight()*.055):held?(loadingCart()?2.05:1.65)*(homeLoad()&&journey?.market.state.folded?1.4:1)*(journey?.missions.effects.carry??1):keys.has('shift')||stick.length()>.95?4.3:2.58
    dir.clampLength(0,1).multiplyScalar(speed).rotateAround({x:0,y:0},-yaw)
    velocity.lerp(dir,1-Math.exp(-(dir.lengthSq()?14:22)*dt))
    const mx=clamp(actor.x+velocity.x*dt,-11,Math.max(11,15.5-pos)),mz=clamp(actor.z+velocity.y*dt,-12,Math.max(12,Math.min(18,cottage.root.position.z+5)))
@@ -546,10 +642,11 @@ const expedition=(()=>{
   const repairPose=repairing?marketRaid.maintenance.pose(f):{}
   avatar.animate({phase,pace,stride:clamp(pace/1.42,0,1),clock,load,stroke,bend:bend+landing,
    reach:cottage.pushing?.()?1:busy,raise,stepOff,duck,working:!!window.marketRaid&&!held||!!task?.node.market||!!cottage.pushing?.()||!!transition||!!task?.node.fuelStop||kind==='furniture'||kind==='unlock'||kind==='hood'||kind==='trunk'||kind==='fuel',...window.marketRaid?.combatPose(),...repairPose})
-  if(held&&!loading){
+  if(held&&!loading&&!loadingCart()){
    held.p.position.copy(grasp)
    held.p.position.y+=.021*cos(phase*2)*Math.min(1,pace)
   }
+  displayCart(moved)
   window.marketRaid?.pose(avatar,dt,!!transition,!!task||!!held||!!cottage.pushing?.())
   nearest=choose()
  }
@@ -578,7 +675,7 @@ const expedition=(()=>{
   const carrying=homeLoad(),inside=actor.x>cottage.root.position.x
   const seeking=outside&&!pushing&&!held&&actor.x+pos>1.45&&!inside&&cottage.left>0
   let waypoint=outside&&!held&&!(canBoard()&&journey?.fuelStop.stage===3)&&gas?.guide(actor)
-  if(outside&&held&&!carrying)waypoint=[Math.sign(actor.x||1)*1.54,1.53,"车斗"]
+  if(outside&&held&&!carrying)waypoint=[Math.sign(actor.x||1)*1.54,1.53,"仓库"]
   if(outside&&pushing&&journey.market.state.load.length&&!inside)waypoint=[1.9,1.5,'卸货']
   if(seeking&&cottage.hint&&Math.abs(cottage.offset)<12){
    const {x,z}=journey.market.state
@@ -605,7 +702,7 @@ const expedition=(()=>{
    mark.hidden=a.z>1||Math.abs(a.x)>1||Math.abs(a.y)>1
    const left=donor.nodes.filter(n=>!n.done).length
    mark.disabled=!left&&!donor.ready
-   setHudText('salvageMark',slim&&!donor.ready&&left?'废车 · 下车拆解':donor.ready?'吊装发动机 · F':!left?'已拆空':(donor.profile?.name||'废车')+(left===donor.nodes.length?' · 下车拆解':' · 剩 '+left+' 处'))
+   setHudText('salvageMark',journey&&!donor.ready&&left?'废车':donor.ready?'吊装发动机 · F':!left?'已拆空':(donor.profile?.name||'废车')+(left===donor.nodes.length?' · 下车拆解':' · 剩 '+left+' 处'))
   }
   for(const n of donor.nodes){
    n.gem.visible=outside&&!n.done&&!held&&n!==nearest&&!transition
@@ -625,11 +722,11 @@ const expedition=(()=>{
    if(boost>0&&!docking&&!gas?.canLift())setHudText('goal','燃油增压 · 剩余 '+Math.ceil(boost)+' 米')
    return
   }
-  const action=nearest&&!task&&!transition
+  const action=nearest&&!task&&!transition&&!(canInterrupt(nearest)&&window.marketRaid?.nearThreat())
   $('pick').hidden=!action
   const inspectable=action&&nearest.part&&nearest.kind!=='hood'&&(donor!==startCar||needsSpace(nearest))
   const full=action&&!inspectable&&needsSpace(nearest)
-  const label=inspectable?'查看'+types[nearest.part.k]:full?'整理车斗':nearest?.label
+  const label=inspectable?'查看'+types[nearest.part.k]:full?'整理仓库':nearest?.label
   if(action&&$('pick').dataset.name!==label){
    $('pick').dataset.name=label;$('pick').innerHTML='<kbd>F</kbd>'+label
   }
@@ -638,7 +735,7 @@ const expedition=(()=>{
   if(task)setHudText('goal',task.node.id==='repairTruck'?'修车中 · 移动取消':task.node.label+'…')
   else if(action&&nearest.id==='repairTruck')setHudText('goal',marketRaid.maintenance.hint())
   else if(inspectable)setHudText('goal',partQuality(nearest.part)+' · '+types[nearest.part.k]+' '+nearest.part.l+'级')
-  else if(action&&['wheel','door','hood','engine','fuel','trunk'].includes(nearest.kind))setHudText('goal',full?'车斗已满 · 先整理':'废车 → '+label)
+  else if(action&&['wheel','door','hood','engine','fuel','trunk'].includes(nearest.kind))setHudText('goal',full?'仓库已满 · 先整理':'废车 → '+label)
   else if(cottage.hint&&Math.abs(cottage.offset)<15&&!held)setHudText('goal',cottage.hint())
   else if(held)setHudText('goal',types[held.k]+' → '+(carrying&&wagon.visible?'拖车侧面':'卡车后斗'))
   else if(gas?.close())setHudText("goal",gas.hint)
@@ -649,8 +746,9 @@ const expedition=(()=>{
   else if(cottage.site===journey?.yard&&Math.abs(cottage.offset)<12)setHudText('goal','汽修厂 · 搜两侧柜子')
   else if(actor.x+pos>3&&Math.abs(cottage.offset)<16)setHudText('goal',(cottage.site?.name||'废弃民宅')+' · '+(cottage.open?'剩余 '+cottage.left+' 件':'靠近大门'))
   else setHudText('goal',canBoard()?'Q 上车 · 或靠近零件拆卸':'步行探索 · 靠近零件拆卸')
-  const hint=transition||task?.node.id==='repairTruck'?'':task?task.node.label+'…':full?spaceHint(nearest.part?.k??held?.k??(nearest.kind==='engine'?2:1)):timer>0?message:action?'':gas?.close()&&journey.fuelStop.stage===3?(canBoard()?'点上车，操作吊机':'沿原路返回驾驶室'):homeLoad()?(actor.x>cottage.root.position.x?'从左侧大门回到公路':wagon.visible?'走到拖车侧面，按 F 收纳':'走到车斗旁，按 F 收纳'):held?'靠近卡车后斗装车':canBoard()?'靠近绿色标记拆件 · Q 上车':donor.ready?'走回驾驶室旁':touchUI.matches?'拖动左侧摇杆，靠近绿色标记':'WASD 移动 · Shift 奔跑 · F 互动'
-  setHudText('hint',action&&timer<=0&&cottage.advice?.(nearest)||hint)
+  const hint=transition||task?.node.id==='repairTruck'?'':task?task.node.label+'…':full?spaceHint(nearest.part?.k??held?.k??(nearest.kind==='engine'?2:1)):timer>0?message:action?'':gas?.close()&&journey.fuelStop.stage===3?(canBoard()?'点上车，操作吊机':'沿原路返回驾驶室'):homeLoad()?(actor.x>cottage.root.position.x?'从左侧大门回到公路':wagon.visible?'走到拖车侧面，按 F 收纳':'走到车旁，按 F 收纳'):held?'靠近卡车后斗装车':canBoard()?'靠近绿色标记拆件 · Q 上车':donor.ready?'走回驾驶室旁':touchUI.matches?'拖动左侧摇杆，靠近绿色标记':'WASD 移动 · Shift 奔跑 · F 互动'
+  const quiet=journey&&touchUI.matches&&!held&&!donor.ready&&!action&&timer<=0&&journey.fuelStop.stage!==3
+  setHudText('hint',quiet?'':action&&timer<=0&&cottage.advice?.(nearest)||hint)
   marker.visible=!!action
   if(action){
    const [x,z]=nearest.kind==='deposit'?[0,1.52]:spot(nearest)
@@ -677,6 +775,7 @@ const expedition=(()=>{
   cottage.tick(actor,outside,held,clock)
   gas?.tick(actor,outside,clock,task||transition,dt)
   if(outside)walk(dt)
+  else displayCart(0)
   if(run)boost=Math.max(0,boost-Math.abs(v)*dt)
   blend+=((outside?1:0)-blend)*(1-Math.exp(-6*dt))
   if(!outside&&blend<.001)blend=0
@@ -780,6 +879,19 @@ const expedition=(()=>{
    })
   })
  }
- return {blocked,serviceDoor(side,open){entryDoors[side<0?0:1].rotation.y=side*1.56*open},get occupied(){return !!(transition||task||held)},get repairing(){return task?.node.id==='repairTruck'?{f:task.f||0,avatar}:null},cancelSearch,snapshot,restore,get scenery(){return [cottage.root,gas?.root,startCar.car]},get facing(){return person.rotation.y},get stable(){return !held&&!task},startWreck:{s:1.75,donor:startCar},stopInput,createDonor,tick,display,enterExit,interact,actor,get atFactory(){return atFactory()},get canArrange(){return availableRoom()},get houseBlend(){return smooth((actor.x+pos-1.8)/5)*(1-smooth((Math.abs(cottage.offset)-11)/9))},get active(){return outside},get blend(){return blend},get boost(){return boost},get ready(){return !!gas?.canLift()||donor.ready&&range()<=7.8}}
+ function barriers(emit){
+  for(const site of [cottage,gas]){
+   if(!site?.root.visible)continue
+   const {x,z}=site.root.position
+   site.barriers((a,b,w,d,h,wall)=>emit(x+pos+a,z-travel+b,w,d,h,wall))
+  }
+ }
+ return {barriers,get combatHint(){
+  if(transition)return '正在上下车'
+  if(task)return '操作中 · 暂停攻击'
+  if(held)return '先把手里的东西送回车上'
+  if(cottage.pushing?.())return '放下推车再攻击'
+  return ''
+ },blocked,serviceDoor(side,open){entryDoors[side<0?0:1].rotation.y=side*1.56*open},get occupied(){return !!(transition||task||held)},get repairing(){return task?.node.id==='repairTruck'?{f:task.f||0,avatar}:null},cancelSearch,snapshot,restore,get scenery(){return [cottage.root,gas?.root,startCar.car]},get facing(){return person.rotation.y},get stable(){return !held&&!task},startWreck:{s:1.75,donor:startCar},stopInput,createDonor,tick,display,enterExit,interact,actor,get atFactory(){return atFactory()},get canArrange(){return availableRoom()},get houseBlend(){return smooth((actor.x+pos-1.8)/5)*(1-smooth((Math.abs(cottage.offset)-11)/9))},get active(){return outside},get blend(){return blend},get boost(){return boost},get ready(){return !!gas?.canLift()||donor.ready&&range()<=7.8}}
 })()
 addEventListener('hashchange',e=>{if([e.oldURL,e.newURL].some(url=>new URL(url).hash==='#preview'))location.reload()})

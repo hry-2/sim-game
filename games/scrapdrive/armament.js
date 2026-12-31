@@ -63,7 +63,7 @@ function buildArmament(state){
  flash.visible=tracer.visible=false
  const rounds=[-1,1].map(d=>box(cradle,d*.225,.377,.125,.26,.05,.26,amberLamp))
  const options={
-  ram:{name:'重型撞角',hint:'正面直穿重甲 · 撞杀得 1 材料',cost:2,node:ram},
+  ram:{name:'重型撞角',hint:'正面直穿重甲 · 撞杀得 1 废钢',cost:2,node:ram},
   saw:{name:'双侧锯片',hint:'贴着车头两侧切割 · 正面仍会受损',cost:3,node:saws},
   gun:{name:'自动炮塔',hint:'射程 10 米 · 移动散热更快',cost:5,node:gun}
  }
@@ -97,12 +97,12 @@ function buildArmament(state){
   for(const btn of panel.querySelectorAll('[data-mount]')){
    const id=btn.dataset.mount
    btn.setAttribute('aria-pressed',id===preview)
-   btn.lastChild.textContent=id===state.mount?'已安装':state.armory.includes(id)?'免费换装':!state.armory.length?'首件免费':options[id].cost+' 材料'
+   btn.lastChild.textContent=id===state.mount?'已安装':state.armory.includes(id)?'免费换装':!state.armory.length?'首件免费':options[id].cost+' 废钢'
   }
   $('mountDesc').textContent=o.hint
-  $('mountFunds').textContent=state.armory.length?'当前 '+options[state.mount].name+' · 材料 '+metal:'任选一件 · 安装后其余需材料'
+  $('mountFunds').textContent=state.armory.length?'当前 '+options[state.mount].name+' · 废钢 '+metal:'任选一件 · 安装后其余需废钢'
   $('mountFit').disabled=active||price>metal
-  $('mountFit').textContent=active?'已安装':price>metal?'还差 '+(price-metal)+' 材料':price?'解锁并安装 · '+price+' 材料':state.armory.length?'免费换装':'免费安装'
+  $('mountFit').textContent=active?'已安装':price>metal?'还差 '+(price-metal)+' 废钢':price?'解锁并安装 · '+price+' 废钢':state.armory.length?'免费换装':'免费安装'
   mount(preview)
  }
  for(const [id,o] of Object.entries(options)){

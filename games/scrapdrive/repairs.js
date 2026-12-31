@@ -71,8 +71,33 @@ function deviceWorkshop(room){
  let inFactory=false
  function show(field=null){
   expedition.stopInput();v=side=0;run=false
-  panel.querySelector('strong').textContent=field?'仓库 · 设备检查':inFactory?'工厂 · 维修台':'车斗 · 随车设备'
+  panel.querySelector('strong').textContent=field?'仓库 · 设备检查':inFactory?'工作台':'仓库 · 随车设备'
   article.replaceChildren()
+  if(inFactory&&!field){
+   fleet.housing(article,show)
+   const s=tripSave.supplies,inv=window.marketRaid.inventory
+   const section=document.createElement('section')
+   article.append(section)
+   if(s.bag>=12)section.innerHTML='<h2>动力背架 <small>已装备 · '+inv.capacity()+' 格</small></h2>'
+   else{
+    const [size,cost]=s.bag<8?[8,5]:s.bag<10?[10,9]:[12,14]
+    const name=trailPacks[size][0]
+    const before=inv.capacity(),after=before+size-s.bag
+    section.innerHTML='<h2>'+name+' <small>'+before+' → '+after+' 格</small></h2><p>需要 '+cost+' 废钢 · 已有 '+metal+'</p><div class="deviceChoices"><button class="gold"></button></div>'
+    const make=section.querySelector('button')
+    make.disabled=metal<cost
+    make.textContent=make.disabled?'还差 '+(cost-metal)+' 废钢':'制造并换上'
+    make.onclick=()=>{
+     if(!inFactory||!workshop.attached||metal<cost||s.bag>=size)return
+     metal-=cost;s.bag=size
+     tripSave.write(true);show()
+     if(size===12)return
+     const notice=document.createElement('aside')
+     notice.textContent='已装备'+name+' · '+after+' 格'
+     article.prepend(notice)
+    }
+   }
+  }
   for(const id of field?[field]:Object.keys(names).filter(available)){
    const d=marketDevice(id),[kind,partName,place,system,benefit]=spec[id]
    const broken=d.condition==='fault',wreck=d.condition==='wreck',rare=d.condition==='rare'
@@ -82,7 +107,7 @@ function deviceWorkshop(room){
    const section=document.createElement('section')
    section.innerHTML='<h2>'+names[id]+' <small>'+status+'</small></h2><p></p><div class="deviceChoices"></div>'
    const msg=section.querySelector('p')
-   msg.textContent=wreck?system+'烧毁，整机无法修复。':(broken?system+'故障 · 需'+partName+' ×1\n修好后':'')+(id==='fridge'&&state.chilled?'每 60 米额外补充 '+fridgeBonus()+' 份食材':effect)+' · 占车斗 '+slot+' 格'
+   msg.textContent=wreck?system+'烧毁，整机无法修复。':(broken?system+'故障 · 需'+partName+' ×1\n修好后':'')+(id==='fridge'&&state.chilled?'每 60 米额外补充 '+fridgeBonus()+' 份食材':effect)+' · 占仓库 '+slot+' 格'
    article.append(section)
    function button(text,fn,disabled=false,primary=false){
     const el=document.createElement('button')
@@ -94,7 +119,7 @@ function deviceWorkshop(room){
     section.insertBefore(line,section.lastElementChild)
    }
    if(d.left){hint('剩余 '+Math.ceil(d.left)+' 秒 · 关闭面板继续加工');continue}
-   if(broken)hint(part(kind)?'已备好'+partName:'到超市'+place+'找'+partName+'，也可用 5 材料代修')
+   if(broken)hint(part(kind)?'已备好'+partName:'到超市'+place+'找'+partName+'，也可用 5 废钢代修')
    if(field){
     if(!wreck){
      const ok=state.pushing&&!state.load.length
@@ -102,17 +127,18 @@ function deviceWorkshop(room){
       state.load.push(id);journey.market.cottage.sync();close();say('整机已装车 · 回卡车右后侧卸货')
      },!ok,true)
     }
-    const scrap=broken?'材料 ×4':wreck?'材料 ×2':partName+' + 材料 ×2'
+    const scrap=broken?'废钢 ×4':wreck?'废钢 ×2':partName+' + 废钢 ×2'
     button('现场拆解 · '+scrap,e=>{
      const el=e.currentTarget
      if(!el.dataset.confirm){el.dataset.confirm='1';el.textContent='确认拆解，整机会消失';return}
+     if(!broken&&!wreck&&roomLeft()<1)return say('仓库已满 · 先腾出 1 格')
      if(!broken&&!wreck)(state.items??=[]).push({kind,src:id,at:'store'})
      metal+=broken?4:2;state.taken.push(id);d.scrapped=true
      close();say('拆解完成 · '+scrap,4)
     })
    }else if(broken){
     if(Object.values(state.devices).some(o=>o.left>0)){hint('维修台已占用，稍后再来');continue}
-    if(!inFactory)hint(workshop.attached?'进入工厂，点「设备维修」开工':'先挂接 124 米处的工厂拖车')
+    if(!inFactory)hint(workshop.attached?'进入工厂，点「工作台」开工':'先挂接 124 米处的工厂拖车')
     else{
      function start(usePart){
       if(usePart){const item=part(kind);if(!item)return;item.at='used'}
@@ -120,7 +146,7 @@ function deviceWorkshop(room){
       d.left=6;close();say('开始维修'+names[id])
      }
      button('用'+partName+'修复',()=>start(true),!part(kind),true)
-     button('代修 · 材料 '+metal+'/5',()=>start(false),metal<5)
+     button('代修 · 废钢 '+metal+'/5',()=>start(false),metal<5)
     }
    }else if(id==='motor'){
     button('拆出 2 级发动机',e=>{
@@ -147,9 +173,9 @@ function deviceWorkshop(room){
    else{d.condition='fixed';say(names[id]+'已修好 · '+spec[id][4],4);tripSave.write()}
   }
   operateJig(repair,repair&&state.devices[repair].left)
-  entry.hidden=!aboard.length||(!factory&&(inside||expedition.active||job||Math.abs(v)>.05))
+  entry.hidden=!factory&&(!aboard.length||inside||expedition.active||job||Math.abs(v)>.05)
   entry.classList.toggle('inFactory',factory)
-  setHudText('deviceEntry',repair?names[repair]+' '+Math.ceil(state.devices[repair].left)+' 秒':factory?'设备维修':'随车设备')
+  setHudText('deviceEntry',repair?names[repair]+' '+Math.ceil(state.devices[repair].left)+' 秒':factory?'工作台':'随车设备')
  }
  return {show,tick}
 }

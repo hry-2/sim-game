@@ -122,11 +122,11 @@ function createConvoy(root,patrols,kinds,defeated,state,pause){
   dialog.classList.add('warehouse')
   setHudText('choiceTitle','车队补给 · 三选一')
   const intro=dialog.querySelector('p')
-  intro.textContent='选一件放入车斗 · ★ 稀有'
+  intro.textContent='选一件放入仓库 · ★ 稀有'
   if(offers.some(o=>!spaceFor(o.k))){
-   intro.textContent='车斗还剩 '+roomLeft()+' 格　'
+   intro.textContent='仓库还剩 '+roomLeft()+' 格　'
    const sort=document.createElement('button')
-   sort.textContent='整理车斗'
+   sort.textContent='整理仓库'
    sort.onclick=()=>{dialog.close();openShop('腾出空间后，回到补给箱领取')}
    intro.append(sort)
   }

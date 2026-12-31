@@ -1,7 +1,7 @@
 // The truck, the roadside action and the mechanic share one repair transaction.
 function createMaintenance(state,tell,getAudio){
  const gain=(auto=false)=>clamp((auto?90:70)-state.hull,0,20)
- const hint=()=>metal?'1 材料 · 车况 +'+gain():'缺 1 材料 · 拆解零件获取'
+ const hint=()=>metal?'1 废钢 · 车况 +'+gain():'缺废钢 · 拆解零件'
  const bay=group(chassis,0,1.29,-1.92)
  box(bay,0,.01,0,1.68,.07,1.13,iron)
  box(bay,0,.098,.04,.75,.17,.91,steel)
@@ -120,7 +120,7 @@ function createMaintenance(state,tell,getAudio){
   const bar=$('repairProgress')
   bar.hidden=!active
   if(!active){pulse=-1;return}
-  const caption=(manual?'维修':'阿岚')+' +'+gain(!manual)+' · 1材料'
+  const caption=(manual?'维修':'阿岚')+' +'+gain(!manual)+' · 1 废钢'
   if(bar.firstChild.textContent!==caption)bar.firstChild.textContent=caption
   bar.style.setProperty('--value',Math.round((manual?f:wait/4)*100)+'%')
 
@@ -185,11 +185,11 @@ function createMaintenance(state,tell,getAudio){
  function fix(auto=false){
   const n=gain(auto)
   if(!n)return
-  if(!metal)return tell('缺 1 材料 · 拆解零件获取')
+  if(!metal)return tell('缺废钢 · 拆解零件')
   metal--;state.hull+=n
   if(state.hull===n)journey.missions.mark('restartEngine')
   journey.missions.mark('fixTruck')
-  tell((auto?'阿岚修车':'现场维修')+' · 车况 +'+n+' · 材料 −1')
+  tell((auto?'阿岚修车':'现场维修')+' · 车况 +'+n+' · 废钢 −1')
   spray(hood.getWorldPosition(new T.Vector3()),9)
   tripSave.write(true)
  }
@@ -209,13 +209,13 @@ function createMaintenance(state,tell,getAudio){
  }
  function action(a){
   if(!gain()||!state.hull&&!metal)return null
-  return {raid:true,id:'repairTruck',kind:'repairTruck',label:metal?'修车 +'+gain():'修车缺材料',
+  return {raid:true,id:'repairTruck',kind:'repairTruck',label:metal?'修车 +'+gain():'修车缺废钢',
    origin:rig.position,x:Math.sign(a.x)*.83,z:-1.92}
  }
  function status(){
   if(wait||!state.hull)return ''
   if(!expedition.active&&Math.abs(v)>.1&&state.hull<50)return state.hull<25?'动力不足 · 限速 75%':'车辆受损 · 加速 −15%'
-  if(!expedition.active&&state.hull<=55&&Math.abs(v)<.1)return metal?'下车到车门旁修车':'拆解零件获取修车材料'
+  if(!expedition.active&&state.hull<=55&&Math.abs(v)<.1)return metal?'下车到车门旁修车':'拆解零件得废钢'
   return ''
  }
  return {action,fix,tick,hint,status,pose,placeProgress,serviceX,get focus(){return focus}}
@@ -296,20 +296,20 @@ function createBreakdown(state,loot,tell,pause,protect){
  }
  function choose(a){
   if(!available()||Math.abs(a.z-1.96)>1.12||Math.abs(a.x)>2.85)return null
-  return {raid:true,id:'stripPanel',kind:'search',label:'拆护板 +1 材料',origin:rig.position,x:Math.sign(a.x)*1.44*plates.scale.x,z:1.96}
+  return {raid:true,id:'stripPanel',kind:'search',label:'拆护板 +1 废钢',origin:rig.position,x:Math.sign(a.x)*1.44*plates.scale.x,z:1.96}
  }
  function strip(){
   if(!available())return
   state.plateUsed=true;metal++
-  spray(marker.position,10);tell('材料 +1 · 回车门旁修车')
+  spray(marker.position,10);tell('废钢 +1 · 回车门旁修车')
   tripSave.write(true)
  }
  function hint(){
   if(expedition.occupied)return ''
   if(!expedition.active)return '抛锚 · 下车自修或呼叫救援'
   if(metal)return '抛锚 · 在车门旁修车'
-  if(choose(expedition.actor))return '拆下护板 · 得 1 材料'
-  return available()?'车尾黄标 · 拆护板取材料':'拆废车取材料或呼叫救援'
+  if(choose(expedition.actor))return '拆下护板 · 得 1 废钢'
+  return available()?'车尾黄标 · 拆护板取废钢':'拆废车取废钢或呼叫救援'
  }
  return {tick,choose,strip,hint,get open(){return dialog.open}}
 }

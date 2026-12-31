@@ -3,7 +3,7 @@ function buildRaidGarage(site){
   root.visible=false
   const tint=0x416583,wood=0xa76940,milk=0xffdfa7
   function solid(x,z,w,d,h,color){
-   blocks.push({x,z,w:w/2,d:d/2})
+   blocks.push({x,z,w:w/2,d:d/2,h})
    box(base,x,h/2,z,w,h,d,color)
   }
   for(let i=0;i<10;i++)for(let j=0;j<10;j++)
@@ -37,10 +37,23 @@ function buildRaidGarage(site){
     box(base,x,.28+.32*i,z-d*.53,.54,.06,.09,milk)
    }
    box(base,x,1.11,z,1.79,.12,1,steel)
-   for(let i=0;i<2;i++)cyl(base,x,1.33+i*.29,z,.46,.28,rubber)
+   if(d>0)for(let i=0;i<2;i++)cyl(base,x,1.33+i*.29,z,.46,.28,rubber)
    const gem=mesh(root,new T.OctahedronGeometry(.17),x,2.18,z,1,1.35,1,amberLamp)
    const id=site.id+(d<0?'A':'B')
-   nodes.push({x,z,id,gem,origin:root.position,raid:true,kind:'search',label:(d<0?'搜工具柜':'搜零件柜')})
+   nodes.push({block:blocks.at(-1),x,z,id,gem,origin:root.position,raid:true,kind:'search',label:(d<0?'搜工具柜':'搜零件柜')})
+  }
+  const engine={id:'garageEngine',x:1.77,z:-2.54,raid:true,kind:'search',label:'搬高扭矩发动机',block:nodes[0].block}
+  const prize=group(root,engine.x,1.35,engine.z)
+  prize.add(model(2))
+  badge(prize,'高扭矩发动机',1.65,.42,0,1.05,.48,0)
+  badge(root,'汽修厂 · 发动机',1.86,.42,-.3,2.28,0,-PI/2)
+  engine.available=()=>!tripSave.supplies.garageEngine
+  engine.collect=()=>{
+   if(!engine.available()||job||!spaceFor(2))return false
+   const part={k:2,l:3,rare:true,p:model(2)}
+   bag.push(part);stow(part);selected=bag.length-1
+   tripSave.supplies.garageEngine=true;prize.visible=false
+   return true
   }
   batchParts(base);batchParts(roof)
   badge(roof,site.name,4.46,1.18,2.91,3.06,0,0).rotation.x=-PI/2
@@ -52,11 +65,21 @@ function buildRaidGarage(site){
    root.position.set(5.72-pos,0,travel-site.s+1.45)
    root.visible=Math.abs(site.s-travel)<27
    roof.visible=!outside||a.x<root.position.x-1.6
+   prize.visible=engine.available()
    for(const n of nodes)n.gem.rotation.y+=.035
   }
   function choose(a){
-   if(a.x<root.position.x+.1)return
-   return nodes.find(n=>Math.hypot(a.x-root.position.x-n.x,a.z-root.position.z-n.z)<1.85)
+   const x=a.x-root.position.x,z=a.z-root.position.z
+   if(x<.1||x>6.3||Math.abs(z)>3.1)return
+   if(engine.available()&&Math.hypot(x-engine.x,z-engine.z)<1.72&&reachableLoot(x,z,engine.block,blocks))return engine
+   return nodes.find(n=>Math.hypot(x-n.x,z-n.z)<1.85&&reachableLoot(x,z,n.block,blocks))
   }
-  return {front:{x:0,z:0},root,site,blocked,tick,choose,spot:n=>[root.position.x+n.x,root.position.z+n.z],get offset(){return travel-site.s},open:true,left:0}
+  function barriers(emit){
+   for(const b of blocks){
+    const wall=b.h>2
+    const car=b.h<1
+    emit(b.x,b.z,b.w+(wall ? 0 : car ? .24 : .06),b.d+(wall ? 0 : .09),wall?b.h:car?2:1.62,wall)
+   }
+  }
+  return {reveal(){roof.visible=false},barriers,nodes,engine,front:{x:0,z:0},root,site,blocked,tick,choose,spot:n=>[root.position.x+n.x,root.position.z+n.z],get offset(){return travel-site.s},open:true,left:0}
 }

@@ -1,18 +1,24 @@
 function createRaidLoot(controls,loadout){
  const weapons={
-  bar:{name:'撬棍',reach:1.67,period:.73,damage:1,tip:'中距离 · 迎击可一击放倒'},
-  axe:{name:'消防斧',reach:1.48,period:1.04,damage:2,tip:'普通怪一击倒，收招慢'},
+  bar:{name:'撬棍',reach:1.67,period:.73,damage:1,tip:'迎击可一击击倒'},
+  axe:{name:'消防斧',reach:1.48,period:1.04,damage:2,tip:'普通怪一击倒'},
   spear:{name:'长柄叉',reach:2.14,period:.86,damage:1,tip:'攻击距离远'}
  }
  const catalog={
-  tire:['越野轮胎',2,115],engine:['发动机',3,218],
-  fridge:['冰箱',3,150],
-  meds:['急救包',1,35,'回血 36'],
-  can:['午餐罐头',1,15,'回血 14'],
+  ...Object.fromEntries(Object.entries(fishKinds).map(([key,species])=>[key,[species.name,1,species.price,'送进厨房 · 需煮熟']])),
+  tire:['旧轮胎',partSlots(1),115],engine:['发动机',partSlots(2),218],
+  fridge:['冰箱',partSlots(3),150],
+  dirtyWater:['浑水',1,8,'车载净水器可过滤'],cleanWater:['饮水',1,25,'回血10'],
+  meds:['急救包',1,35,'回血36'],
+  can:['午餐罐头',1,15,'回血14'],
   cell:['蓄电池',2,64],wire:['铜线圈',1,27],lens:['镜片',1,58],
+  heatAlloy:['耐热合金块',2,160,'工厂可造合金护板'],
+  saltCrystal:['盐壳结晶',1,105,'工厂可造盐晶冷藏箱'],
+  signalCoil:['旧信号线圈',1,125,'工厂可造声波驱散器'],
   radio:['军用电台',2,135],board:['精密电路板',1,96],safe:['密封保险箱',3,194]
  }
  const art={
+  fish:'<path d="M4 18Q15 4 26 16l7-6v16l-7-6Q15 33 4 18Z" fill="#76b4ad"/><circle cx="10" cy="17" r="2" fill="#1b3336"/>',
   tire:'<circle cx="18" cy="18" r="13" stroke="#596767" stroke-width="6" fill="#181e20"/><circle cx="18" cy="18" r="7" stroke="#e7c280" stroke-width="3" fill="#394749"/>',
   engine:'<path d="M3 12h6V7h18v6h6v16H7v-6H3Z" fill="#ca6038"/><path d="M13 12v12m5-12v12m5-12v12" stroke="#f2c683" stroke-width="3"/>',
   meds:'<rect x="4" y="8" width="28" height="22" rx="5" fill="#cb523c"/><path d="M15 11h6v5h5v6h-5v5h-6v-5h-5v-6h5Z" fill="#fff1ce"/>',
@@ -22,27 +28,80 @@ function createRaidLoot(controls,loadout){
   lens:'<circle cx="18" cy="18" r="12" stroke="#e3ae67" stroke-width="4" fill="#226878"/><path d="M11 18q1-7 8-7" stroke="#b5f4ff" stroke-width="3" fill="none"/>',
   board:'<path d="M3 6h30v23H3z" fill="#4c9774"/><path d="M7 7v9h22v12M8 29v-7h14V6" stroke="#ffda80" fill="none" stroke-width="2"/><rect x="11" y="11" width="14" height="12" rx="2" fill="#183031"/>',
   radio:'<path d="M11 14V2" stroke="#c3bb95" stroke-width="3"/><rect x="7" y="10" width="22" height="23" rx="4" fill="#789450"/><path d="M11 16h14" stroke="#ffd376" stroke-width="5"/><path d="M12 23h12m-12 4h12" stroke="#25302a" stroke-width="2"/>',
+  heatAlloy:'<path d="M5 23l5-14 15-3 7 10-7 11-16 3Z" fill="#ad5b38"/><path d="M8 22l15-4 7-5m-16 1 7-3" fill="none" stroke="#ffcc85" stroke-width="2"/>',
+  saltCrystal:'<path d="M18 3l12 10-7 19H11L5 17Z" fill="#afd5dd" stroke="#63949b" stroke-width="2"/><path d="M18 4l3 13-9 15m-6-15h15l9-4" fill="none" stroke="#f7fcf5" stroke-width="2"/>',
+  signalCoil:'<rect x="5" y="11" width="26" height="15" rx="4" fill="#5c6471"/><path d="M10 9v19m5-20v20m6-20v20m5-19v19" stroke="#d6a365" stroke-width="2"/><path d="M6 12V5m24 21v5" stroke="#aecee1" stroke-width="2"/>',
   safe:'<rect x="3" y="8" width="30" height="22" rx="3" fill="#b6793a"/><path d="M4 17h28M9 8v22M27 8v22" stroke="#ffda82" stroke-width="3"/><rect x="15" y="13" width="6" height="10" fill="#393830"/>',
   bar:'<path d="M6 30L25 7q6-5 6 4" stroke="#e46a4c" stroke-width="5" fill="none"/>',
   axe:'<path d="M5 31L26 5" stroke="#db9e54" stroke-width="5"/><path d="M15 7L32 21l-8 5L11 13Z" fill="#ea603d"/><path d="M32 21l-8 5" stroke="#ffe3ac" stroke-width="4"/>',
   spear:'<path d="M4 32L23 13" stroke="#db9e54" stroke-width="4"/><path d="M16 10L26 20L32 14M16 10L22 4M21 15L27 9" stroke="#dce1cf" stroke-width="3" fill="none"/>'
  }
+ for(const key of Object.keys(fishKinds))art[key]=art.fish
  const pick=items=>items[Math.floor(Math.random()*items.length)]
  const caches=loadout.caches??={
-  garageA:{title:'工具柜',items:[pick(['axe','spear']),'board',pick(['wire','lens'])]},
-  garageB:{title:'零件柜',items:[pick(['engine','tire']),'cell']}
+  garageA:{title:'工具柜',items:[pick(['axe','spear']),'board',pick(['wire','lens']),'dirtyWater']},
+  garageB:{title:'零件柜',items:journey.short?(journey.heavyGarage?['lens','cell','wire']:['tire','meds']):[pick(['engine','tire']),'cell']}
  }
  const pack=loadout.food,stored=loadout.goods
- let current=null
+ let current=null,vehicle=false
  const slots=items=>items.reduce((n,k)=>n+catalog[k][1],0)
- const space=()=>loadout.bed-slots(stored)
- const used=()=>slots(pack)
+ const supplies=journey.market.pack
+ const used=()=>slots(pack)+supplies.list('pack').length
+ const packName=()=>trailPacks[loadout.bag][0]
  const capacity=()=>loadout.bag+(loadout.upgrades.includes('bag')?2:0)
+ const storedSlots=()=>slots(stored)+supplies.list('store').length+livingRoom.storedFurniture().length
+ const parts={tire:1,engine:2,fridge:3}
+ const nearby=()=>!expedition.active||Math.hypot(expedition.actor.x,expedition.actor.z-.5)<3.65
+ function store(key){
+  if(fishKinds[key]){livingRoom.addIngredient(key,1);journey.missions.mark('storeFish');return}
+  const k=parts[key]
+  if(!k){stored.push(key);return}
+  const o={k,l:1,p:model(k),tradeKey:key}
+  bag.push(o);stow(o);selected=bag.length-1
+ }
+ // Convert old commodity parts exactly once, including over-capacity saves.
+ for(let i=stored.length-1;i>=0;i--)if(parts[stored[i]])store(stored.splice(i,1)[0])
  function receive(key,driving){
-  if(catalog[key][1]>(driving?space():capacity()-used()))return false
-  const target=driving?stored:pack
-  target.push(key)
+  // A crane load is already committed even before it reaches the bed.
+  const incoming=driving&&job?partSlots(job.k)+(job.extras||[]).reduce((n,o)=>n+partSlots(o.k),0):0
+  if(!(driving&&fishKinds[key])&&catalog[key][1]>(driving?roomLeft()-incoming:capacity()-used()))return false
+  if(driving)store(key)
+  else pack.push(key)
+  factoryGear.discoverMaterial(key)
   return true
+ }
+ function transfer(i){
+  if(!nearby()||!pack[i]||!receive(pack[i],true))return false
+  pack.splice(i,1);journey.missions.mark('storeGoods');return true
+ }
+ function unload(auto=false){
+  if(!nearby()||!expedition.stable)return
+  let moved=0,left=0
+  for(let i=0;i<pack.length;){
+   if(auto&&pack[i]==='meds'){i++;continue}
+   if(transfer(i))moved++
+   else{left++;i++}
+  }
+  for(const i of supplies.list('pack')){
+   if(supplies.isSeed(i)){supplies.deposit(i);moved++;continue}
+   if(roomLeft()<1){left++;continue}
+   journey.market.state.items[i].at='store';moved++
+  }
+  if(!moved&&!left)return
+  if(moved){journey.missions.mark('storeGoods');supplies.sync();tripSave.write(true)}
+  controls.tell((moved?'已装车 '+moved+' 件':'仓库已满')+(left?' · '+left+' 件留在背包':''))
+ }
+ const quick=document.createElement('button')
+ quick.id='loadAll';quick.textContent='全部装车';quick.hidden=true
+ $('hud').append(quick)
+ quick.onclick=()=>{
+  if(modal()||expedition.occupied)return
+  if(roomLeft()<=0){show(null,true);return}
+  unload()
+ }
+ function tick(){
+  quick.hidden=!expedition.active||!nearby()||expedition.occupied||!used()
+  if(!quick.hidden)setHudText('loadAll',roomLeft()>0?'全部装车':'仓库已满 · 整理')
  }
  const value=()=>[...pack,...stored].reduce((sum,k)=>sum+catalog[k][2],0)
  document.body.insertAdjacentHTML('beforeend','<dialog id="raidLoot"></dialog>')
@@ -57,7 +116,7 @@ function createRaidLoot(controls,loadout){
 
  #raidLoot{box-sizing:border-box;width:min(94vw,415px);max-height:90dvh;padding:16px;border:2px solid #ca9854;border-radius:15px;color:#ffeac2;background:linear-gradient(#20433f,#102727);font:14px/1.5 system-ui;overscroll-behavior:contain}
  #raidLoot::backdrop{background:#081519a6}
- #raidLoot h2{font-size:19px;color:#ffce7c;margin:0}
+ #raidLoot h2{display:flex;align-items:center;justify-content:space-between;font-size:18px;color:#ffce7c;margin:0}
  #raidLoot .kitRow{display:flex;gap:7px;align-items:center;padding:7px 0;border-bottom:1px solid #c3dab122}
  #raidLoot .kitRow>div{flex:1}
  #raidLoot small{display:block;color:#b2d4c9;font-size:12px}
@@ -68,6 +127,12 @@ function createRaidLoot(controls,loadout){
  #raidLoot{display:none}
  #raidLoot[open]{display:flex;flex-direction:column}
  #raidLoot .contents{overflow:auto;min-height:0}
+ #raidLoot nav,#raidLoot h3{display:flex;align-items:center;gap:6px;justify-content:space-between}
+ #raidLoot nav{margin:0}
+ #raidLoot nav button{flex:1;padding:5px}
+ #raidLoot .contents,#raidLoot .contents *{touch-action:pan-y}
+ #loadAll{position:fixed;right:var(--right,14px);bottom:calc(var(--bottom,14px) + 84px);background:#204741;color:#ffda87;border:1px solid #edc479;font-size:14px}
+ #hud:has(#loadAll:not([hidden])) #hint{display:none}
  #raidLoot .leave{flex:none}
  @media(orientation:landscape) and (max-height:540px){
   #raidLoot{width:min(94vw,760px);padding:11px 15px}
@@ -87,50 +152,134 @@ function createRaidLoot(controls,loadout){
  }
  function render(){
   const cache=caches[current]
-  const clue=cache?'换下的武器留在这里':'到加油站或修配站卖货'
-  dialog.innerHTML='<h2>'+(cache?cache.title:'随身背包')+'</h2><small>'+clue+'</small>'
-  function row(k){
+  const free=capacity()-used()
+  const space=n=>n>0?'剩 '+n+' 格':n===0?'已满':'超出 '+(-n)+' 格'
+  dialog.innerHTML=cache?'<h2>'+cache.title+'<small>背包'+space(free)+'</small></h2>':''
+  function eachStack(items,draw){
+   const stacks=new Map()
+   items.forEach((key,i)=>{
+    if(!stacks.has(key))stacks.set(key,{first:i,count:0})
+    stacks.get(key).count++
+   })
+   for(const [key,{first,count}] of stacks)draw(key,first,count)
+  }
+  function row(k,count=1){
    const r=document.createElement('div'),w=weapons[k],item=catalog[k]
    r.className='kitRow'+(w||item[2]>80?' valuable':'')
-   r.innerHTML='<div><b>'+(w?w.name:item[0])+'</b><small>'+(w?w.tip+(k==='bar'?'':' · ¥40'):item[1]+' 格 · ¥'+item[2]+(item[3]?' · '+item[3]:''))+'</small></div>'
+   r.innerHTML='<div><b>'+(w?w.name:item[0]+(count>1?' ×'+count:''))+'</b><small>'+(w?w.tip:(item[3]?item[3]+' ':'')+(count>1?'每件':'')+item[1]+'格 · ¥'+item[2])+'</small></div>'
    r.insertAdjacentHTML('afterbegin','<svg aria-hidden="true" viewBox="0 0 36 36">'+art[k]+'</svg>')
    dialog.append(r);return r
   }
+  const size={garageA:6,garageB:7}[current]
+  if(size&&loadout.bag<size){
+   const [name,color,accent]=trailPacks[size]
+   const r=document.createElement('div')
+   r.className='kitRow valuable'
+   r.innerHTML='<svg viewBox="0 0 36 36" aria-hidden="true"><path d="M13 9V4h10v5" stroke="#f3ca80" stroke-width="3" fill="none"/><rect x="5" y="7" width="26" height="26" rx="7" fill="#'+color.toString(16).padStart(6,'0')+'"/><path d="M6 14h24M12 10v9m12-9v9" stroke="#ffce75" stroke-width="3"/><rect x="9" y="21" width="18" height="9" rx="2" fill="#'+accent.toString(16).padStart(6,'0')+'"/></svg><div><b>'+name+'</b><small>容量 '+capacity()+' → '+(capacity()+size-loadout.bag)+' 格</small></div>'
+   button(r,'换上',()=>{loadout.bag=Math.max(size,loadout.bag)},false,true)
+   dialog.append(r)
+  }
   cache?.items.forEach((k,i)=>{
    const r=row(k)
-   if(weapons[k])button(r,'换上',()=>{cache.items[i]=loadout.weapon;loadout.weapon=k;controls.reset()},false,true)
+   if(weapons[k])button(r,'换武器',()=>{cache.items[i]=loadout.weapon;loadout.weapon=k;controls.reset()},false,true)
    else{
     const need=used()+catalog[k][1]-capacity()
-    button(r,need>0?'差 '+need+' 格':'拿取',()=>pack.push(...cache.items.splice(i,1)),need>0,true)
+    button(r,need>0?'差 '+need+' 格':'拿走',()=>{
+     pack.push(...cache.items.splice(i,1))
+     if(k==='tire'||k==='engine')factoryGear.learn('garage')
+    },need>0,true)
    }
   })
-  dialog.insertAdjacentHTML('beforeend','<h3>背包 '+used()+' / '+capacity()+' · 货值 ¥'+value()+' · '+weapons[loadout.weapon].name+'</h3>')
-  if(!cache&&window.marketRaid){
+  if(!cache){
+   const tabs=document.createElement('nav')
+   button(tabs,'背包 '+used()+'/'+capacity(),()=>{vehicle=false},false,!vehicle)
+   button(tabs,'仓库 '+totalLoad()+'/'+cap(),()=>{vehicle=true},false,vehicle)
+   dialog.append(tabs)
+  }
+  const heading=document.createElement('h3')
+  heading.textContent=vehicle?space(roomLeft()):cache?'背包 · '+weapons[loadout.weapon].name:packName()+' · '+weapons[loadout.weapon].name
+  if(!cache&&!vehicle&&used()&&nearby())button(heading,roomLeft()>0?'全部装车':'仓库已满',()=>unload(),roomLeft()<1,true)
+  if(!cache&&!nearby()&&(vehicle||used()))heading.insertAdjacentHTML('beforeend','<small>回车旁存取</small>')
+  dialog.append(heading)
+  function suppliesRows(at){
+   for(const i of supplies.list(at)){
+    const r=document.createElement('div'),info=supplies.info(i)
+    r.className='kitRow'
+    r.innerHTML='<div><b>'+info[0]+'</b><small>1 格 · '+info[2]+'</small></div>'
+    if(!cache){
+     button(r,'查看',()=>{dialog.close();supplies.open('',i)},at==='store'&&!nearby())
+     if(!nearby()){dialog.append(r);continue}
+     const loading=at==='pack'
+     button(r,loading?'装车':'取出',()=>{
+      journey.market.state.items[i].at=loading?'store':'pack'
+      if(loading)journey.missions.mark('storeGoods')
+      supplies.sync()
+     },!nearby()||(loading?roomLeft()<1:used()>=capacity()))
+    }
+    dialog.append(r)
+   }
+  }
+  if(!vehicle){
+   suppliesRows('pack')
+   if(!used())dialog.insertAdjacentHTML('beforeend','<small>背包是空的</small>')
+   if(!cache&&free<=0&&loadout.bag<12){
+    const hint=loadout.bag<6?'搜汽修厂工具柜':loadout.bag<7?'搜汽修厂零件柜':loadout.bag<11?'搜超市冰柜':'去工厂工作台'
+    dialog.insertAdjacentHTML('beforeend','<small>背包已满 · '+hint+'换大包</small>')
+   }
+  eachStack(pack,(k,i,count)=>{
+   const r=row(k,count)
+   if((k==='meds'||k==='can'||k==='cleanWater')&&controls.health()<100)button(r,'回血',()=>{controls.heal(k==='meds'?36:k==='cleanWater'?10:14);pack.splice(i,1)})
+   if(!cache&&nearby()&&fishKinds[k])button(r,'送进厨房',()=>transfer(i))
+   else if(!cache&&nearby())button(r,catalog[k][1]>roomLeft()?'缺 '+(catalog[k][1]-roomLeft())+' 格':'装车',()=>transfer(i),!nearby()||catalog[k][1]>roomLeft())
+   if(cache)button(r,'放回',()=>cache.items.push(...pack.splice(i,1)))
+  })
+  }else{
+   suppliesRows('store')
+   if(factoryGear.amount('kits')||factoryGear.amount('spare')||factoryGear.amount('wear')){
+    const tools=document.createElement('div')
+    tools.className='kitRow';dialog.append(tools)
+    button(tools,'出行工具',()=>{dialog.close();factoryGear.open()})
+   }
+   const sorted=fleet.cargo?[...stored].sort():stored
+   eachStack(sorted,(k,i,count)=>{
+    const r=row(k,count)
+    if(k==='can')button(r,'进厨房',()=>{stored.splice(stored.indexOf(k),1);livingRoom.addIngredient('can',1)},!nearby())
+    if(k==='cleanWater')button(r,'给居民',()=>{stored.splice(stored.indexOf(k),1);livingRoom.addFood(2)},!nearby())
+    button(r,'取出',()=>pack.push(...stored.splice(stored.indexOf(k),1)),!nearby()||catalog[k][1]+used()>capacity())
+   })
+   const order=bag.map((o,i)=>i)
+   if(fleet.cargo)order.sort((a,b)=>bag[a].k-bag[b].k||bag[b].l-bag[a].l)
+   order.forEach(i=>{
+    const o=bag[i]
+    const r=document.createElement('div')
+    r.className='kitRow'
+    r.innerHTML='<img alt="" width="40" src="'+partIcon(o.k)+'"><div><b>'+(o.rare?'★ ':'')+partName(o.k,o.l)+'</b><small>'+o.l+' 级 · '+partSlots(o.k)+' 格 · '+partQuality(o)+'</small></div>'
+    button(r,'改装',()=>{dialog.close();openShop('',i)},!nearby())
+    dialog.append(r)
+   })
+   const furniture=livingRoom.storedFurniture()
+   if(furniture.length){
+    const r=document.createElement('div')
+    r.className='kitRow'
+    r.innerHTML='<div><b>家具 · '+furniture.length+' 格</b><small>'+furniture.map(k=>types[k]).join('、')+'</small></div>'
+    if(!wagon.visible)r.querySelector('small').append(' · 64 米接生活车厢')
+    else button(r,'布置',()=>{dialog.close();$('houseBtn').click()},expedition.active&&!expedition.canArrange)
+    dialog.append(r)
+   }
+   if(marketSlots()||workshop.reserved)dialog.insertAdjacentHTML('beforeend','<small>随车设备 '+marketSlots()+' 格 · 工厂预留 '+(workshop.reserved||0)+' 格</small>')
+   if(!totalLoad())dialog.insertAdjacentHTML('beforeend','<small>仓库是空的</small>')
+  }
+  if(!cache&&vehicle&&(livingRoom.crew.joined||loadout.hull<100)){
    const service=document.createElement('div'),crew=livingRoom.crew
    service.className='kitRow'
-   const detail=crew.joined?'停车 4 秒 · 最高修到 90':'下车修到 70 · 汽修厂修满'
-   service.innerHTML='<div><b>车况 '+loadout.hull+' / 100 · 材料 '+metal+'</b><small>'+detail+'</small></div>'
+   const detail=crew.joined?'阿岚 · 1 废钢修 20':'车旁修到 70 · 汽修厂修满'
+   service.innerHTML='<div><b>车况 '+loadout.hull+' / 100 · 废钢 '+metal+'</b><small>'+detail+'</small></div>'
    if(crew.joined){
     const auto=!!loadout.autoRepair
-    service.querySelector('b').textContent+=' · 阿岚'
-    if(auto)service.querySelector('small').innerHTML=crew.order||crew.soup===1?'阿岚忙碌中':!metal?'缺 1 材料':'安全停车 4 秒 · 修到 90<br>每次 1 材料，最多修 20 点'
+    if(auto)service.querySelector('small').innerHTML=crew.order||crew.soup===1?'阿岚忙碌中':!metal?'缺 1 废钢':'停车 4 秒 · 1 废钢修 20 · 上限 90'
     button(service,auto?'停止代修':'自动修车',()=>{loadout.autoRepair=!auto},false,!auto)
    }
    dialog.append(service)
-  }
-  if(!pack.length)dialog.insertAdjacentHTML('beforeend','<small>武器不占格</small>')
-  pack.forEach((k,i)=>{
-   const r=row(k)
-   if(k==='meds'||k==='can')button(r,'使用',()=>{controls.heal(k==='meds'?36:14);pack.splice(i,1)},controls.health()>=100)
-   if(!cache)button(r,'存货箱',()=>stored.push(...pack.splice(i,1)),catalog[k][1]>space())
-   if(cache)button(r,'放回',()=>cache.items.push(...pack.splice(i,1)))
-  })
-  if(!cache){
-   dialog.insertAdjacentHTML('beforeend','<h3>货箱 '+slots(stored)+' / '+loadout.bed+' · 现金 ¥'+loadout.cash+'</h3>')
-   stored.forEach((k,i)=>{
-    const r=row(k)
-    button(r,'取出',()=>pack.push(...stored.splice(i,1)),catalog[k][1]+used()>capacity())
-   })
   }
   const contents=document.createElement('div'),inventory=document.createElement('div')
   contents.className='contents'
@@ -141,19 +290,19 @@ function createRaidLoot(controls,loadout){
    const finds=document.createElement('div')
    finds.className='finds'
    for(const row of dialog.querySelectorAll('.kitRow'))finds.append(row)
-   if(!cache.items.length)finds.textContent='已搜空'
+   if(!finds.childElementCount)finds.textContent='已搜空'
    contents.append(finds)
   }
   contents.append(inventory)
   dialog.append(contents)
-  button(dialog,'继续探索 · 生命 '+controls.health(),()=>dialog.close())
+  button(dialog,controls.health()<100?'返回 · 生命 '+controls.health():'返回',()=>dialog.close())
   dialog.lastChild.className='leave'
 
  }
- function show(id){
+ function show(id,truck=false){
   if(dialog.open)return
-  current=id;expedition.stopInput();render();dialog.showModal();dialog.scrollTop=0
+  vehicle=truck;current=id;expedition.stopInput();render();dialog.showModal();dialog.scrollTop=0
  }
  dialog.onclose=()=>{expedition.stopInput();tripSave.write(true)}
- return {catalog,weapons,art,receive,show,capacity,value,get equipped(){return loadout.weapon},get weapon(){return weapons[loadout.weapon]}}
+ return {catalog,weapons,art,receive,contains:key=>pack.includes(key),show,capacity,value,unload,tick,storedSlots,used,get equipped(){return loadout.weapon},get weapon(){return weapons[loadout.weapon]}}
 }

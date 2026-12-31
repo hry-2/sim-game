@@ -20,19 +20,19 @@ if(journey)window.marketRaid=(()=>{
  @media(orientation:landscape) and (max-height:500px){#roadFight{top:8px;left:50%;transform:translateX(-50%)}#roadNote{top:auto;bottom:12px}}
  `
  document.head.append(css)
- $('hud').insertAdjacentHTML('beforeend','<div id="raidFlash"></div><div id="roadFight"><button id="raidBag">背包</button><button class="gold" hidden id="roadShop">交易</button><button class="gold" hidden id="roadPerk">强化</button></div><span hidden id="roadNote"></span>')
+ $('hud').insertAdjacentHTML('beforeend','<div id="raidFlash"></div><div id="roadFight"><button id="raidBag">背包</button><button class="gold" hidden id="roadShop">交易</button><button class="gold" hidden id="roadPerk">强化</button><button class="gold" hidden id="repelMonsters">驱散</button></div><span hidden id="roadNote"></span>')
  function tell(text){note=text;notice=2.2}
  function reset(){
   if(weapon){weapon.removeFromParent();weapon=null}
   swing=hitPause=0
  }
- const loot=createRaidLoot({health:()=>state.hp,heal:n=>state.hp=Math.min(100,state.hp+n),reset},state)
- const safeStops=[journey.fuelStop,...journey.stations,{s:journey.routeEnd-6}]
+ const loot=createRaidLoot({tell,health:()=>state.hp,heal:n=>state.hp=Math.min(100,state.hp+n),reset},state)
+ const safeStops=journey.short?[journey.shortStops[3]]:[journey.fuelStop,...journey.stations,{s:journey.routeEnd-6}]
  const station=()=>Math.abs(travel-journey.yard.s)<5?journey.yard:safeStops.find(site=>Math.abs(site.s-travel)<8)
  const breakdown=createBreakdown(state,loot,tell,pause,()=>{
   grace=immune=5
   for(const e of crowd)if(e.hp&&Math.hypot(e.x+root.position.x,e.z+root.position.z)<8){
-   e.wind=e.windup=e.dash=0;e.stun=1;e.wait=5
+   e.wind=e.windup=e.dash=e.calling=e.cry=e.alert=e.pounce=0;e.stun=1;e.wait=5
   }
  })
  function pause(){
@@ -45,25 +45,197 @@ if(journey)window.marketRaid=(()=>{
   const site=station()
   if(site&&pause()){reset();trade.show(loot,site.s)}
  }
- const patrols=[[-1.6,11],[2.2,18],[.2,45],[4.1,49],[7.6,50],[3.4,357],[.4,360],[4.2,362]]
+ // Spawn in the garage aisle, clear of both tool cabinets. Keep patrol ID 4 for saves.
+ const patrols=journey.short?(journey.heavyGarage?[[4.15,48],[7.6,47.55],[2.6,43],[5,109]]:[[3.9,20],[4.15,49],[3.4,104],[4.2,110],[2.85,111]]):[[-1.6,11],[2.2,18],[.2,45],[4.1,49],[7.6,journey.yard.s-1.45],[3.4,journey.market.s-3],[.4,journey.market.s],[4.2,journey.market.s+2]]
  let seed=journey.number
  const random=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296)
- for(let at=71;at<815;at+=14+Math.floor(random()*15)){
-  if(safeStops.some(site=>Math.abs(site.s-at)<12)||Math.abs(at-360)<10||at>207&&at<265)continue
+ if(!journey.short)for(let at=71;at<journey.routeEnd-25;at+=14+Math.floor(random()*15)){
+  if(safeStops.some(site=>Math.abs(site.s-at)<12)||Math.abs(at-journey.market.s)<10||at>207&&at<265)continue
   patrols.push([random()*6-3,at])
   if(random()<.43)patrols.push([3.9,at+2])
  }
- for(const h of journey.houses.slice(1))patrols.push([4.25,h.s])
+ if(!journey.short)for(const h of journey.houses.slice(1))patrols.push([4.25,h.s])
  // Assign variants after rolling positions so older checkpoints keep their enemy IDs.
- const kinds=['walker','runner','heavy','walker','runner','runner','heavy','walker']
+ const kinds=journey.short?(journey.heavyGarage?['walker','runner','heavy','walker']:['walker','walker','runner','heavy','runner']):['walker','runner','heavy','walker','runner','runner','heavy','walker']
  while(kinds.length<patrols.length){
   const r=random()
   kinds.push(r<.5?'walker':r<.82?'runner':'heavy')
  }
+ const variants={
+  crawler:{name:'潜伏怪',color:0x737b34,hp:1,speed:.95,reach:1.43,damage:11,loot:['meds','wire']},
+  howler:{name:'尖啸怪',color:0x786395,hp:2,speed:.86,reach:1.56,damage:10,loot:['radio','lens']},
+  basher:{name:'砸车怪',color:0xa28845,hp:3,speed:.93,reach:1.79,damage:20,loot:['board','cell']}
+ }
+ const regionalEncounters={
+  redRock:{kind:'slagBasher',favorite:'basher',salvage:'cell',species:{
+   name:'熔渣砸车怪',behavior:'basher',color:0xb3542f,hp:4,speed:1.06,reach:1.83,damage:22,loot:['heatAlloy'],smash:18
+  }},
+  dryLake:{kind:'saltCrawler',favorite:'crawler',salvage:'meds',species:{
+   name:'盐壳伏击怪',behavior:'crawler',color:0xb2bb9f,hp:2,speed:1.05,reach:1.49,damage:14,loot:['saltCrystal'],shell:true
+  }},
+  grayDunes:{kind:'duneCaller',favorite:'howler',salvage:'lens',species:{
+   name:'灰丘哨怪',behavior:'howler',color:0x627b93,hp:3,speed:.97,reach:1.62,damage:13,loot:['signalCoil'],callRange:20
+  }}
+ }
+ const ecology=regionalEncounters[journey.theme.id]
+ if(ecology)variants[ecology.kind]=ecology.species
+ // Change species without renumbering existing encounters in saved maps.
+ if(!journey.short){
+  let rosterSeed=(journey.number^0x40d3b1)>>>0
+  const variantRoll=()=>((rosterSeed=(Math.imul(rosterSeed,1664525)+1013904223)>>>0)/4294967296)
+  const candidate=kinds.map((kind,index)=>kind==='walker'&&index>=8&&Math.abs(patrols[index][1]-journey.convoy.s)>11?index:-1).filter(index=>index>=0)
+  for(const kind of ['crawler','howler','basher']){
+   if(!candidate.length)break
+   const [index]=candidate.splice(Math.floor(variantRoll()*Math.min(8,candidate.length)),1)
+   kinds[index]=kind
+  }
+  const commonVariants=['crawler','howler','basher']
+  for(const index of candidate){
+   const r=variantRoll()
+   if(r<.3)kinds[index]=ecology&&r<.18?ecology.favorite:commonVariants[Math.floor(variantRoll()*3)]
+  }
+ }
  const defeated=new Set(state.dead)
+ const kills=()=>state.dead.length+(state.priorKills||0)
  const injuries=state.injuries??={}
  const convoy=createConvoy(root,patrols,kinds,defeated,state,pause)
+ if(journey.short){
+  for(const [index,kind] of ['crawler','howler','basher'].entries()){
+   patrols.push([index===1?-3.6:3.6,[69,123,151][index]])
+   kinds.push(kind)
+  }
+ }
 
+ if(ecology&&!journey.short){
+  // Keep saved patrol and convoy IDs fixed. Local species are added after them.
+  const windows=[[110,164],[268,332],[446,550],[604,710]]
+  for(const [index,[start,end]] of windows.entries()){
+   const candidates=[]
+   for(let meter=start;meter<=end;meter+=4){
+    if(safeStops.some(site=>Math.abs(site.s-meter)<13)||Math.abs(journey.market.s-meter)<16||Math.abs(journey.convoy.s-meter)<14||
+      journey.frames.some(frame=>Math.abs(frame.s-meter)<8)||journey.ponds.some(pond=>Math.abs(pond.s-meter)<10)||
+      journey.houses.some(house=>Math.abs(house.s-meter)<11)||patrols.some(([,s])=>Math.abs(s-meter)<3))continue
+    candidates.push(meter)
+   }
+   if(!candidates.length)continue
+   const roll=(Math.imul(journey.number+index,2654435761)>>>0)/4294967296
+   patrols.push([index%2===0?-3.1:3.1,candidates[Math.floor(roll*candidates.length)]])
+   kinds.push(ecology.kind)
+  }
+ }
+
+
+ // World-space footprints, refreshed after the active building and its loot update.
+ const barriers=[]
+ let barrierCount=0
+ function registerBox(x,z,w,d,h,wall=false){
+  const b=barriers[barrierCount]??={}
+  barrierCount++
+  b.x=x;b.z=z;b.w=w;b.d=d;b.h=h;b.wall=wall
+ }
+ function overlapsBuilding(e,x,z){
+  if(x<2)return false
+  for(let i=0;i<barrierCount;i++){
+   const b=barriers[i],r=b.wall ? (e.heavy ? .79 : .64) : e.radius
+   const dx=Math.max(0,Math.abs(x-b.x)-b.w)
+   if(dx>=r)continue
+   const dz=Math.max(0,Math.abs(z-b.z)-b.d)
+   if(dx*dx+dz*dz<r*r)return true
+  }
+  return false
+ }
+ // Local search ends at a reachable bite position, not inside the player's footprint.
+ const grid=65,mid=grid*32+32,step=.28
+ const prev=new Int16Array(grid*grid),queue=new Int16Array(grid*grid)
+ function walkable(e,x,z){
+  return !overlapsBuilding(e,x,z)&&!expedition.blocked(x+root.position.x,z+root.position.z)
+ }
+ function straight(e,x,z){
+  const n=Math.ceil(Math.hypot(x-e.x,z-e.z)/.14)
+  for(let i=1;i<=n;i++)if(!walkable(e,e.x+(x-e.x)*i/n,e.z+(z-e.z)*i/n))return false
+  return true
+ }
+ function detour(e,x,z,reach=1.43){
+  prev.fill(-1);prev[mid]=mid;queue[0]=mid
+  const atX=i=>e.x+(i%grid-32)*step,atZ=i=>e.z+(Math.floor(i/grid)-32)*step
+  let end=1
+  for(let head=0;head<end;head++){
+   const i=queue[head],px=atX(i),pz=atZ(i)
+   if(Math.hypot(px-x,pz-z)<reach&&clear(px,pz,x,z)){
+    let j=i
+    while(j!==mid&&!straight(e,atX(j),atZ(j)))j=prev[j]
+    return j===mid?null:{x:atX(j),z:atZ(j)}
+   }
+   if(i<grid||i>=grid*(grid-1)||i%grid===0||i%grid===grid-1)continue
+   for(const j of [i+1,i-1,i+grid,i-grid]){
+    if(prev[j]!==-1)continue
+    prev[j]=-2
+    if(!walkable(e,atX(j),atZ(j)))continue
+    prev[j]=i;queue[end++]=j
+   }
+  }
+  return null
+ }
+ function chase(e,x,z,d){
+  const direct=Math.atan2(x-e.x,z-e.z)
+  if(d<1.53&&clear(e.x,e.z,x,z)||straight(e,x,z)){
+   e.turn=null;e.retry=0;return direct
+  }
+  if(e.turn&&Math.hypot(e.x-e.turn.x,e.z-e.turn.z)<.11)e.retry=0
+  if(!e.retry||clock>=e.retry){
+   e.turn=detour(e,x,z)
+   e.retry=clock+(e.turn ? .44 : .86)+e.id%5*.025
+  }
+  return e.turn?Math.atan2(e.turn.x-e.x,e.turn.z-e.z):null
+ }
+ const repelButton=$('repelMonsters'),repelRange=9
+ const repelEffect=mesh(root,new T.RingGeometry(.9,1,44),0,.13,0,1,1,1,
+  new T.MeshBasicMaterial({color:0x8fd0ed,transparent:true,opacity:0,side:T.DoubleSide,depthWrite:false}))
+ repelEffect.rotation.x=-PI/2;repelEffect.visible=false
+ let repelPhase=0
+ const repelTargets=()=>crowd.filter(e=>e.hp&&Math.hypot(e.x+root.position.x,e.z+root.position.z)<=repelRange)
+ function repel(){
+  if(!factoryGear.amount('sonicRepeller')||factoryGear.amount('repelDelay')||expedition.active||livingRoom.open||modal())return
+  const targets=repelTargets()
+  if(!targets.length)return
+  for(const e of targets){
+   e.wind=e.windup=e.dash=e.calling=e.cry=e.alert=e.pounce=e.pound=0
+   e.wait=Math.max(e.wait,2.4);e.stun=Math.max(e.stun,.48)
+   if(e.pulse)e.pulse.visible=false
+   if(e.warning)e.warning.visible=false
+  }
+  state.gear.repelDelay=20
+  repelPhase=.38
+  repelEffect.visible=true
+  repelEffect.position.set(-root.position.x,.13,-root.position.z)
+  journey.missions.mark('usedSonicRepeller')
+  tell('打断 '+targets.length+' 只怪 · 趁现在开走')
+  tripSave.write(true)
+ }
+ repelButton.onclick=repel
+ function nearThreat(){
+  const x=actor.x-root.position.x,z=actor.z-root.position.z
+  return crowd.some(e=>e.hp&&Math.hypot(e.x-x,e.z-z)<Math.max(1.85,loot.weapon.reach)&&clear(x,z,e.x,e.z))
+ }
+ function behindTruck(e){
+  const x=e.x+root.position.x,z=e.z+root.position.z
+  if(fleet.blocked(x,z))return true
+  return wagon.visible&&Math.abs(x)<1.56&&z>3.06&&z<(workshop.attached?11.01:6.86)
+ }
+ function recoverPatrol(e){
+  // A saved patrol or a new obstacle may leave the centre inside a solid.
+  for(let ring=1;ring<=20;ring++){
+   const steps=ring*6
+   for(let i=0;i<steps;i++){
+    const a=i*2*PI/steps,x=e.x+ring*.16*cos(a),z=e.z+ring*.16*sin(a)
+    if(overlapsBuilding(e,x,z)||expedition.blocked(x+root.position.x,z+root.position.z))continue
+    e.homeX=e.x=x;e.homeZ=e.z=z;e.g.position.set(x,0,z)
+    e.wind=e.dash=e.windup=0
+    return true
+   }
+  }
+  return false
+ }
  function pushClear(e,tx,tz){
   const angle=rig.rotation.y
   const direction=tx<0?-1:1
@@ -71,7 +243,7 @@ if(journey)window.marketRaid=(()=>{
    for(const side of [direction,-direction]){
     const x=side*2.18*cos(angle)+(tz+offset)*sin(angle)
     const z=-side*2.18*sin(angle)+(tz+offset)*cos(angle)
-    if(expedition.blocked(x,z))continue
+    if(expedition.blocked(x,z)||overlapsBuilding(e,x-root.position.x,z-root.position.z))continue
     e.x=x-root.position.x;e.z=z-root.position.z
     e.g.position.set(e.x,0,e.z)
     e.wait=1.2
@@ -80,6 +252,7 @@ if(journey)window.marketRaid=(()=>{
   }
  }
  function align(){
+  if(journey.productionTrial)return
   root.position.set(-pos,0,travel)
   for(const [id,[x,s]] of patrols.entries()){
    if(Math.abs(travel-s)>30||defeated.has(id)||crowd.some(e=>e.id===id))continue
@@ -96,18 +269,22 @@ if(journey)window.marketRaid=(()=>{
   part.material=fabric.get(old)
  }
  const biteRange=1.61,biteAngle=Math.acos(.67)
+ const callRing=new T.RingGeometry(.92,1,36)
  const fan=new T.RingGeometry(.18,biteRange,24,1,-PI/2-biteAngle,biteAngle*2)
  const rim=new T.RingGeometry(biteRange-.055,biteRange,24,1,-PI/2-biteAngle,biteAngle*2)
  function spawn(x,z,id,kind){
   const runner=kind==='runner',heavy=kind==='heavy'
-  const color=runner?0xe44928:heavy?0x343942:0x46706d
-  const maxHp=heavy?4:2,hp=injuries[id]??maxHp
+  const variant=variants[kind]
+  const behavior=variant?.behavior??kind
+  const crawler=behavior==='crawler',howler=behavior==='howler',basher=behavior==='basher'
+  const color=variant?.color??(runner?0xe44928:heavy?0x343942:0x46706d)
+  const maxHp=variant?.hp??(heavy?4:2),hp=Math.min(injuries[id]??maxHp,maxHp)
   const g=group(root,x,0,z),pivot=group(g,0,.83,0),hips=group(pivot,0,-.83,0)
   const body=group(hips,0,.84,0),head=group(body,0,.585,.126)
   const skin=0x91aa76,hair=0x37433d,denim=0x28434b,sole=0x302923
   const oval=(p,x,y,z,w,h,d,c)=>mesh(p,sphere,x,y,z,w,h,d,c)
   const feet=[],arms=[],knees=[],elbows=[]
-  const clerk=!runner&&!heavy
+  const clerk=!runner&&!heavy&&!variant
   const shade=add(g,new T.Mesh(new T.PlaneGeometry(1.52,1.22),contactMat),0,.063,0)
   shade.rotation.x=-PI/2
   // Shaped polo, apron, half-tucked badge and torn hem.
@@ -169,7 +346,7 @@ if(journey)window.marketRaid=(()=>{
    oval(elbow,-d*.092,-.312,.049,.039,.073,.036,skin).rotation.z=-d*.59
    batchParts(knee);batchParts(elbow)
   }
-  const plates=[]
+  const plates=[],saltShell=[]
   let warning=null
   if(runner){
    // A swept red crest, racing stripes and a trailing scarf identify the sprinter.
@@ -207,12 +384,62 @@ if(journey)window.marketRaid=(()=>{
    }
    for(const part of plates)batchParts(part)
   }
+  let pulse=null
+  if(crawler){
+   hips.scale.set(1.05,.66,1.05)
+   for(const d of [-1,1]){
+    oval(body,d*.214,.293,-.113,.191,.139,.214,color)
+    box(body,d*.267,.18,-.129,.15,.22,.211,0x594931).rotation.x=-.33
+   }
+   for(let j=0;j<4;j++)oval(body,0,.31-j*.105,-.25,.22,.061,.075,0xc7ae58)
+  }
+  if(howler){
+   oval(head,0,-.141,.241,.178,.112,.125,0x782d52)
+   oval(head,0,-.151,.336,.113,.068,.031,0x27192b)
+   for(const d of [-1,1]){
+    oval(head,d*.295,-.055,.08,.124,.153,.105,0xb084a9)
+    oval(body,d*.13,.325,.229,.134,.129,.071,0xc38ba6)
+   }
+   pulse=mesh(g,callRing,0,.082,0,1,1,1,new T.MeshBasicMaterial({color:0xd9a9ff,transparent:true,opacity:.58,side:T.DoubleSide,depthWrite:false}))
+   pulse.rotation.x=-PI/2;pulse.visible=false
+  }
+  if(basher){
+   hips.scale.x=1.19
+   for(const arm of arms){
+    oval(arm,0,-.235,.035,.207,.244,.178,color)
+   }
+   for(const elbow of elbows){
+    box(elbow,0,-.236,.031,.249,.258,.219,0x504235)
+    box(elbow,0,-.239,.153,.199,.192,.039,brass)
+   }
+   box(body,0,.174,-.311,.431,.397,.252,0x6b5141)
+   box(head,0,.196,.273,.482,.087,.159,0xd4a85c)
+  }
+  if(variant?.shell){
+   const crust=group(body,0,.201,-.122)
+   for(const [x,y,z] of [[-.24,.16,-.12],[0,.25,-.19],[.23,.11,-.09]]){
+    const shard=mesh(crust,new T.OctahedronGeometry(.19),x,y,z,1,1.6,1,0xe4f4ec)
+    shard.rotation.z=x*1.65
+   }
+   crust.visible=hp>1;saltShell.push(crust)
+  }
+  if(variant?.smash){
+   for(const elbow of elbows){
+    for(let i=0;i<3;i++)box(elbow,0,-.18-i*.064,.175,.218,.021,.031,0xffa055)
+   }
+  }
+  if(variant?.callRange){
+   const antenna=group(body,0,.284,-.24)
+   cyl(antenna,-.17,.275,0,.022,.49,brass).rotation.z=.24
+   cyl(antenna,.18,.35,0,.022,.63,brass).rotation.z=-.24
+   box(antenna,0,.02,-.024,.405,.24,.164,0x303a49)
+  }
   batchParts(head);batchParts(body)
   pivot.traverse(dress)
   const ring=mesh(g,fan,0,.072,0,1,1,1,new T.MeshBasicMaterial({color:0xff5524,side:T.DoubleSide,transparent:true,opacity:.24,depthWrite:false}))
   ring.rotation.x=-PI/2
   mesh(ring,rim,0,0,.004,1,1,1,new T.MeshBasicMaterial({color:0xffb24b,side:T.DoubleSide}))
-  const bar=group(g,0,heavy?2.36:2.23,0)
+  const bar=group(g,0,crawler?1.52:heavy?2.36:2.23,0)
   box(bar,0,0,0,.77,.097,.06,iron)
   const fill=box(bar,0,.008,.036,.7,.066,.018,redEye)
   const armorBar=heavy?box(bar,0,.114,.036,.7,.068,.018,amberLamp):null
@@ -221,17 +448,19 @@ if(journey)window.marketRaid=(()=>{
    mark.rotation.z=PI/4
   }
   g.name='patrol-'+kind+'-'+id
-  crowd.push({id,kind,runner,heavy,plates,warning,armorBar,maxHp,dash:0,windup:0,rest:0,contact:0,homeX:x,homeZ:z,g,pivot,shade,body,head,feet,arms,knees,elbows,ring,bar,fill,x,z,hp,wait:0,wind:0,stun:0,fall:0,phase:crowd.length*2})
+  crowd.push({id,kind,runner,heavy,crawler,howler,basher,variant,pulse,saltShell,calling:0,cry:0,alert:0,pounce:0,radius:heavy ? .94 : .86,plates,warning,armorBar,maxHp,dash:0,windup:0,rest:0,contact:0,homeX:x,homeZ:z,g,pivot,shade,body,head,feet,arms,knees,elbows,ring,bar,fill,x,z,hp,wait:0,wind:0,stun:0,fall:0,phase:crowd.length*2})
  }
  const drops=new Set()
  const rareLight=new T.MeshBasicMaterial({color:0xe699ff})
  const glint=new T.OctahedronGeometry(.115)
  function scatter(enemy,speed,saved){
   const roll=Math.random()
-  const key=saved?.key||(enemy.heavy?(roll<.5?'radio':'board'):
-   enemy.runner?(roll<.55?'meds':'lens'):roll<.6?'wire':'can')
+  const speciesLoot=enemy.variant?.loot
+  const regionalDrop=ecology&&!speciesLoot&&roll<.24
+  const key=saved?.key||(speciesLoot?speciesLoot[Number(speciesLoot.length>1&&roll>.55)]:regionalDrop?ecology.salvage:
+   enemy.heavy?(roll<.5?'radio':'board'):enemy.runner?(roll<.55?'meds':'lens'):roll<.6?'wire':'can')
   const obj=group(root,enemy.x,1,enemy.z),parcel=group(obj)
-  const color={radio:0x788a48,wire:0xb86435,can:0xbe5339,meds:0xd34329,lens:0x338da3,board:0x39815d}[key]
+  const color={radio:0x788a48,wire:0xb86435,can:0xbe5339,meds:0xd34329,lens:0x338da3,board:0x39815d,cell:0x4e8980,heatAlloy:0xaf603c,saltCrystal:0xc3e2e1,signalCoil:0x687eb3}[key]
   box(parcel,0,0,0,.57,.38,.42,color)
   box(parcel,0,.17,0,.606,.085,.456,graphite)
   if(key==='meds'){
@@ -240,6 +469,16 @@ if(journey)window.marketRaid=(()=>{
   }else{
    for(const sign of [-1,1])box(parcel,sign*.19,.008,0,.057,.44,.468,brass)
    box(parcel,0,.015,.226,.14,.13,.04,steel)
+  }
+  if(key==='saltCrystal'){
+   for(const d of [-1,0,1]){
+    const shard=mesh(parcel,new T.OctahedronGeometry(.125),d*.138,.257,-d*.026,1,1.4,1,0xd5ebe8)
+    shard.rotation.z=d*.21
+   }
+  }else if(key==='heatAlloy'){
+   for(let i=0;i<3;i++)box(parcel,0,.243,-.115+i*.114,.33,.048,.069,i===1?0xf5b276:0xad593c)
+  }else if(key==='signalCoil'){
+   for(let i=0;i<5;i++)cyl(parcel,-.139+i*.068,.244,0,.074,.048,brass,'x')
   }
   const rare=loot.catalog[key][2]>=90
   if(rare)for(const d of [-1,1])box(parcel,0,0,d*.216,.51,.079,.036,amberLamp)
@@ -258,17 +497,18 @@ if(journey)window.marketRaid=(()=>{
   if(!drops.has(item)||item.flight)return
   const [name,,price]=loot.catalog[item.key]
   if(!loot.receive(item.key,driving)){
-   if(!item.warned||!driving)tell(driving?'货箱已满 · 下车捡':'背包已满')
+   if(!item.warned||!driving)tell(driving?'仓库已满 · 下车捡':'背包已满')
    item.warned=true
    return
   }
   state.drops.splice(state.drops.indexOf(item.record),1)
   item.flight={t:0,from:item.obj.position.clone(),driving}
   item.gem.visible=false
-  tell((driving?'货箱':'背包')+' + '+name+' · ¥'+price)
+  tell((driving?'仓库':'背包')+' + '+name+' · ¥'+price)
  }
  function updateDrops(dt,onFoot){
   for(const item of drops){
+   if(item.hauled)continue
    const {obj,parcel,gem,x,z,flight}=item
    item.t+=dt
    if(flight){
@@ -308,7 +548,7 @@ if(journey)window.marketRaid=(()=>{
   let best=null,range=1.6
   const local=root.position
   for(const item of drops){
-   if(item.flight||item.t<.55)continue
+   if(item.hauled||item.flight||item.t<.55)continue
    const x=item.x+root.position.x,z=item.z+root.position.z
    const d=Math.hypot(x-a.x,z-a.z)
    if(d<range&&clear(a.x-root.position.x,a.z-root.position.z,item.x,item.z)){
@@ -319,11 +559,16 @@ if(journey)window.marketRaid=(()=>{
   return best
  }
  function complete(n){
-  if(n.id==='stripPanel')breakdown.strip()
+  if(n.id==='pondFishing')fishingStop?.open(n)
+  else if(n.id==='stripPanel')breakdown.strip()
   else if(n.id==='repairTruck')maintenance.fix()
   else if(n.id==='convoy')convoy.open()
-  else if(n.id==='ground')collect(n.item,false)
-  else loot.show(n.id)
+  else if(n.id==='ground'){collect(n.item,false);tripSave.write(true)}
+  else if(n.id==='garageEngine'){
+   if(nearThreat())return say('先引开怪物')
+   if(!n.collect())return say('仓库需要 2 格')
+   say('发动机已装车 · 打开改装');tripSave.write(true)
+  }else loot.show(n.id)
  }
  function clear(x,z,X,Z){
   const n=Math.ceil(Math.hypot(x-X,z-Z)/.21)
@@ -363,12 +608,18 @@ if(journey)window.marketRaid=(()=>{
   volume.gain.setValueAtTime(speed?.23:.13,start);volume.gain.exponentialRampToValueAtTime(.001,start+duration)
   hit.connect(volume).connect(audio.destination);hit.start();hit.stop(start+duration)
  }
- let hitPause=0,shock=0,attackAngle=0,grace=0
+ let hitPause=0,shock=0,attackAngle=0,grace=0,nearVariant=null
  function strike(e,power,speed=0,source=''){
   impact(speed)
   const plated=e.heavy&&e.hp>2
-  e.hp=Math.max(0,e.hp-power)
-  e.stun=plated ? .18:.39;e.wind=e.dash=e.windup=0
+  const shell=e.variant?.shell&&e.hp>1
+  e.hp=Math.max(0,e.hp-(shell&&source!=='ram'?Math.max(1,power-1):power))
+  if(shell&&e.hp<=1){
+   for(const crust of e.saltShell)crust.visible=false
+   if(e.hp)tell('盐壳碎了 · 再补一下')
+  }
+  e.stun=plated ? .18:.39;e.wind=e.dash=e.windup=e.calling=e.cry=e.pounce=0
+  if(e.pulse)e.pulse.visible=false
   if(e.warning)e.warning.visible=false
   if(e.hp)injuries[e.id]=e.hp
   else delete injuries[e.id]
@@ -377,7 +628,8 @@ if(journey)window.marketRaid=(()=>{
    if(e.hp)tell('护甲碎了 · 继续攻击')
   }
   spray(e.g.position.clone().add(root.position).setY(1.03),speed?14:6)
-  if(source==='gun')e.wait=.3
+  if(source==='guard'&&plated){e.wait=0;e.stun=.07}
+  else if(source==='gun'||source==='guard')e.wait=.3
   else if(!speed){
    hitPause=.054
    e.wait=.46
@@ -385,11 +637,12 @@ if(journey)window.marketRaid=(()=>{
   if(!e.hp){
    if(e.heavy)journey.missions.mark('heavyDown')
    if(e.runner)journey.missions.mark('runnerDown')
-   if(source)journey.missions.mark("armedKill")
+   if(e.variant)journey.missions.mark(e.kind+'Down')
+   if(source&&source!=='guard')journey.missions.mark("armedKill")
    defeated.add(e.id);state.dead.push(e.id)
    scatter(e,speed)
    const lateral=(e.x+root.position.x)*cos(rig.rotation.y)-(e.z+root.position.z)*sin(rig.rotation.y)
-   const angle=source?Math.atan2(e.x+root.position.x,e.z+root.position.z):speed?rig.rotation.y+(v>0?PI:0)-Math.sign(v)*clamp(lateral*.53,-.68,.68):attackAngle
+   const angle=source==='guard'?e.guardAngle:source?Math.atan2(e.x+root.position.x,e.z+root.position.z):speed?rig.rotation.y+(v>0?PI:0)-Math.sign(v)*clamp(lateral*.53,-.68,.68):attackAngle
    e.g.rotation.y=angle+PI
    e.roll=(e.x+root.position.x>0?1:-1)*.32
    e.bar.visible=e.ring.visible=false
@@ -413,6 +666,22 @@ if(journey)window.marketRaid=(()=>{
  const truck=obstacle(0,.87,0,2.44,1.67,5.42)
  truck.type=C.Body.KINEMATIC
  const ragdolls=new Set()
+ const fallBoxes=[]
+ function syncFallBoxes(){
+  const count=ragdolls.size?barrierCount:0
+  while(fallBoxes.length>count)falls.removeBody(fallBoxes.pop().body)
+  for(let i=0;i<count;i++){
+   const {x,z,w,d,h}=barriers[i]
+   const old=fallBoxes[i]
+   if(old&&old.w===w&&old.d===d&&old.h===h){
+    const b=old.body
+    b.position.set(x,h/2,z);b.aabbNeedsUpdate=true
+   }else{
+    if(old)falls.removeBody(old.body)
+    fallBoxes[i]={w,d,h,body:obstacle(x,h/2,z,2*w+.12,h,2*d+.12)}
+   }
+  }
+ }
  function collapse(e,speed,angle){
   const bones=[],joints=[]
   const origin=root.getWorldPosition(new T.Vector3())
@@ -549,6 +818,7 @@ if(journey)window.marketRaid=(()=>{
   const u=1-swing/period,wind=smooth(u/.25),cut=smooth((u-.25)/.23),rest=smooth((u-.49)/.51)
   return {reach:wind-rest,stroke:wind-2*cut+rest,bend:.23*(cut-rest),focus:wind-rest}
  }
+ const field=createFieldTeam({root,crowd,drops,loot,clear,straight,walkable,detour,strike,tell})
  function tick(dt){
   convoy.tick(dt)
   if(rumble){
@@ -562,9 +832,21 @@ if(journey)window.marketRaid=(()=>{
    chassis.rotation.x-=.085*shock*sin((.48-shock)*20)
   }
   clock+=dt;notice-=dt;immune=Math.max(0,immune-dt)
+  if(factoryGear.amount('repelDelay'))state.gear.repelDelay=Math.max(0,state.gear.repelDelay-dt)
+  if(repelPhase>0){
+   repelPhase=Math.max(0,repelPhase-dt)
+   const progress=1-repelPhase/.38
+   repelEffect.visible=repelPhase>0
+   repelEffect.scale.setScalar(.65+progress*repelRange)
+   repelEffect.material.opacity=.56*(1-progress)
+  }
   const onFoot=expedition.active
   if(!onFoot){slash.visible=false;entering=false}
   const x=(onFoot?actor.x:0)-root.position.x,z=(onFoot?actor.z:0)-root.position.z
+  barrierCount=0
+  expedition.barriers(registerBox)
+  field.tick(dt)
+  syncFallBoxes()
   updateDrops(dt,onFoot)
   if(ragdolls.size){
    truck.position.set(-root.position.x,.87,-root.position.z)
@@ -574,18 +856,21 @@ if(journey)window.marketRaid=(()=>{
    falls.step(1/90,dt,8)
    for(const update of ragdolls)update(dt)
   }
+  fleet.defend(dt,crowd,root.position,strike)
   arms.tick(dt,crowd,root.position,(e,power,kind)=>{
    strike(e,power,kind==='saw'?Math.max(3,Math.abs(v)):0,kind)
    if(!e.hp&&kind==='gun')tell(arms.reloading?'炮塔装填 · 开近收货':'炮塔击倒 · 开近收货')
    if(!e.hp&&kind==='saw')tell('锯片击倒 · '+note)
   })
-  let danger=false,threat=null,closest=13
+  let danger=false,obstructed=false,threat=null,closest=13
+  nearVariant=null
   for(const e of crowd){
    if(!e.hp)continue
    e.g.visible=Math.abs(z-e.z)<26
    if(!e.g.visible)continue
+   if((overlapsBuilding(e,e.x,e.z)||behindTruck(e))&&!recoverPatrol(e)){e.g.visible=false;continue}
    e.contact=Math.max(0,e.contact-dt)
-   e.rest=Math.max(0,e.rest-dt)
+   e.rest=Math.max(0,e.rest-dt);e.alert=Math.max(0,e.alert-dt)
    e.wait=Math.max(0,e.wait-dt);e.stun=Math.max(0,e.stun-dt)
    const d=Math.hypot(x-e.x,z-e.z)
    const dx=e.x+root.position.x,dz=e.z+root.position.z
@@ -598,23 +883,55 @@ if(journey)window.marketRaid=(()=>{
     continue
    }
    if(!onFoot&&!e.inContact&&!e.contact&&bumper&&Math.abs(v)>(ramming?1.2:2.25)&&tz*v<0){
-    const speed=Math.abs(v),damage=Math.ceil(trade.damage(Math.round(4+speed*.72))*(ramming ? .25 : 1))
+    const speed=Math.abs(v),damage=Math.ceil(trade.damage(Math.round(4+speed*.72))*(ramming?.25:1)*(factoryGear.amount("bumper")?.6:1))
     e.inContact=true;e.contact=.72
     strike(e,ramming?4:2,speed,ramming?'ram':'');state.hull=Math.max(0,state.hull-damage)
+    factoryGear.impact(5+speed*.6)
     shock=.48;v*=ramming ? .95 : speed<4?.57:.79;springV=-.24-speed*.069
     if(ramming)metal++
-    if(e.hp){pushClear(e,tx,tz);tell('撞碎护甲 · 车况 −'+damage)}
-    else tell((ramming?'材料 +1 · ':'')+note.replace('货箱 + ','')+' · 车况 −'+damage)
+    if(e.hp){pushClear(e,tx,tz);tell((e.heavy?'撞碎护甲':e.variant?.shell?'撞碎盐壳':'没撞倒')+' · 车况 −'+damage)}
+    else tell((ramming?'废钢 +1 · ':'')+note.replace('仓库 + ','')+' · 车况 −'+damage)
     continue
    }
    const bypass=convoy.bypass(e)
    if(bypass){e.windup=0;e.dash=0}
-   if(!bypass&&(e.runner||e.hp>2)&&(e.windup||!threat?.windup&&d<closest)&&(onFoot||tz*v<0||Math.abs(v)<.1)){
+   if(e.variant&&!bypass&&d<8&&(!nearVariant||d<nearVariant.distance)){
+    nearVariant={kind:e.kind,distance:d}
+   }
+   if(!bypass&&(e.runner||e.heavy||e.variant)&&(e.windup||e.calling||!threat?.windup&&!threat?.calling&&d<closest)&&(onFoot||tz*v<0||Math.abs(v)<.1)){
     threat=e;closest=d
    }
-   const awake=!bypass&&(convoy.guards.has(e.id)?d<(onFoot?8:5):
-    onFoot?d<(e.runner?7:5.35):Math.abs(v)>.12&&d<(e.runner?6:3.7)+Math.abs(v)*.65)
+   const footRange=e.crawler?3.9:e.runner?7:5.35
+   const driveRange=e.runner?6:e.crawler?2.7:3.7
+   const parkedNear=(e.basher||e.variant?.callRange)&&!onFoot&&Math.abs(v)<1&&d<8&&!station()
+   const awake=!bypass&&(parkedNear||e.alert>0&&d<23||(convoy.guards.has(e.id)?d<(onFoot?8:5):
+    onFoot?d<footRange:Math.abs(v)>.12&&d<driveRange+Math.abs(v)*.65))
+   if(e.howler){
+    if(e.calling){
+     e.calling=Math.max(0,e.calling-dt)
+     if(!e.calling){
+      e.cry=1;e.rest=13
+      for(const other of crowd){
+       if(other!==e&&other.hp&&Math.hypot(other.x-e.x,other.z-e.z)<(e.variant?.callRange??13))other.alert=7
+      }
+      tell('尖啸引来了附近的怪')
+     }
+    }else if(awake&&(onFoot||parkedNear)&&d>2.2&&d<(e.variant?.callRange?8:6)&&!e.rest&&!e.stun&&!e.wait&&!e.wind&&clear(e.x,e.z,x,z)){
+     e.calling=1.05
+    }
+    e.cry=Math.max(0,e.cry-dt*1.45)
+    e.pulse.visible=!!(e.calling||e.cry)
+    e.pulse.scale.setScalar(e.calling?1.8+.45*sin(clock*19):1+(1-e.cry)*(e.variant?.callRange??10))
+    e.pulse.material.opacity=e.calling ? .6 : e.cry*.43
+   }
+   if(e.crawler){
+    e.pounce=Math.max(0,e.pounce-dt)
+    if(awake&&onFoot&&d>1.55&&d<3.1&&!e.rest&&!e.wait&&!e.stun&&clear(e.x,e.z,x,z)){
+     e.pounce=.38;e.rest=2.6
+    }
+   }
    const X=x,Z=z
+   const heading=awake&&onFoot?chase(e,X,Z,d):Math.atan2(X-e.x,Z-e.z)
    if(e.runner){
     if(e.dash>0){
      e.dash=Math.max(0,e.dash-dt)
@@ -622,7 +939,7 @@ if(journey)window.marketRaid=(()=>{
     }else if(e.windup>0){
      e.windup=Math.max(0,e.windup-dt)
      if(!e.windup){e.dash=.69;e.rest=3.4}
-    }else if(awake&&d>2.6&&d<8&&!e.rest&&!e.wait&&!e.stun&&!e.wind){
+    }else if(awake&&d>2.6&&d<8&&(!onFoot||straight(e,x,z))&&!e.rest&&!e.wait&&!e.stun&&!e.wind){
      e.windup=.48
      e.heading=Math.atan2(X-e.x,Z-e.z+clamp(v*.59,-5,5))
     }
@@ -630,36 +947,44 @@ if(journey)window.marketRaid=(()=>{
     if(e.warning.visible)e.warning.scale.x=1.12+.18*sin(clock*22)
    }
    const patrolX=e.homeX+.58*sin(clock*.32+e.homeZ),patrolZ=e.homeZ+.48*cos(clock*.38+e.homeX)
-   const aim=awake?Math.atan2(X-e.x,Z-e.z):Math.atan2(patrolX-e.x,patrolZ-e.z)
+   const aim=awake?(heading??e.g.rotation.y):Math.atan2(patrolX-e.x,patrolZ-e.z)
    const a=e.wind?e.lock:e.windup||e.dash?e.heading:aim
    e.g.rotation.y=a;e.bar.rotation.y=yaw-a
-   const bite=onFoot&&!e.windup&&!entering&&!grace&&!e.wait&&!e.stun&&(e.wind>0||d<1.53&&clear(e.x,e.z,x,z))
+   const defender=!bypass&&!e.calling&&!e.wait&&!e.stun&&!e.windup&&!e.dash&&field.exposed(e,onFoot?d:Infinity)
+   if(e.duel!==defender){e.wind=0;e.duel=defender}
+   const bite=!!defender||onFoot&&!e.calling&&!e.windup&&!entering&&!grace&&!e.wait&&!e.stun&&(e.wind>0||d<(e.variant?e.variant.reach-.08:1.53)&&clear(e.x,e.z,x,z))
    // Walking collision keeps enemies outside the bumper. Give their arms reach
    // and a visible wind-up, independent of the high-speed impact hitbox.
-   const pounding=state.hull>0&&!onFoot&&!bypass&&Math.abs(tx)<1.96&&Math.abs(tz)<3.5&&
+   const pounding=!defender&&state.hull>0&&!onFoot&&!bypass&&Math.abs(tx)<1.96&&Math.abs(tz)<3.5&&
     Math.abs(v)<1&&!e.wait&&!e.stun&&!e.windup&&!e.dash&&clock>2&&!job&&!station()
    e.pound=pounding?(e.pound||0)+dt:0
-   if(e.pound>=.82){
-    const damage=trade.damage(e.heavy?8:3)
+   if(e.pound>=(e.basher?1.18:.82)){
+    const rawDamage=trade.damage(e.variant?.smash??(e.basher?12:e.heavy?8:3))
+    const damage=factoryGear.smashDamage(rawDamage)
     state.hull=Math.max(0,state.hull-damage);e.wait=2.2;e.pound=0
-    tell('砸车 −'+damage+' · 开动躲避')
+    tell(damage<rawDamage?'护板挡下 '+(rawDamage-damage)+' · 车况 −'+damage:(e.basher?e.variant.name+'重击 −':'砸车 −')+damage+' · 开动躲避')
    }
    if(bite){
-    if(!e.wind)e.lock=Math.atan2(x-e.x,z-e.z)
-    e.wind+=dt*(e.heavy ? .76:e.runner?1.25:1)
+    if(!e.wind)e.lock=defender?Math.atan2(defender.x-e.x,defender.z-e.z):Math.atan2(x-e.x,z-e.z)
+    e.wind+=dt*(defender&&e.heavy?1.15:e.heavy ? .76:e.runner?1.25:1)
     if(e.wind>=.63){
      const aligned=(x-e.x)*sin(a)+(z-e.z)*cos(a)>cos(biteAngle)*d
-     if(aligned&&d<biteRange&&clear(e.x,e.z,x,z)&&!immune){
-      const harm=(e.heavy?26:e.runner?12:16)/(has('guard')?2:1)
+     if(defender){
+      if((defender.x-e.x)*sin(a)+(defender.z-e.z)*cos(a)>0)field.hurt(defender)
+     }else if(aligned&&d<(e.variant?.reach??biteRange)&&clear(e.x,e.z,x,z)&&!immune){
+      const harm=(e.variant?.damage??(e.heavy?26:e.runner?12:16))/(has('guard')?2:1)
       expedition.cancelSearch();state.hp=Math.max(0,state.hp-harm);immune=.85;impact(0)
       tell((e.heavy?'重击':'被咬伤')+' · 生命 −'+harm)
      }
      e.wind=0;e.wait=1.22
     }
    }else e.wind=0
-   if(onFoot&&d<2.8)danger=true
-   const speed=e.stun||e.windup||bite?0:e.dash?5.7:!awake ? .15:
-    (onFoot?d<1.14:bumper)?0:e.runner?1.86:e.heavy ? .78:1.07
+   if(onFoot&&d<2.8){
+    if(clear(e.x,e.z,x,z))danger=true
+    else obstructed=true
+   }
+   const speed=e.stun||e.calling||e.windup||bite||heading===null?0:e.dash?5.7:!awake ? .15:
+    (onFoot?d<1.14&&clear(e.x,e.z,x,z):bumper)?0:e.crawler&&onFoot?(e.pounce?3.4:1.52):e.variant?.speed??(e.runner?1.86:e.heavy ? .78 : 1.07)
    let vx=sin(a)*speed,vz=cos(a)*speed
    if(e.stun){
     vx-=sin(a)*e.stun*7.6
@@ -670,9 +995,9 @@ if(journey)window.marketRaid=(()=>{
     const gap=Math.hypot(e.x-b.x,e.z-b.z)
     if(gap<.86&&gap>.001){vx+=(e.x-b.x)*(.86-gap)*4;vz+=(e.z-b.z)*(.86-gap)*4}
    }
-   const free=(xx,zz)=>!(Math.abs(xx+root.position.x)<1.51&&Math.abs(zz+root.position.z)<3.05)&&!expedition.blocked(xx+root.position.x,zz+root.position.z)
+   const free=(xx,zz)=>!overlapsBuilding(e,xx,zz)&&!(Math.abs(xx+root.position.x)<1.51&&Math.abs(zz+root.position.z)<3.05)&&!expedition.blocked(xx+root.position.x,zz+root.position.z)
    // Project crowded enemies away from the player, sliding along the truck.
-   if(onFoot&&d<1.14){
+   if(onFoot&&d<1.14&&clear(e.x,e.z,x,z)){
     const nx=(e.x-x)/(d||1),nz=(e.z-z)/(d||1)
     const slide=1.14-d
     if(free(e.x+nx*slide,e.z))e.x+=nx*slide
@@ -682,13 +1007,18 @@ if(journey)window.marketRaid=(()=>{
      if(free(e.x,e.z+shift))e.z+=shift
     }
    }
-   if(free(e.x+vx*dt,e.z))e.x+=vx*dt
-   if(free(e.x,e.z+vz*dt))e.z+=vz*dt
+   // Substep charges and knockback so a long frame cannot skip narrow props.
+   const steps=Math.max(1,Math.ceil(Math.max(Math.abs(vx),Math.abs(vz))*dt/.14))
+   const sx=vx*dt/steps,sz=vz*dt/steps
+   for(let n=0;n<steps;n++){
+    if(free(e.x+sx,e.z))e.x+=sx
+    if(free(e.x,e.z+sz))e.z+=sz
+   }
    e.g.position.set(e.x,0,e.z)
    const stride=Math.min(speed,2.08)
    e.phase+=dt*(1+stride*5)
    const lunge=smooth((Math.max(e.wind,e.pound*.77)-.41)/.15)
-   e.body.rotation.x=(e.windup ? .6:e.dash ? .46:.15)-.46*e.wind+.69*lunge-1.24*e.stun
+   e.body.rotation.x=(e.crawler ? (e.pounce ? 1.08 : .88) : e.calling ? -.29 : e.windup ? .6 : e.dash ? .46 : .15)-.46*e.wind+.69*lunge-1.24*e.stun
    e.body.position.y=.84+.026*sin(e.phase*2)-.14*e.wind
    e.body.rotation.z=.079*sin(e.phase);e.head.rotation.z=.16*cos(e.phase*.51)
    for(let i=0;i<2;i++){
@@ -698,6 +1028,7 @@ if(journey)window.marketRaid=(()=>{
     e.elbows[i].rotation.x=-.42-.25*sin(e.phase+i)-.49*e.wind+.44*lunge
    }
    e.ring.visible=!!(e.wind||e.pound)
+   e.ring.scale.setScalar((e.variant?.reach??biteRange)/biteRange)
    e.ring.material.opacity=.14+.45*Math.max(e.wind,e.pound)
    e.ring.children[0].material.color.setHex(e.wind>.4?0xff532a:0xffb24b)
    e.ring.material.color.setHex(e.wind>.4?0xff321b:0xff8742)
@@ -720,20 +1051,28 @@ if(journey)window.marketRaid=(()=>{
   }
   const unsafe=crowd.some(e=>e.hp&&Math.hypot(e.x+root.position.x,e.z+root.position.z)<9)
   breakdown.tick()
+  loot.tick()
   maintenance.tick(dt,unsafe)
   const near=station()
   $('roadShop').hidden=!near||onFoot
   setHudText('roadShop',near===journey.yard?'汽修厂':'交易')
-  $('roadPerk').hidden=state.dead.length<(state.upgrades.length+1)*3||state.upgrades.length>=pool.length
+  repelButton.hidden=onFoot||!factoryGear.amount('sonicRepeller')||!repelTargets().length
+  const recharge=Math.ceil(factoryGear.amount('repelDelay'))
+  repelButton.disabled=!!recharge
+  setHudText('repelMonsters',recharge?'驱散 '+recharge+' 秒':'驱散')
+  $('roadPerk').hidden=kills()<(state.upgrades.length+1)*3||state.upgrades.length>=pool.length
   const stats='生命 '+state.hp+' 车况 '+state.hull
   setHudText('raidBag','背包 ♥'+state.hp)
+  $('raidBag').classList.toggle('low',state.hp<=30)
   $('raidBag').setAttribute('aria-label','背包 '+stats)
   const warning=threat?.runner?(threat.windup?'冲刺！避开箭头':'奔跑者 · 当心冲刺'):
-   threat?.hp>2?(onFoot?'重甲怪 · 先破甲':state.mount==='ram'?'重甲怪 · 正面撞穿':'重甲怪 · 撞角可击穿'):''
-  const hint=threat?.windup?warning:notice>0?note:danger?'自动近战 · 后退躲咬':
+   threat?.howler?(threat.calling?threat.variant.name+'蓄力 · 打断它':threat.variant.name+' · 优先打倒'):
+   threat?.basher?threat.variant.name+' · 开动车躲开':threat?.crawler?threat.variant.name+' · 靠近就会扑上来':
+   threat?.heavy&&threat.hp>2?(onFoot?'重甲怪 · 先破甲':state.mount==='ram'?'重甲怪 · 正面撞穿':'重甲怪 · 撞角可击穿'):''
+  const hint=threat?.windup||threat?.calling?warning:notice>0?note:danger?(expedition.combatHint||'自动近战 · 后退躲咬'):obstructed?'有遮挡 · 绕过去':
    maintenance.status()||(!onFoot&&arms.hot?'炮塔过热 · 行驶散热':onFoot&&convoy.hint())||warning||(!onFoot&&arms.reloading?'炮塔装填中':
    !onFoot&&travel>4&&travel<10&&!state.dead.includes(0)?
-    ({saw:'用车头两侧的锯片贴近怪物',ram:'正面撞杀 · 回收材料',gun:'炮塔自动开火 · 开近收货'}[state.mount]||'前方有怪 · 加速撞或下车打'):
+    ({saw:'用车头两侧的锯片贴近怪物',ram:'正面撞杀 · 回收废钢',gun:'炮塔自动开火 · 开近收货'}[state.mount]||'前方有怪 · 加速撞或下车打'):
    !onFoot&&Math.abs(travel-49)<6?'汽修厂 · 车上修满 / 下车搜柜子':'')
   $('roadNote').hidden=!hint
   if(hint)setHudText('roadNote',hint)
@@ -751,7 +1090,7 @@ if(journey)window.marketRaid=(()=>{
   const choices=pool.filter(([key])=>!has(key))
   const offset=(journey.number+state.upgrades.length)%choices.length
   choices.push(...choices.splice(0,offset))
-  perks.textContent='击倒 '+state.dead.length+' 只 · 旅程强化'
+  perks.textContent='击倒 '+kills()+' 只 · 旅程强化'
   for(const [key,label] of choices.slice(0,2)){
    const button=document.createElement('button')
    button.textContent=label
@@ -763,5 +1102,5 @@ if(journey)window.marketRaid=(()=>{
  align()
  for(const item of state.drops)scatter(item,0,item)
  const busy=()=>!!(breakdown.open||$('depot')?.open||$('raidLoot').open||perks.open)
- return {arms,breakdown,maintenance,convoy,align,tick,groundItem,complete,pose,combatPose,busy}
+ return {get nearVariant(){return nearVariant?.kind},canRepel:()=>!repelButton.hidden&&!repelButton.disabled,inventory:loot,arms,breakdown,field,nearThreat,maintenance,convoy,align,tick,groundItem,complete,pose,combatPose,busy}
 })()
